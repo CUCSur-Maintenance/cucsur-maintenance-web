@@ -1,0 +1,131 @@
+@import 'tailwindcss';
+
+@font-face {
+    font-family: 'Inter';
+    font-weight: 400;
+    src: url('../fonts/Inter/static/Inter_18pt-Regular.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Inter';
+    font-weight: 500;
+    src: url('../fonts/Inter/static/Inter_18pt-Medium.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Inter';
+    font-weight: 600;
+    src: url('../fonts/Inter/static/Inter_18pt-SemiBold.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Inter';
+    font-weight: 700;
+    src: url('../fonts/Inter/static/Inter_18pt-Bold.ttf') format('truetype');
+}
+
+@font-face {
+    font-family: 'Poppins';
+    font-weight: 400;
+    src: url('../fonts/Poppins/Poppins-Regular.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Poppins';
+    font-weight: 500;
+    src: url('../fonts/Poppins/Poppins-Medium.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Poppins';
+    font-weight: 600;
+    src: url('../fonts/Poppins/Poppins-SemiBold.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Poppins';
+    font-weight: 700;
+    src: url('../fonts/Poppins/Poppins-Bold.ttf') format('truetype');
+}
+
+@theme {
+    --font-sans: 'Inter', sans-serif;
+    --font-display: 'Poppins', sans-serif;
+
+    /* Colors */
+    --color-primary: var(--color-blue-500);
+    --color-secondary: var(--color-green-300);
+    --color-brutalist-green: #55db9c;
+    --color-brutalist-red: #ff6b6b;
+    --color-brutalist-yellow: #ffde59;
+    --color-brutalist-purple: #545aff;
+    --color-brutalist-cyan: #00e0c6;
+    --color-brutalist-orange: #ff9f1c;
+    --color-brutalist-pink: #ff6b9d;
+    --color-muted-shadow: var(--color-zinc-600);
+
+    /* Semantic colors (light defaults) */
+    --color-background: var(--color-white);
+    --color-background-secondary: var(--color-zinc-100);
+    --color-background-focused: #eff6ff;
+    --color-headers: var(--color-white);
+    --color-foreground: var(--color-black);
+    --color-muted-foreground: var(--color-zinc-600);
+    --color-dot: rgba(0, 0, 0, 0.35);
+    --color-muted-border: var(--color-zinc-400);
+    --color-shadow: var(--color-black);
+}
+
+@layer theme {
+    .dark {
+        --color-background: var(--color-zinc-900);
+        --color-background-secondary: var(--color-zinc-900);
+        --color-background-focused: #27272a;
+        --color-headers: var(--color-zinc-950);
+        --color-foreground: var(--color-white);
+        --color-muted-foreground: var(--color-zinc-300);
+        --color-dot: rgba(255, 255, 255, 0.15);
+        --color-muted-border: var(--color-zinc-500);
+        --color-shadow: var(--color-zinc-300);
+    }
+}
+
+@layer base {
+    body {
+        @apply bg-background font-sans text-base text-foreground;
+    }
+
+    h1 {
+        @apply font-display text-2xl font-bold text-foreground;
+    }
+    h2 {
+        @apply font-display text-xl font-bold text-foreground;
+    }
+    h3 {
+        @apply font-display text-lg font-semibold text-foreground;
+    }
+}
+
+/* Clases de variante tipográfica */
+/* Úsalas cuando el elemento HTML no coincide con la variante visual deseada  */
+/* Ej: <span class="text-h1"> o <p class="text-label text-muted-foreground">  */
+@layer components {
+    .text-h1 {
+        @apply font-display text-2xl font-bold;
+    }
+    .text-h2 {
+        @apply font-display text-xl font-bold;
+    }
+    .text-h3 {
+        @apply font-display text-lg font-semibold;
+    }
+    .text-body {
+        @apply font-sans text-base;
+    }
+    .text-body-semibold {
+        @apply font-sans text-base font-semibold;
+    }
+    .text-body-bold {
+        @apply font-sans text-base font-bold;
+    }
+    .text-label {
+        @apply font-sans text-sm font-medium;
+    }
+    .text-caption {
+        @apply font-sans text-xs;
+    }
+}

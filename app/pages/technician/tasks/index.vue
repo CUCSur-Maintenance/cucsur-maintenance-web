@@ -1,0 +1,5 @@
+<template>
+  <div>
+    <h1>Cola de Tareas</h1>
+  </div>
+</template>
