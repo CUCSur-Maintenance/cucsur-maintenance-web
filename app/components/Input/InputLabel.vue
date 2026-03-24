@@ -4,7 +4,7 @@
 </script>
 
 <template>
-    <span :class="cn('mb-1 block font-sans text-base font-medium text-foreground', $props.class)">
+    <span :class="cn('mb-1 block text-label font-sans font-semibold', $props.class)">
         <slot />
     </span>
 </template>

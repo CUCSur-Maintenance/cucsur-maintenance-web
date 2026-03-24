@@ -1,131 +1,168 @@
 @import 'tailwindcss';
 
 @font-face {
-    font-family: 'Inter';
-    font-weight: 400;
-    src: url('../fonts/Inter/static/Inter_18pt-Regular.ttf') format('truetype');
+	font-family: 'Inter';
+	font-weight: 400;
+	src: url('../fonts/Inter/static/Inter_18pt-Regular.ttf') format('truetype');
 }
 @font-face {
-    font-family: 'Inter';
-    font-weight: 500;
-    src: url('../fonts/Inter/static/Inter_18pt-Medium.ttf') format('truetype');
+	font-family: 'Inter';
+	font-weight: 500;
+	src: url('../fonts/Inter/static/Inter_18pt-Medium.ttf') format('truetype');
 }
 @font-face {
-    font-family: 'Inter';
-    font-weight: 600;
-    src: url('../fonts/Inter/static/Inter_18pt-SemiBold.ttf') format('truetype');
+	font-family: 'Inter';
+	font-weight: 600;
+	src: url('../fonts/Inter/static/Inter_18pt-SemiBold.ttf') format('truetype');
 }
 @font-face {
-    font-family: 'Inter';
-    font-weight: 700;
-    src: url('../fonts/Inter/static/Inter_18pt-Bold.ttf') format('truetype');
+	font-family: 'Inter';
+	font-weight: 700;
+	src: url('../fonts/Inter/static/Inter_18pt-Bold.ttf') format('truetype');
 }
 
 @font-face {
-    font-family: 'Poppins';
-    font-weight: 400;
-    src: url('../fonts/Poppins/Poppins-Regular.ttf') format('truetype');
+	font-family: 'Poppins';
+	font-weight: 400;
+	src: url('../fonts/Poppins/Poppins-Regular.ttf') format('truetype');
 }
 @font-face {
-    font-family: 'Poppins';
-    font-weight: 500;
-    src: url('../fonts/Poppins/Poppins-Medium.ttf') format('truetype');
+	font-family: 'Poppins';
+	font-weight: 500;
+	src: url('../fonts/Poppins/Poppins-Medium.ttf') format('truetype');
 }
 @font-face {
-    font-family: 'Poppins';
-    font-weight: 600;
-    src: url('../fonts/Poppins/Poppins-SemiBold.ttf') format('truetype');
+	font-family: 'Poppins';
+	font-weight: 600;
+	src: url('../fonts/Poppins/Poppins-SemiBold.ttf') format('truetype');
 }
 @font-face {
-    font-family: 'Poppins';
-    font-weight: 700;
-    src: url('../fonts/Poppins/Poppins-Bold.ttf') format('truetype');
+	font-family: 'Poppins';
+	font-weight: 700;
+	src: url('../fonts/Poppins/Poppins-Bold.ttf') format('truetype');
 }
 
 @theme {
-    --font-sans: 'Inter', sans-serif;
-    --font-display: 'Poppins', sans-serif;
+	--font-sans: 'Inter', sans-serif;
+	--font-display: 'Poppins', sans-serif;
 
-    /* Colors */
-    --color-primary: var(--color-blue-500);
-    --color-secondary: var(--color-green-300);
-    --color-brutalist-green: #55db9c;
-    --color-brutalist-red: #ff6b6b;
-    --color-brutalist-yellow: #ffde59;
-    --color-brutalist-purple: #545aff;
-    --color-brutalist-cyan: #00e0c6;
-    --color-brutalist-orange: #ff9f1c;
-    --color-brutalist-pink: #ff6b9d;
-    --color-muted-shadow: var(--color-zinc-600);
+	/* Colors */
+	--color-primary: var(--color-blue-500);
+	--color-secondary: var(--color-green-300);
+	--color-brutalist-green: #55db9c;
+	--color-brutalist-red: #ff6b6b;
+	--color-brutalist-yellow: #ffde59;
+	--color-brutalist-purple: #545aff;
+	--color-brutalist-cyan: #00e0c6;
+	--color-brutalist-orange: #ff9f1c;
+	--color-brutalist-pink: #ff6b9d;
+	--color-muted-shadow: var(--color-zinc-600);
 
-    /* Semantic colors (light defaults) */
-    --color-background: var(--color-white);
-    --color-background-secondary: var(--color-zinc-100);
-    --color-background-focused: #eff6ff;
-    --color-headers: var(--color-white);
-    --color-foreground: var(--color-black);
-    --color-muted-foreground: var(--color-zinc-600);
-    --color-dot: rgba(0, 0, 0, 0.35);
-    --color-muted-border: var(--color-zinc-400);
-    --color-shadow: var(--color-black);
+	/* Semantic colors (light defaults) */
+	--color-background: var(--color-white);
+	--color-background-secondary: var(--color-zinc-100);
+	--color-background-focused: #eff6ff;
+	--color-headers: var(--color-white);
+	--color-foreground: var(--color-black);
+	--color-muted-foreground: var(--color-zinc-600);
+	--color-dot: rgba(0, 0, 0, 0.35);
+	--color-muted-border: var(--color-zinc-400);
+	--color-shadow: var(--color-black);
 }
 
 @layer theme {
-    .dark {
-        --color-background: var(--color-zinc-900);
-        --color-background-secondary: var(--color-zinc-900);
-        --color-background-focused: #27272a;
-        --color-headers: var(--color-zinc-950);
-        --color-foreground: var(--color-white);
-        --color-muted-foreground: var(--color-zinc-300);
-        --color-dot: rgba(255, 255, 255, 0.15);
-        --color-muted-border: var(--color-zinc-500);
-        --color-shadow: var(--color-zinc-300);
-    }
+	:root {
+		--shadow-color: 0deg 0% 63%;
+		--shadow-elevation-low:
+			0.3px 0.5px 0.7px hsl(var(--shadow-color) / 0.34),
+			0.4px 0.8px 1px -1.2px hsl(var(--shadow-color) / 0.34),
+			1px 2px 2.5px -2.5px hsl(var(--shadow-color) / 0.34);
+		--shadow-elevation-medium:
+			0.3px 0.5px 0.7px hsl(var(--shadow-color) / 0.36),
+			0.8px 1.6px 2px -0.8px hsl(var(--shadow-color) / 0.36),
+			2.1px 4.1px 5.2px -1.7px hsl(var(--shadow-color) / 0.36),
+			5px 10px 12.6px -2.5px hsl(var(--shadow-color) / 0.36);
+		--shadow-elevation-high:
+			0.3px 0.5px 0.7px hsl(var(--shadow-color) / 0.34),
+			1.5px 2.9px 3.7px -0.4px hsl(var(--shadow-color) / 0.34),
+			2.7px 5.4px 6.8px -0.7px hsl(var(--shadow-color) / 0.34),
+			4.5px 8.9px 11.2px -1.1px hsl(var(--shadow-color) / 0.34),
+			7.1px 14.3px 18px -1.4px hsl(var(--shadow-color) / 0.34),
+			11.2px 22.3px 28.1px -1.8px hsl(var(--shadow-color) / 0.34),
+			17px 33.9px 42.7px -2.1px hsl(var(--shadow-color) / 0.34),
+			25px 50px 62.9px -2.5px hsl(var(--shadow-color) / 0.34);
+	}
+
+	.dark {
+		--color-background: var(--color-zinc-900);
+		--color-background-secondary: var(--color-zinc-900);
+		--color-background-focused: #27272a;
+		--color-headers: var(--color-zinc-950);
+		--color-foreground: var(--color-white);
+		--color-muted-foreground: var(--color-zinc-300);
+		--color-dot: rgba(255, 255, 255, 0.15);
+		--color-muted-border: var(--color-zinc-500);
+		--color-shadow: var(--color-zinc-300);
+	}
 }
 
 @layer base {
-    body {
-        @apply bg-background font-sans text-base text-foreground;
-    }
+	body {
+		@apply bg-background font-sans text-base text-foreground;
+	}
 
-    h1 {
-        @apply font-display text-2xl font-bold text-foreground;
-    }
-    h2 {
-        @apply font-display text-xl font-bold text-foreground;
-    }
-    h3 {
-        @apply font-display text-lg font-semibold text-foreground;
-    }
+	h1 {
+		@apply font-display text-2xl font-bold text-foreground;
+	}
+	h2 {
+		@apply font-display text-xl font-bold text-foreground;
+	}
+	h3 {
+		@apply font-display text-lg font-semibold text-foreground;
+	}
 }
 
 /* Clases de variante tipográfica */
 /* Úsalas cuando el elemento HTML no coincide con la variante visual deseada  */
 /* Ej: <span class="text-h1"> o <p class="text-label text-muted-foreground">  */
 @layer components {
-    .text-h1 {
-        @apply font-display text-2xl font-bold;
-    }
-    .text-h2 {
-        @apply font-display text-xl font-bold;
-    }
-    .text-h3 {
-        @apply font-display text-lg font-semibold;
-    }
-    .text-body {
-        @apply font-sans text-base;
-    }
-    .text-body-semibold {
-        @apply font-sans text-base font-semibold;
-    }
-    .text-body-bold {
-        @apply font-sans text-base font-bold;
-    }
-    .text-label {
-        @apply font-sans text-sm font-medium;
-    }
-    .text-caption {
-        @apply font-sans text-xs;
-    }
+	.shadow-elevation-low,
+	.shadow-low {
+		box-shadow: var(--shadow-elevation-low);
+	}
+
+	.shadow-elevation-medium,
+	.shadow-medium {
+		box-shadow: var(--shadow-elevation-medium);
+	}
+
+	.shadow-elevation-high,
+	.shadow-high {
+		box-shadow: var(--shadow-elevation-high);
+	}
+
+	.text-h1 {
+		@apply font-display text-2xl font-bold;
+	}
+	.text-h2 {
+		@apply font-display text-xl font-bold;
+	}
+	.text-h3 {
+		@apply font-display text-lg font-semibold;
+	}
+	.text-body {
+		@apply font-sans text-base;
+	}
+	.text-body-semibold {
+		@apply font-sans text-base font-semibold;
+	}
+	.text-body-bold {
+		@apply font-sans text-base font-bold;
+	}
+	.text-label {
+		@apply font-sans text-sm font-medium;
+	}
+	.text-caption {
+		@apply font-sans text-xs;
+	}
 }
