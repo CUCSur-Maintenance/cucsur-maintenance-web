@@ -1,11 +1,23 @@
+<script setup lang="ts">
+import { cn } from '~/lib/utils';
+
+	const props = withDefaults(defineProps<{
+		class?: string;
+		sizeClass?: string;
+		withShadow?: boolean;
+	}>(), {
+		withShadow: true,
+	});
+</script>
+
 <template>
-	<nuxt-img class="logo shadow-medium" src="/logo-cosur.png" alt="Logo" />
+	<img :class="cn(props.class, props.sizeClass || 'w-14 h-14', props.withShadow && 'shadow-medium dark:shadow-none', 'logo')" src="~/assets/images/logo.png" alt="Logo" />
 </template>
 
 <style scoped>
 	@reference "@/assets/css/main.css";
 
 	.logo {
-		@apply aspect-square h-14 w-14 rounded-xl;
+		@apply aspect-square rounded-xl;
 	}
 </style>

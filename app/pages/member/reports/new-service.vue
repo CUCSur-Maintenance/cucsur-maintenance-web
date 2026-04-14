@@ -1,5 +1,8 @@
+<script setup lang="ts">
+	definePageMeta({ layout: 'member' });
+	useHead({ title: 'Nueva Solicitud de Servicio' });
+</script>
+
 <template>
-  <div>
-    <h1>Nueva Solicitud de Servicio</h1>
-  </div>
+	<ServiceForm />
 </template>

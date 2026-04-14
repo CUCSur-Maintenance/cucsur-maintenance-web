@@ -1,5 +1,8 @@
+<script setup lang="ts">
+	definePageMeta({ layout: 'member' });
+	useHead({ title: 'Nuevo Reporte' });
+</script>
+
 <template>
-  <div>
-    <h1>Nuevo Reporte</h1>
-  </div>
+	<TypeSelector base-path="/member/reports" />
 </template>

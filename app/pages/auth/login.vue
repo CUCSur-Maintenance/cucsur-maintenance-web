@@ -1,55 +1,81 @@
 <script setup lang="ts">
-  const password = ref('');
+	import { Icon } from '@iconify/vue';
+
+	definePageMeta({ layout: 'auth' });
+
+	const password = ref('');
 	const showPassword = ref(false);
 </script>
 
 <template>
-	<DotBackground class="container" color="bg-background-secondary">
-		<div class="login shadow-low">
-			<div class="login__image">
-				<img src="~assets/images/cucsur.webp" alt="Centro Universitario de la Costa Sur" />
-			</div>
-			<div class="login__content">
-				<Logo />
-				<h1 class="text-3xl">CUCSur</h1>
-				<h2 class="text-muted-foreground">Reportes de Mantenimiento</h2>
-				<form action="" class="login__form">
-					<div class="flex flex-col flex-1 justify-center">
-            <Input>
-              <InputLabel>Correo Electrónico*</InputLabel>
-              <InputContainer>
-                <InputIcon icon="ion:mail-outline" />
-                <InputField type="text" placeholder="Ingrese su correo electrónico" />
-              </InputContainer>
-            </Input>
-            <Input>
-              <InputLabel>Contraseña*</InputLabel>
-              <InputContainer>
-                <InputIcon icon="ion:lock-closed-outline" />
-                <InputField
-                  v-model="password"
-                  :type="showPassword ? 'text' : 'password'"
-                  placeholder="••••••••"
-                />
-                <InputTogglePassword v-model="showPassword" />
-              </InputContainer>
-            </Input>
-          </div>
-					<Button class="self-end">¡ACCEDER!</Button>
-				</form>
-			</div>
+	<main class="login shadow-low">
+		<div class="login__image">
+			<img src="~assets/images/cucsur.webp" alt="Centro Universitario de la Costa Sur" />
 		</div>
-	</DotBackground>
+		<div class="login__content">
+			<img
+				src="~/assets/images/logo.png"
+				alt="CUCSur"
+				width="56px"
+				height="56px"
+				class="login__logo"
+			/>
+			<div class="flex flex-col">
+				<h1 class="text-3xl">CUCSur</h1>
+				<h2 class="text-muted-foreground text-xl">Reportes de Mantenimiento</h2>
+			</div>
+			<form action="" class="login__form">
+				<div class="flex flex-1 flex-col justify-center">
+					<div class="input-group">
+						<label class="input-label">Correo Electrónico*</label>
+						<div class="input-box">
+							<span class="input-icon">
+								<Icon icon="ion:mail-outline" :width="24" :height="24" />
+							</span>
+							<input
+								class="input-field"
+								type="text"
+								placeholder="Ingrese su correo electrónico"
+							/>
+						</div>
+					</div>
+					<div class="input-group">
+						<label class="input-label">Contraseña*</label>
+						<div class="input-box">
+							<span class="input-icon">
+								<Icon icon="ion:lock-closed-outline" :width="24" :height="24" />
+							</span>
+							<input
+								v-model="password"
+								class="input-field"
+								:type="showPassword ? 'text' : 'password'"
+								placeholder="••••••••"
+							/>
+							<button
+								type="button"
+								class="input-toggle"
+								@click="showPassword = !showPassword"
+							>
+								<Icon
+									:icon="showPassword ? 'ion:eye-off-outline' : 'ion:eye-outline'"
+									:width="24"
+									:height="24"
+								/>
+							</button>
+						</div>
+					</div>
+				</div>
+				<button class="btn self-end">¡ACCEDER!</button>
+			</form>
+		</div>
+	</main>
 </template>
 
 <style scoped>
 	@reference "@/assets/css/main.css";
 
-	.container {
-		@apply flex min-h-screen w-full items-center justify-center;
-	}
 	.login {
-		@apply grid h-132 w-1/2 grid-cols-2 gap-6 rounded-2xl bg-background p-6;
+		@apply w-full max-w-2xl grid-cols-2 gap-6 rounded-2xl bg-white p-6 sm:grid sm:min-h-132 dark:bg-zinc-950;
 		animation: login-enter 1s cubic-bezier(0.16, 1, 0.3, 1) both;
 	}
 
@@ -64,16 +90,19 @@
 		}
 	}
 	.login__image {
-		@apply overflow-hidden rounded-xl;
+		@apply hidden overflow-hidden rounded-xl sm:block;
 
 		img {
 			@apply h-full w-full object-cover;
 		}
 	}
-  .login__content {
-    @apply flex flex-col gap-3;
-  }
+	.login__content {
+		@apply flex flex-col gap-4;
+	}
+	.login__logo {
+		@apply aspect-square rounded-xl;
+	}
 	.login__form {
-		@apply flex flex-col gap-4 h-full;
+		@apply flex h-full flex-col gap-4;
 	}
 </style>

@@ -1,0 +1,64 @@
+export enum FaultType {
+	ELECTRICAL = 'ELECTRICAL',
+	PLUMBING = 'PLUMBING',
+	AC = 'AC',
+	COMPUTER = 'COMPUTER',
+	FURNITURE = 'FURNITURE',
+}
+
+export enum ServiceType {
+	WATER = 'WATER',
+	CLEANING = 'CLEANING',
+	SUPPLIES = 'SUPPLIES',
+	FURNITURE_LOAN = 'FURNITURE_LOAN',
+}
+
+export enum ReportType {
+	FAULT = 'FAULT',
+	SERVICE_REQUEST = 'SERVICE_REQUEST',
+}
+
+export enum ReportStatus {
+	PENDING_APPROVAL = 'PENDING_APPROVAL',
+	APPROVED = 'APPROVED',
+	REJECTED = 'REJECTED',
+	ASSIGNED = 'ASSIGNED',
+	IN_PROGRESS = 'IN_PROGRESS',
+	RESOLVED = 'RESOLVED',
+	CLOSED = 'CLOSED',
+	CANCELLED = 'CANCELLED',
+}
+
+export enum ImpactLevel {
+	LOW = 'LOW',
+	MEDIUM = 'MEDIUM',
+	HIGH = 'HIGH',
+}
+
+export enum Priority {
+	LOW = 'LOW',
+	NORMAL = 'NORMAL',
+	HIGH = 'HIGH',
+	URGENT = 'URGENT',
+}
+
+export enum Campus {
+	CUCSUR_AUTLAN = 'CUCSUR_AUTLAN',
+	CUCSUR_ANONAS = 'CUCSUR_ANONAS',
+	CUCSUR_EL_GRULLO = 'CUCSUR_EL_GRULLO',
+}
+
+export enum Role {
+	MEMBER = 'MEMBER',
+	DEPARTMENT_HEAD = 'DEPARTMENT_HEAD',
+	TECHNICIAN = 'TECHNICIAN',
+	MANAGER = 'MANAGER',
+}
+
+export enum TechnicianSpecialty {
+	ELECTRICAL = 'ELECTRICAL',
+	PLUMBING = 'PLUMBING',
+	HVAC = 'HVAC',
+	COMPUTER = 'COMPUTER',
+	GENERAL = 'GENERAL',
+}

@@ -18,8 +18,14 @@ export default defineNuxtConfig({
 		plugins: [tailwindcss()],
 	},
 
-	modules: ['@nuxt/image'],
+	modules: ['@nuxt/image', '@nuxtjs/color-mode'],
 	image: {
 		provider: 'ipx',
+	},
+	colorMode: {
+		classSuffix: '',
+		preference: 'system',
+		fallback: 'light',
+		storageKey: 'color-mode',
 	},
 });

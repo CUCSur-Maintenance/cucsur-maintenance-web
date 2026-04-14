@@ -1,5 +1,8 @@
+<script setup lang="ts">
+	definePageMeta({ layout: 'member' });
+	useHead({ title: 'Reportar una Falla' });
+</script>
+
 <template>
-  <div>
-    <h1>Nueva Falla</h1>
-  </div>
+	<FaultForm />
 </template>
