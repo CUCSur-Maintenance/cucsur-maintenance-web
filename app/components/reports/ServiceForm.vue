@@ -183,6 +183,7 @@
 				<option value="CUCSUR_AUTLAN">CUCSur - Autlán de Navarro</option>
 				<option value="CUCSUR_ANONAS">Anonas</option>
 				<option value="CUCSUR_EL_GRULLO">El Grullo</option>
+				<option value="CUCSUR_POSGRADOS">CUCSur - Posgrados</option>
 			</select>
 			<span v-if="errors.sede" class="input-error mb-4 block">{{ errors.sede }}</span>
 			<div class="input-group">
