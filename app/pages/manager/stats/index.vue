@@ -3,7 +3,7 @@
 </script>
 
 <template>
-  <div>
-    <h1>Estadísticas</h1>
-  </div>
+	<div>
+		<h1>Estadísticas</h1>
+	</div>
 </template>

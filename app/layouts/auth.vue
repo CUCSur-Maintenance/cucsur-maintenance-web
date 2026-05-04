@@ -10,7 +10,9 @@
 </script>
 
 <template>
-	<DotBackground class="flex min-h-dvh w-full items-center justify-center p-6">
+	<DotBackground
+		class="flex min-h-dvh w-full flex-col items-center justify-center gap-4 p-4 pt-18 sm:p-6"
+	>
 		<div class="settings-button-container shadow-low">
 			<div ref="menuRef" class="relative">
 				<button class="btn btn--square" @click="menuOpen = !menuOpen">
@@ -44,7 +46,7 @@
 	@reference "@/assets/css/main.css";
 
 	.settings-button-container {
-		@apply fixed top-2 right-2 z-200 flex h-fit w-fit gap-2 rounded-xl bg-white pt-2 pr-3 pb-3 pl-2 dark:bg-zinc-950;
+		@apply fixed top-2 right-2 z-200 flex h-fit w-fit gap-2 self-end rounded-xl bg-white pt-2 pr-3 pb-3 pl-2 dark:bg-zinc-950;
 	}
 	.settings-menu {
 		@apply absolute top-[130%] -right-3 mt-2 flex w-48 flex-col overflow-hidden rounded-xl bg-white py-1 dark:bg-black;

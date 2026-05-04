@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // https://nuxt.com/docs/api/configuration/nuxt-config
 
 import tailwindcss from '@tailwindcss/vite';
@@ -27,5 +28,11 @@ export default defineNuxtConfig({
 		preference: 'system',
 		fallback: 'light',
 		storageKey: 'color-mode',
+	},
+
+	runtimeConfig: {
+		public: {
+			apiBase: process.env.API_BASE_URL || 'http://localhost:3000/api',
+		},
 	},
 });

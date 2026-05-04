@@ -164,16 +164,40 @@
 </div>`;
 
 	const reportes = [
-		{ id: '#001', tipo: 'Avería', descripcion: 'Fuga de agua en tubería principal', estado: 'En proceso', fecha: '01/04/2026' },
-		{ id: '#002', tipo: 'Servicio', descripcion: 'Solicitud de poda de árboles', estado: 'Pendiente', fecha: '02/04/2026' },
-		{ id: '#003', tipo: 'Avería', descripcion: 'Luminaria pública apagada', estado: 'Completo', fecha: '03/04/2026' },
-		{ id: '#004', tipo: 'Servicio', descripcion: 'Recolección de basura no realizada', estado: 'Pendiente', fecha: '03/04/2026' },
+		{
+			id: '#001',
+			tipo: 'Avería',
+			descripcion: 'Fuga de agua en tubería principal',
+			estado: 'En proceso',
+			fecha: '01/04/2026',
+		},
+		{
+			id: '#002',
+			tipo: 'Servicio',
+			descripcion: 'Solicitud de poda de árboles',
+			estado: 'Pendiente',
+			fecha: '02/04/2026',
+		},
+		{
+			id: '#003',
+			tipo: 'Avería',
+			descripcion: 'Luminaria pública apagada',
+			estado: 'Completo',
+			fecha: '03/04/2026',
+		},
+		{
+			id: '#004',
+			tipo: 'Servicio',
+			descripcion: 'Recolección de basura no realizada',
+			estado: 'Pendiente',
+			fecha: '03/04/2026',
+		},
 	];
 
 	const estadoClases: Record<string, string> = {
 		'En proceso': 'border-brutalist-purple text-brutalist-purple',
-		'Pendiente': 'border-secondary text-secondary',
-		'Completo': 'border-brutalist-green text-brutalist-green',
+		Pendiente: 'border-secondary text-secondary',
+		Completo: 'border-brutalist-green text-brutalist-green',
 	};
 </script>
 
@@ -341,7 +365,9 @@
 							]"
 							:key="row[0]"
 						>
-							<td><code class="text-primary">{{ row[0] }}</code></td>
+							<td>
+								<code class="text-primary">{{ row[0] }}</code>
+							</td>
 							<td class="text-muted-foreground">{{ row[1] }}</td>
 						</tr>
 					</tbody>
@@ -452,9 +478,13 @@
 					</thead>
 					<tbody>
 						<tr v-for="reporte in reportes" :key="reporte.id">
-							<td class="font-mono font-bold text-muted-foreground">{{ reporte.id }}</td>
+							<td class="font-mono font-bold text-muted-foreground">
+								{{ reporte.id }}
+							</td>
 							<td>{{ reporte.tipo }}</td>
-							<td class="max-w-xs text-muted-foreground">{{ reporte.descripcion }}</td>
+							<td class="max-w-xs text-muted-foreground">
+								{{ reporte.descripcion }}
+							</td>
 							<td>
 								<span class="pill" :class="estadoClases[reporte.estado]">
 									{{ reporte.estado }}
@@ -462,7 +492,14 @@
 							</td>
 							<td class="text-muted-foreground">{{ reporte.fecha }}</td>
 							<td>
-								<button class="btn btn--primary btn--square btn--disabled py-1 text-xs shadow-none" style="padding: 4px 8px; aspect-ratio: unset; font-size: 0.75rem;">
+								<button
+									class="btn btn--primary btn--square btn--disabled py-1 text-xs shadow-none"
+									style="
+										padding: 4px 8px;
+										aspect-ratio: unset;
+										font-size: 0.75rem;
+									"
+								>
 									Ver
 								</button>
 							</td>
@@ -480,7 +517,7 @@
 			<!-- Variante compacta -->
 			<h3 class="mt-2">Compacta — <code class="text-primary">.table--compact</code></h3>
 			<div class="table-wrapper">
-				<table class="table table--compact">
+				<table class="table--compact table">
 					<thead>
 						<tr>
 							<th>Clase</th>
@@ -489,21 +526,30 @@
 						</tr>
 					</thead>
 					<tbody>
-						<tr v-for="row in [
-							['.table-wrapper', 'Contenedor con borde, sombra y scroll', 'div'],
-							['.table', 'Clase base de la tabla', 'table'],
-							['.table--compact', 'Padding reducido, texto xs', 'table'],
-							['.table--striped', 'Filas pares con fondo secundario', 'table'],
-						]" :key="row[0]">
-							<td><code class="text-primary">{{ row[0] }}</code></td>
+						<tr
+							v-for="row in [
+								['.table-wrapper', 'Contenedor con borde, sombra y scroll', 'div'],
+								['.table', 'Clase base de la tabla', 'table'],
+								['.table--compact', 'Padding reducido, texto xs', 'table'],
+								['.table--striped', 'Filas pares con fondo secundario', 'table'],
+							]"
+							:key="row[0]"
+						>
+							<td>
+								<code class="text-primary">{{ row[0] }}</code>
+							</td>
 							<td class="text-muted-foreground">{{ row[1] }}</td>
-							<td><code class="text-xs text-muted-foreground">{{ row[2] }}</code></td>
+							<td>
+								<code class="text-xs text-muted-foreground">{{ row[2] }}</code>
+							</td>
 						</tr>
 					</tbody>
 				</table>
 			</div>
 
-			<pre class="overflow-x-auto rounded-xl border-2 border-foreground bg-background-secondary p-4 text-sm"><code>{{ codeTable }}</code></pre>
+			<pre
+				class="overflow-x-auto rounded-xl border-2 border-foreground bg-background-secondary p-4 text-sm"
+			><code>{{ codeTable }}</code></pre>
 		</section>
 
 		<!-- ───────────────────────────── LOGO ──────────────────────────────── -->

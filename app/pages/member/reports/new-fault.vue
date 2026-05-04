@@ -1,6 +1,6 @@
 <script setup lang="ts">
 	definePageMeta({ layout: 'member' });
-	useHead({ title: 'Reportar una Falla' });
+	useHead({ title: 'Nueva falla' });
 </script>
 
 <template>

@@ -64,42 +64,50 @@
 <template>
 	<div class="page">
 		<!-- Encabezado -->
-		<header>
-			<h1>Hola, Juliann</h1>
-			<p class="text-label text-muted-foreground">Aquí está tu resumen</p>
+		<header class="page__header">
+			<h1 class="page__title">Hola, Julián</h1>
+			<p class="page__subtitle text-label text-muted-foreground">Aquí está tu resumen</p>
 		</header>
 
 		<!-- Estadísticas -->
 		<section class="stats">
-			<h2>Estadísticas</h2>
-			<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-				<button class="stats__box shadow-low">
-					<div class="box w-fit p-1">
-						<Icon icon="ion:bar-chart" class="text-h3" />
+			<h2 class="stats__title">Estadísticas</h2>
+			<div class="stats__grid">
+				<button class="stats__card">
+					<div class="stats__header">
+						<span class="stats__label">Total</span>
+						<div class="stats__icon stats__icon--primary">
+							<Icon icon="ion:bar-chart" />
+						</div>
 					</div>
-					<span class="text-h2 font-medium">0</span>
-					<p class="text-label">Total</p>
+					<span class="stats__value">0</span>
 				</button>
-				<button class="stats__box shadow-low">
-					<div class="box w-fit bg-brutalist-purple p-1">
-						<Icon icon="ion:time-outline" class="text-h3" />
+				<button class="stats__card">
+					<div class="stats__header">
+						<span class="stats__label">En atención</span>
+						<div class="stats__icon stats__icon--purple">
+							<Icon icon="ion:time-outline" />
+						</div>
 					</div>
-					<span class="text-h2 font-medium">0</span>
-					<p class="text-label">En atención</p>
+					<span class="stats__value">0</span>
 				</button>
-				<button class="stats__box shadow-low">
-					<div class="box w-fit bg-secondary p-1">
-						<Icon icon="ion:hourglass-outline" class="text-h3" />
+				<button class="stats__card">
+					<div class="stats__header">
+						<span class="stats__label">Pendientes</span>
+						<div class="stats__icon stats__icon--secondary">
+							<Icon icon="ion:hourglass-outline" />
+						</div>
 					</div>
-					<span class="text-h2 font-medium">0</span>
-					<p class="text-label">Pendientes</p>
+					<span class="stats__value">0</span>
 				</button>
-				<button class="stats__box shadow-low">
-					<div class="box w-fit bg-brutalist-green p-1">
-						<Icon icon="ion:checkmark-done" class="text-h3" />
+				<button class="stats__card">
+					<div class="stats__header">
+						<span class="stats__label">Resueltos</span>
+						<div class="stats__icon stats__icon--green">
+							<Icon icon="ion:checkmark-done" />
+						</div>
 					</div>
-					<span class="text-h2 font-medium">0</span>
-					<p class="text-label">Resueltos</p>
+					<span class="stats__value">0</span>
 				</button>
 			</div>
 		</section>
@@ -107,15 +115,15 @@
 		<!-- Tabla de reportes -->
 		<section class="reports">
 			<div class="reports__header">
-				<h2>Mis reportes</h2>
-				<NuxtLink to="/member/reports/new" class="btn btn--primary">
+				<h2 class="reports__title">Mis reportes</h2>
+				<NuxtLink to="/member/reports/new" class="reports__action btn btn--primary">
 					<Icon icon="ion:add" />
 					Nuevo reporte
 				</NuxtLink>
 			</div>
 
-			<div class="table-wrapper">
-				<table class="table">
+			<div class="reports__table-wrapper table-wrapper">
+				<table class="reports__table table">
 					<thead>
 						<tr>
 							<th>Folio</th>
@@ -132,7 +140,7 @@
 					<tbody>
 						<tr v-if="reportes.length === 0">
 							<td colspan="9">
-								<div class="empty-state">
+								<div class="reports__empty-state">
 									<p class="text-body-semibold">Sin reportes por ahora.</p>
 									<p class="text-label text-muted-foreground">
 										Crea tu primer reporte usando el botón de arriba.
@@ -174,42 +182,70 @@
 <style scoped>
 	@reference "@/assets/css/main.css";
 
+	/* --- Page Block --- */
 	.page {
 		@apply flex flex-col gap-8;
 	}
+	.page__header {
+		@apply flex flex-col gap-1;
+	}
 
+	/* --- Stats Block --- */
 	.stats {
-		@apply space-y-3;
+		@apply flex flex-col gap-4;
 	}
-	.stats__box {
-		@apply flex flex-col gap-2 rounded-xl bg-white p-4 text-left dark:bg-zinc-950;
+	.stats__grid {
+		@apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4;
 	}
-	.stats__box p {
-		@apply font-medium text-muted-foreground;
+	.stats__card {
+		@apply flex flex-col justify-between rounded-xl border-2 border-foreground bg-background p-4 text-left shadow-[4px_4px_0px_0px_var(--color-shadow)] transition-all duration-100 ease-in-out active:translate-x-1 active:translate-y-1 active:shadow-none;
+	}
+	.stats__header {
+		@apply flex items-start justify-between gap-4;
+	}
+	.stats__label {
+		@apply text-sm font-medium uppercase tracking-wider text-muted-foreground;
+	}
+	.stats__value {
+		@apply mt-2 text-4xl font-black text-foreground;
+	}
+	.stats__icon {
+		@apply flex items-center justify-center rounded-lg border-2 border-foreground p-1.5 text-xl text-white shadow-[2px_2px_0px_0px_var(--color-shadow)];
+	}
+	/* Stats Icon Modifiers */
+	.stats__icon--primary {
+		@apply bg-primary;
+	}
+	.stats__icon--purple {
+		@apply bg-brutalist-purple;
+	}
+	.stats__icon--secondary {
+		@apply bg-secondary;
+	}
+	.stats__icon--green {
+		@apply bg-brutalist-green;
 	}
 
+	/* --- Reports Block --- */
 	.reports {
-		@apply space-y-3;
+		@apply flex flex-col gap-4;
 	}
 	.reports__header {
-		@apply flex items-center justify-between;
+		@apply flex flex-wrap items-center justify-between gap-4;
 	}
-
-	.empty-state {
+	.reports__empty-state {
 		@apply flex flex-col items-center gap-2 py-14 text-center;
 	}
 
-	/* Badge */
+	/* --- Badge Block --- */
 	.badge {
 		@apply inline-flex items-center gap-1.5 leading-none text-foreground;
 	}
-
 	.badge::before {
 		content: '';
 		@apply h-2 w-2 rounded-full border border-foreground/30 bg-zinc-400;
 	}
-
-	/* Status Badge Variants */
+	/* Badge Modifiers */
 	.badge--pending-approval::before {
 		@apply bg-brutalist-yellow;
 	}

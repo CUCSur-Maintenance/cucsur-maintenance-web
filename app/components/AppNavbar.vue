@@ -38,7 +38,7 @@
 			</button>
 		</div>
 		<nav class="navbar__links text-label shadow-low">
-			<ul class="flex gap-4">
+			<ul class="flex gap-2">
 				<slot />
 			</ul>
 		</nav>
@@ -72,8 +72,10 @@
 								<option value="system">Sistema</option>
 							</select>
 						</div>
-						<div class="pl-3 pr-4 py-2 w-full mt-4">
-							<NuxtLink class="btn btn--danger text-sm w-full" to="/auth/login">Cerrar Sesión</NuxtLink>
+						<div class="mt-4 w-full py-2 pr-4 pl-3">
+							<NuxtLink class="btn btn--danger w-full text-sm" to="/auth/login"
+								>Cerrar Sesión</NuxtLink
+							>
 						</div>
 					</div>
 				</Transition>
@@ -117,7 +119,7 @@
 		@apply aspect-square rounded-xl;
 	}
 	.navbar__links {
-		@apply absolute top-2 left-1/2 hidden h-fit -translate-x-1/2 rounded-xl bg-white px-3 py-2 underline md:block dark:bg-black;
+		@apply absolute top-2 left-1/2 hidden h-fit -translate-x-1/2 rounded-[20px] bg-white px-2 py-2 md:block dark:bg-black;
 	}
 	.navbar__buttons-group {
 		@apply flex h-fit w-fit gap-2 rounded-xl bg-white pt-2 pr-3 pb-3 pl-2 dark:bg-zinc-950;

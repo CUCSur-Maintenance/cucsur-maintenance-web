@@ -1,11 +1,13 @@
 <script setup lang="ts">
+	import { Icon } from '@iconify/vue';
+
 	const route = useRoute();
 
 	const links = [
 		{ label: 'Panel de Aprobación', href: '/head' },
 		{ label: 'Historial', href: '/head/history' },
-		{ label: 'Nueva falla', href: '/head/reports/new-fault' },
-		{ label: 'Nueva solicitud', href: '/head/reports/new-service' },
+		{ label: 'Nueva falla', href: '/head/reports/new-fault', icon: 'ion:add' },
+		{ label: 'Nueva solicitud', href: '/head/reports/new-service', icon: 'ion:add' },
 	];
 </script>
 
@@ -20,7 +22,10 @@
 						route.path === link.href ? 'navbar__link--active' : 'navbar__link--inactive'
 					"
 				>
-					{{ link.label }}
+					<div class="flex gap-1 items-center">
+						<span>{{ link.label }}</span>
+						<Icon v-if="link.icon" :icon="link.icon" width="12" />
+					</div>
 				</NuxtLink>
 			</li>
 		</AppNavbar>
@@ -36,6 +41,9 @@
 
 	.navbar__link {
 		@apply cursor-pointer text-nowrap;
+	}
+	.navbar__link > div {
+		@apply rounded-2xl bg-zinc-50 px-3 py-1 border border-zinc-200 dark:bg-zinc-900 dark:border-zinc-700;
 	}
 	.navbar__link--active {
 		@apply font-bold;

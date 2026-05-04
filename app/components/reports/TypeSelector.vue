@@ -60,7 +60,7 @@
 		@apply mt-8 flex flex-wrap justify-center gap-6;
 	}
 	.card {
-		@apply w-100 space-y-3 bg-white dark:bg-zinc-950 p-6 rounded-xl transition-transform;
+		@apply w-100 space-y-3 rounded-xl bg-white p-6 transition-transform dark:bg-zinc-950;
 	}
 
 	@media (width > 768px) {

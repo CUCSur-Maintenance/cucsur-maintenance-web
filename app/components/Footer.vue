@@ -2,13 +2,22 @@
 	<footer class="footer">
 		<div class="footer__content">
 			<div class="footer__branding">
-				<img
-					src="~/assets/images/logo.png"
-					class="footer__logo"
-					alt="CUCSur"
-					width="44px"
-					height="44px"
-				/>
+				<div class="flex gap-1">
+					<img
+						src="~/assets/images/logo.png"
+						class="footer__logo"
+						alt="CUCSur"
+						width="44px"
+						height="44px"
+					/>
+					<div class="size-11 rounded-xl bg-zinc-100 p-1">
+						<img
+							src="~/assets/images/udg-logo.webp"
+							class="size-full object-contain"
+							alt="Universidad de Guadalajara"
+						/>
+					</div>
+				</div>
 				<div>
 					<p class="text-h3">Centro Universitario de la Costa Sur</p>
 					<p class="text-label font-semibold text-muted-foreground">
@@ -42,6 +51,6 @@
 		@apply aspect-square rounded-xl;
 	}
 	.footer__decorative-text {
-		@apply absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/3 font-display text-[300px] leading-none font-bold text-muted-foreground;
+		@apply absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/3 font-display text-[300px] leading-none font-bold text-muted-foreground select-none;
 	}
 </style>
