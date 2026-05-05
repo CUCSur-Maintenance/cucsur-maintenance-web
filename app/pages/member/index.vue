@@ -65,7 +65,7 @@
 	<div class="page">
 		<!-- Encabezado -->
 		<header class="page__header">
-			<h1 class="page__title">Hola, Julián</h1>
+			<h1 class="page__title">Hola, Usuario</h1>
 			<p class="page__subtitle text-label text-muted-foreground">Aquí está tu resumen</p>
 		</header>
 
