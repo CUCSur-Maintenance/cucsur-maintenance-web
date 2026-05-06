@@ -147,6 +147,10 @@
 	select {
 		@apply rounded-xl border-2 border-foreground bg-background p-3 text-base shadow-[2px_2px_0px_0px_var(--color-shadow)] outline-0;
 	}
+
+	input[type='date'] {
+		@apply cursor-pointer rounded-3xl border-2 bg-background px-4 font-sans text-xs font-medium text-foreground shadow-[2px_2px_0px_0px_var(--color-shadow)] transition-all duration-100 ease-out select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none outline-0 py-3;
+	}
 }
 
 /* Clases de variante tipográfica */
