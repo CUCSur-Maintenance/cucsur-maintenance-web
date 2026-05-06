@@ -107,7 +107,10 @@
 
 <!-- Clases de cuerpo (tamaño fijo) -->
 <!-- .text-body | .text-body-semibold | .text-body-bold   -->
-<!-- .text-label | .text-caption                          -->`;
+<!-- .text-label | .text-caption                          -->
+
+<!-- Color atenuado para info secundaria -->
+<p class="text-body text-muted-foreground">Este es un texto atenuado</p>`;
 
 	const codePill = `<!-- Pill básico -->
 <button class="pill">Etiqueta</button>
@@ -234,9 +237,7 @@
 				</button>
 			</div>
 
-			<pre
-				class="overflow-x-auto rounded-xl border-2 border-foreground bg-background-secondary p-4 text-sm"
-			><code>{{ codeBtn }}</code></pre>
+			<CodeBlock :code="codeBtn" />
 
 			<h3 class="mt-2">Botón cuadrado — <code class="text-primary">.btn--square</code></h3>
 			<p class="text-label text-muted-foreground">
@@ -259,9 +260,7 @@
 				</button>
 			</div>
 
-			<pre
-				class="overflow-x-auto rounded-xl border-2 border-foreground bg-background-secondary p-4 text-sm"
-			><code>{{ codeBtnSquare }}</code></pre>
+			<CodeBlock :code="codeBtnSquare" />
 		</section>
 
 		<!-- ───────────────────────────── INPUTS ────────────────────────────── -->
@@ -300,9 +299,7 @@
 				Simular error
 			</button>
 
-			<pre
-				class="overflow-x-auto rounded-xl border-2 border-foreground bg-background-secondary p-4 text-sm"
-			><code>{{ codeInput }}</code></pre>
+			<CodeBlock :code="codeInput" />
 
 			<h3 class="mt-2">Con toggle de contraseña</h3>
 			<p class="text-label text-muted-foreground">
@@ -335,9 +332,7 @@
 				</div>
 			</div>
 
-			<pre
-				class="overflow-x-auto rounded-xl border-2 border-foreground bg-background-secondary p-4 text-sm"
-			><code>{{ codeInputPassword }}</code></pre>
+			<CodeBlock :code="codeInputPassword" />
 
 			<h3 class="mt-2">Resumen de clases</h3>
 			<div class="table-wrapper">
@@ -405,9 +400,7 @@
 				</button>
 			</div>
 
-			<pre
-				class="overflow-x-auto rounded-xl border-2 border-foreground bg-background-secondary p-4 text-sm"
-			><code>{{ codeBox }}</code></pre>
+			<CodeBlock :code="codeBox" />
 		</section>
 
 		<!-- ───────────────────────────── PILL ─────────────────────────────── -->
@@ -425,9 +418,7 @@
 				<button class="pill pill--disabled" disabled>Desactivado</button>
 			</div>
 
-			<pre
-				class="overflow-x-auto rounded-xl border-2 border-foreground bg-background-secondary p-4 text-sm"
-			><code>{{ codePill }}</code></pre>
+			<CodeBlock :code="codePill" />
 		</section>
 
 		<!-- ───────────────────────────── TIPOGRAFÍA ─────────────────────────── -->
@@ -447,11 +438,24 @@
 				<p class="text-body-bold">text-body-bold — Inter Bold · 16px</p>
 				<p class="text-label">text-label — Inter Medium · 14px</p>
 				<p class="text-caption">text-caption — Inter Regular · 12px</p>
+				<p class="text-body text-muted-foreground">
+					text-muted-foreground — Color atenuado para info secundaria
+				</p>
 			</div>
 
-			<pre
-				class="overflow-x-auto rounded-xl border-2 border-foreground bg-background-secondary p-4 text-sm"
-			><code>{{ codeTypography }}</code></pre>
+			<div class="rounded-xl border-2 border-dashed border-muted-border p-4">
+				<p class="text-label font-bold uppercase tracking-wider text-primary">
+					Tip: .text-muted-foreground
+				</p>
+				<p class="mt-1 text-sm text-muted-foreground">
+					Esta clase reduce el contraste del texto para indicar que es información
+					secundaria o de apoyo (como leyendas, placeholders o descripciones).
+					Automáticamente cambia de gris oscuro (zinc-600) en modo claro a gris claro
+					(zinc-300) en modo oscuro.
+				</p>
+			</div>
+
+			<CodeBlock :code="codeTypography" />
 		</section>
 
 		<!-- ───────────────────────────── TABLE ─────────────────────────────── -->
@@ -528,7 +532,7 @@
 					<tbody>
 						<tr
 							v-for="row in [
-								['.table-wrapper', 'Contenedor con borde, sombra y scroll', 'div'],
+								['.table-wrapper', 'Contenedor with borde, sombra y scroll', 'div'],
 								['.table', 'Clase base de la tabla', 'table'],
 								['.table--compact', 'Padding reducido, texto xs', 'table'],
 								['.table--striped', 'Filas pares con fondo secundario', 'table'],
@@ -547,9 +551,7 @@
 				</table>
 			</div>
 
-			<pre
-				class="overflow-x-auto rounded-xl border-2 border-foreground bg-background-secondary p-4 text-sm"
-			><code>{{ codeTable }}</code></pre>
+			<CodeBlock :code="codeTable" />
 		</section>
 
 		<!-- ───────────────────────────── LOGO ──────────────────────────────── -->
@@ -574,9 +576,8 @@
 				</div>
 			</div>
 
-			<pre
-				class="overflow-x-auto rounded-xl border-2 border-foreground bg-background-secondary p-4 text-sm"
-			><code>{{ codeLogo }}</code></pre>
+			<CodeBlock :code="codeLogo" />
 		</section>
 	</div>
 </template>
+
