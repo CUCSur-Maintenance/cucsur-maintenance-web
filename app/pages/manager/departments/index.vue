@@ -100,6 +100,10 @@
 		}
 		return range;
 	});
+
+	onUnmounted(() => {
+		clearNuxtData('manager-departments');
+	});
 </script>
 
 <template>

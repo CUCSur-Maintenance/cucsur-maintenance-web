@@ -140,7 +140,6 @@
 		}
 	}
 
-	// Toast / Undo State
 	const toast = ref({
 		visible: false,
 		onUndo: null as (() => Promise<void>) | null,
@@ -170,6 +169,10 @@
 			toast.value.visible = false;
 		}
 	}
+
+	onUnmounted(() => {
+		clearNuxtData('manager-users');
+	});
 </script>
 
 <template>
