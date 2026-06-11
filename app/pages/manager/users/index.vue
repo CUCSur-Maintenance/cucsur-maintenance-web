@@ -31,6 +31,8 @@
 	};
 
 	const { $api } = useNuxtApp();
+	const route = useRoute();
+	const departmentId = computed(() => route.query.departmentId as string | undefined);
 
 	const page = ref(1);
 	const searchInput = ref('');
@@ -47,7 +49,7 @@
 		}, 500);
 	});
 
-	watch([role, statusFilter], () => {
+	watch([role, statusFilter, departmentId], () => {
 		page.value = 1;
 	});
 
@@ -66,9 +68,10 @@
 					role: role.value === 'all' ? undefined : role.value,
 					isActive:
 						statusFilter.value === 'all' ? undefined : statusFilter.value === 'active',
+					departmentId: departmentId.value || undefined,
 				},
 			}),
-		{ watch: [page, search, role, statusFilter] },
+		{ watch: [page, search, role, statusFilter, departmentId] },
 	);
 
 	const users = computed(() => usersResponse.value?.data ?? []);
@@ -195,6 +198,19 @@
 				</nuxt-link>
 			</div>
 		</header>
+		<div v-if="departmentId" class="flex items-center gap-2 px-2">
+			<span
+				class="inline-block rounded-full bg-zinc-200 px-3 py-1 text-xs font-bold text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
+			>
+				Filtrado por departamento
+			</span>
+			<NuxtLink
+				to="/manager/users"
+				class="text-xs text-muted-foreground underline hover:text-foreground"
+			>
+				Limpiar filtro
+			</NuxtLink>
+		</div>
 		<section class="stats">
 			<h2 class="stats__title mb-4">Resumen</h2>
 			<div class="stats__grid">
@@ -247,13 +263,13 @@
 				</div>
 				<div class="flex w-full flex-wrap gap-2 sm:w-auto">
 					<select v-model="role" class="select h-fit w-full flex-1 sm:w-auto">
-						<option value="all">Todos los roles</option>
+						<option value="all">Roles</option>
 						<option value="DEPARTMENT_HEAD">Jefes</option>
 						<option value="TECHNICIAN">Técnicos</option>
 						<option value="MEMBER">Miembros</option>
 					</select>
 					<select v-model="statusFilter" class="select h-fit w-full flex-1 sm:w-auto">
-						<option value="all">Todos</option>
+						<option value="all">Estado</option>
 						<option value="active">Activos</option>
 						<option value="inactive">Inactivos</option>
 					</select>
@@ -315,10 +331,10 @@
 							<td @click.stop class="flex items-center">
 								<button
 									class="btn btn--square mr-2"
-									@click="navigateTo(`/manager/users/${user.id}/edit`)"
-									title="Editar usuario"
+									@click="navigateTo(`/manager/users/${user.id}`)"
+									title="Ver información del usuario"
 								>
-									<Icon icon="ion:pencil-outline" />
+									<Icon icon="ion:eye" />
 								</button>
 								<button
 									v-if="user.isActive"
@@ -326,7 +342,7 @@
 									@click="openDeactivateModal(user)"
 									title="Desactivar usuario"
 								>
-									<Icon icon="ion:ban-outline" />
+									<Icon icon="ion:ban" />
 								</button>
 								<button
 									v-else
@@ -406,7 +422,7 @@
 			</p>
 			<div class="flex justify-end gap-3">
 				<button
-					class="btn !bg-background !text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800"
+					class="btn bg-background! text-foreground! hover:bg-zinc-100 dark:hover:bg-zinc-800"
 					@click="isDeactivateModalOpen = false"
 				>
 					Cancelar

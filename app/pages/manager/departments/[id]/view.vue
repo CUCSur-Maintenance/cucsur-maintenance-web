@@ -3,6 +3,8 @@
 	import { useForm } from 'vee-validate';
 	import { toTypedSchema } from '@vee-validate/zod';
 	import * as z from 'zod';
+	import { Role } from '~/types/prisma-enums';
+	import { ROLE_LABELS } from '~/utils/labels';
 
 	definePageMeta({ layout: 'manager' });
 	useHead({ title: 'Detalles del Departamento' });
@@ -24,10 +26,12 @@
 	const [isPublic, isPublicProps] = defineField('isPublic');
 	const [enrollmentCode, enrollmentCodeProps] = defineField('enrollmentCode');
 
-	type ApiUserPreview = {
+	type ApiUser = {
 		id: string;
 		name: string;
-		role: string;
+		email: string;
+		role: Role;
+		isActive: boolean;
 	};
 
 	type ApiDepartment = {
@@ -44,10 +48,21 @@
 			email: string;
 			role: string;
 		} | null;
-		members: ApiUserPreview[];
+		members: ApiUser[];
 		_count: {
 			members: number;
 			reports: number;
+		};
+	};
+
+	type ApiMembersResponse = {
+		data: ApiUser[];
+		meta: {
+			total: number;
+			page: number;
+			lastPage: number;
+			hasNextPage: boolean;
+			hasPreviousPage: boolean;
 		};
 	};
 
@@ -61,7 +76,74 @@
 		$api(`/departments/view/${id}`),
 	);
 
-	const currentTab = ref('details');
+	// Members list pagination, search and filter state
+	const membersPage = ref(1);
+	const membersSearchInput = ref('');
+	const membersSearch = ref('');
+	const membersRole = ref('all');
+	const membersStatusFilter = ref('all');
+
+	let membersSearchTimeout: any;
+	watch(membersSearchInput, (newVal) => {
+		clearTimeout(membersSearchTimeout);
+		membersSearchTimeout = setTimeout(() => {
+			membersSearch.value = newVal;
+			membersPage.value = 1;
+		}, 500);
+	});
+
+	watch([membersRole, membersStatusFilter], () => {
+		membersPage.value = 1;
+	});
+
+	const {
+		data: membersResponse,
+		pending: membersPending,
+		error: membersError,
+		refresh: refreshMembers,
+	} = await useAsyncData<ApiMembersResponse>(
+		`manager-dept-members-${id}`,
+		() =>
+			$api('/users/list', {
+				query: {
+					departmentId: id,
+					page: membersPage.value,
+					search: membersSearch.value || undefined,
+					role: membersRole.value === 'all' ? undefined : membersRole.value,
+					isActive:
+						membersStatusFilter.value === 'all'
+							? undefined
+							: membersStatusFilter.value === 'active',
+				},
+			}),
+		{ watch: [membersPage, membersSearch, membersRole, membersStatusFilter] },
+	);
+
+	const members = computed(() => membersResponse.value?.data ?? []);
+	const membersMeta = computed(() => membersResponse.value?.meta);
+
+	const visibleMembersPages = computed(() => {
+		if (!membersMeta.value) return [];
+		const current = membersMeta.value.page;
+		const last = membersMeta.value.lastPage;
+		const delta = 1;
+		const range = [];
+		for (let i = Math.max(2, current - delta); i <= Math.min(last - 1, current + delta); i++) {
+			range.push(i);
+		}
+		if (current - delta > 2) {
+			range.unshift('...');
+		}
+		if (current + delta < last - 1) {
+			range.push('...');
+		}
+		range.unshift(1);
+		if (last > 1) {
+			range.push(last);
+		}
+		return range;
+	});
+
 	const isEditing = ref(false);
 	const initialData = ref<Partial<ApiDepartment>>({});
 
@@ -133,6 +215,37 @@
 		const formatted = formatter.format(date);
 		return `Creado en ${formatted.charAt(0).toUpperCase() + formatted.slice(1)}`;
 	});
+
+	async function activateUser(user: ApiUser) {
+		try {
+			await $api(`/users/activate/${user.id}`, { method: 'PATCH' });
+			await refreshMembers();
+			await refresh();
+		} catch (e) {
+			console.error(e);
+		}
+	}
+
+	// Deactivate Modal State
+	const isDeactivateModalOpen = ref(false);
+	const userToDeactivate = ref<ApiUser | null>(null);
+
+	function openDeactivateModal(user: ApiUser) {
+		userToDeactivate.value = user;
+		isDeactivateModalOpen.value = true;
+	}
+
+	async function confirmDeactivate() {
+		if (!userToDeactivate.value) return;
+		try {
+			await $api(`/users/deactivate/${userToDeactivate.value.id}`, { method: 'PATCH' });
+			isDeactivateModalOpen.value = false;
+			await refreshMembers();
+			await refresh();
+		} catch (e) {
+			console.error(e);
+		}
+	}
 </script>
 
 <template>
@@ -189,10 +302,7 @@
 					<!-- Name -->
 					<div class="input-group mb-0">
 						<label class="input-label">Nombre del Departamento</label>
-						<div
-							class="input-box"
-							:class="{ 'input-box--error': errors.name }"
-						>
+						<div class="input-box" :class="{ 'input-box--error': errors.name }">
 							<span class="input-icon">
 								<Icon icon="ion:business-outline" width="24" />
 							</span>
@@ -205,9 +315,7 @@
 								:disabled="!isEditing"
 							/>
 						</div>
-						<span v-if="errors.name" class="input-error">{{
-							errors.name
-						}}</span>
+						<span v-if="errors.name" class="input-error">{{ errors.name }}</span>
 					</div>
 
 					<!-- isPublic -->
@@ -299,18 +407,36 @@
 		</section>
 
 		<section class="section">
-			<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-				<h2 class="text-xl font-bold">Miembros Totales</h2>
-				<div class="input-group mb-0 w-full max-w-sm">
-					<div class="input-box">
-						<span class="input-icon">
-							<Icon icon="ion:search-outline" :width="24" :height="24" />
-						</span>
-						<input
-							type="text"
-							class="input-field"
-							placeholder="Buscar por nombre o rol..."
-						/>
+			<div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+				<h2 class="text-xl font-bold">Miembros</h2>
+				<div class="flex w-full flex-col gap-4 sm:flex-row sm:items-end lg:justify-end">
+					<div class="input-group mb-0 w-full max-w-sm">
+						<div class="input-box">
+							<span class="input-icon">
+								<Icon icon="ion:search-outline" :width="24" :height="24" />
+							</span>
+							<input
+								v-model="membersSearchInput"
+								type="text"
+								class="input-field"
+								placeholder="Buscar por nombre o correo..."
+							/>
+						</div>
+					</div>
+					<div class="flex w-full flex-wrap gap-2 sm:w-auto">
+						<select v-model="membersRole" class="select h-fit w-full flex-1 sm:w-auto">
+							<option value="all">Roles</option>
+							<option value="DEPARTMENT_HEAD">Jefes</option>
+							<option value="MEMBER">Miembros</option>
+						</select>
+						<select
+							v-model="membersStatusFilter"
+							class="select h-fit w-full flex-1 sm:w-auto"
+						>
+							<option value="all">Estado</option>
+							<option value="active">Activos</option>
+							<option value="inactive">Inactivos</option>
+						</select>
 					</div>
 				</div>
 			</div>
@@ -320,22 +446,144 @@
 						<tr>
 							<th>Nombre</th>
 							<th>Rol</th>
+							<th>Correo</th>
 							<th>Estado</th>
 							<th>Acciones</th>
 						</tr>
 					</thead>
+					<tbody :class="{ 'pointer-events-none opacity-50': membersPending }">
+						<tr v-if="membersPending && members.length === 0">
+							<td colspan="5" class="py-8 text-center text-muted-foreground">
+								Cargando usuarios...
+							</td>
+						</tr>
+						<tr v-else-if="membersError">
+							<td colspan="5" class="py-8 text-center text-danger">
+								No se pudo cargar la lista de usuarios.
+							</td>
+						</tr>
+						<tr v-else-if="members.length === 0 && !membersPending">
+							<td colspan="5" class="py-8 text-center text-muted-foreground">
+								No hay usuarios registrados en este departamento.
+							</td>
+						</tr>
+
+						<tr
+							v-for="member in members"
+							:key="member.id"
+							@click="navigateTo(`/manager/users/${member.id}`)"
+						>
+							<td>{{ member.name }}</td>
+							<td>{{ ROLE_LABELS[member.role] }}</td>
+							<td>{{ member.email }}</td>
+							<td>
+								<span
+									class="status-badge"
+									:class="
+										member.isActive
+											? 'status-badge--active'
+											: 'status-badge--inactive'
+									"
+								>
+									{{ member.isActive ? 'Activo' : 'Inactivo' }}
+								</span>
+							</td>
+							<td @click.stop class="flex items-center">
+								<button
+									class="btn btn--square mr-2"
+									@click="navigateTo(`/manager/users/${member.id}`)"
+									title="Ver información del usuario"
+								>
+									<Icon icon="ion:eye" />
+								</button>
+								<button
+									v-if="member.isActive"
+									class="btn btn--square bg-danger"
+									@click="openDeactivateModal(member)"
+									title="Desactivar usuario"
+								>
+									<Icon icon="ion:ban" />
+								</button>
+								<button
+									v-else
+									class="btn btn--square bg-brutalist-green"
+									@click="activateUser(member)"
+									title="Activar usuario"
+								>
+									<Icon icon="ion:power-outline" />
+								</button>
+							</td>
+						</tr>
+					</tbody>
 				</table>
 			</div>
-			<div class="mt-6 flex justify-center">
-				<NuxtLink
-					:to="`/manager/users?departmentId=${id}`"
-					class="btn btn--secondary w-full justify-center text-center uppercase sm:w-auto"
+
+			<!-- Pagination -->
+			<div class="my-6 flex flex-wrap items-center justify-end gap-2">
+				<button
+					class="btn btn--square"
+					:class="{ 'btn--disabled': !membersMeta?.hasPreviousPage }"
+					:disabled="!membersMeta?.hasPreviousPage || membersPending"
+					@click="membersPage--"
 				>
-					<Icon icon="ion:list-outline" width="24" />
-					Ver Todos Los Miembros
-				</NuxtLink>
+					<Icon icon="ion:chevron-back" />
+				</button>
+
+				<template v-for="(p, index) in visibleMembersPages" :key="index">
+					<span v-if="p === '...'" class="px-2 font-bold text-muted-foreground">...</span>
+					<button
+						v-else
+						class="btn btn--square h-10 w-10 p-0 text-base"
+						:class="
+							p === membersPage
+								? 'translate-x-0.5 translate-y-0.5 bg-muted-foreground! text-background! shadow-none!'
+								: 'bg-background! text-foreground! hover:bg-zinc-100! dark:hover:bg-zinc-800!'
+						"
+						:disabled="membersPending"
+						@click="membersPage = p as number"
+					>
+						{{ p }}
+					</button>
+				</template>
+
+				<button
+					class="btn btn--square"
+					:class="{ 'btn--disabled': !membersMeta?.hasNextPage }"
+					:disabled="!membersMeta?.hasNextPage || membersPending"
+					@click="membersPage++"
+				>
+					<Icon icon="ion:chevron-forward" />
+				</button>
 			</div>
 		</section>
+	</div>
+
+	<!-- Deactivate Modal -->
+	<div
+		v-if="isDeactivateModalOpen"
+		class="fixed inset-0 z-50 flex items-center justify-center bg-background/30 p-4 backdrop-blur-sm"
+		@click="isDeactivateModalOpen = false"
+	>
+		<div
+			class="w-full max-w-sm rounded-3xl border-2 border-foreground bg-background p-6 shadow-[2px_2px_0px_0px_var(--color-shadow)]"
+			@click.stop
+		>
+			<h3 class="mb-2 font-display text-xl font-bold">Desactivar usuario</h3>
+			<p class="mb-6 font-sans text-muted-foreground">
+				¿Estás seguro de que deseas desactivar a
+				<strong>{{ userToDeactivate?.name }}</strong
+				>? Perderá el acceso temporalmente.
+			</p>
+			<div class="flex justify-end gap-3">
+				<button
+					class="btn bg-background! text-foreground! hover:bg-zinc-100 dark:hover:bg-zinc-800"
+					@click="isDeactivateModalOpen = false"
+				>
+					Cancelar
+				</button>
+				<button class="btn btn--danger" @click="confirmDeactivate">Desactivar</button>
+			</div>
+		</div>
 	</div>
 </template>
 
@@ -346,10 +594,27 @@
 		@apply rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950;
 	}
 	.header__banner {
-		@apply mb-2 h-48 w-full rounded-[8px] bg-zinc-100 bg-cover bg-center bg-no-repeat p-4;
+		@apply mb-2 h-48 w-full rounded-lg bg-zinc-100 bg-cover bg-center bg-no-repeat p-4;
 		background-image: url('/assets/images/banners/banner-2.webp');
 	}
 	.badge {
 		@apply inline-block rounded-full px-3 py-1 text-xs font-bold;
+	}
+
+	.status-badge {
+		@apply inline-flex items-center gap-1.5 leading-none text-foreground;
+	}
+
+	.status-badge::before {
+		content: '';
+		@apply h-2 w-2 rounded-full border border-foreground/30;
+	}
+
+	.status-badge--active::before {
+		@apply bg-brutalist-green;
+	}
+
+	.status-badge--inactive::before {
+		@apply bg-danger;
 	}
 </style>

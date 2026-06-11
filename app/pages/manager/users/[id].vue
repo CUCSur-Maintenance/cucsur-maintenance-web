@@ -227,7 +227,13 @@
 				<div class="mt-4 space-y-3 text-muted-foreground">
 					<div class="flex items-center gap-3">
 						<Icon icon="ion:business-outline" width="24" />
-						<span>{{ user?.department?.name || 'Sin departamento' }}</span>
+						<NuxtLink
+							v-if="user?.department?.name"
+							:to="`/manager/departments/${user?.department?.id}/view`"
+							class="underline"
+							>{{ user?.department?.name }}</NuxtLink
+						>
+						<span v-if="!user?.department?.name">Sin departamento</span>
 					</div>
 					<div class="flex items-center gap-3">
 						<Icon icon="ion:calendar-outline" width="24" />
