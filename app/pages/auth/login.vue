@@ -1,11 +1,73 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
+	import * as z from 'zod';
+	import { useForm } from 'vee-validate';
+	import { toTypedSchema } from '@vee-validate/zod';
+
+	import { Role } from '~/types/prisma-enums';
 
 	definePageMeta({ layout: 'auth' });
 	useHead({ title: 'Inicia sesión' });
 
-	const password = ref('');
+	const authStore = useAuthStore();
+	const { $api } = useNuxtApp();
+
 	const showPassword = ref(false);
+	const loading = ref(false);
+	const errorMessage = ref('');
+
+	const loginSchema = z.object({
+		email: z
+			.email('Ingrese un correo electrónico válido.')
+			.min(1, 'El correo electrónico es obligatorio.')
+			.refine(
+				(val) =>
+					val.endsWith('@cucsur.udg.mx') ||
+					val.endsWith('@alumnos.udg.mx') ||
+					val.endsWith('@academicos.udg.mx'),
+				{ message: 'Debe ingresar un correo institucional válido (red UdeG).' },
+			),
+		password: z.string().min(1, 'La contraseña es obligatoria.'),
+	});
+
+	const { handleSubmit, errors, defineField } = useForm({
+		validationSchema: toTypedSchema(loginSchema),
+		initialValues: {
+			email: '',
+			password: '',
+		},
+	});
+
+	const [email, emailAttrs] = defineField('email');
+	const [password, passwordAttrs] = defineField('password');
+
+	const handleLogin = handleSubmit(async (values) => {
+		if (loading.value) return;
+
+		loading.value = true;
+		errorMessage.value = '';
+
+		try {
+			const data = await $api<{ token: string; user: any }>('/auth/login', {
+				method: 'POST',
+				body: {
+					email: values.email,
+					password: values.password,
+				},
+			});
+
+			authStore.setSession(data.token, data.user);
+
+			const targetRoute = `/${ROLE_ROUTE_MAP[data.user.role as Role] || 'member'}`;
+			await navigateTo(targetRoute);
+		} catch (err: any) {
+			console.error('Error en intento de acceso:', err);
+			errorMessage.value =
+				err.data?.message || 'Error de comunicación con el servidor de SRMUNI.';
+		} finally {
+			loading.value = false;
+		}
+	});
 </script>
 
 <template>
@@ -28,28 +90,38 @@
 				<h1 class="text-3xl">CUCSur</h1>
 				<h2 class="text-xl text-muted-foreground">Reportes de Mantenimiento</h2>
 			</div>
-			<form action="" class="login__form">
+			<form class="login__form" @submit.prevent="handleLogin">
 				<div class="flex flex-1 flex-col justify-center">
 					<div class="input-group">
 						<label class="input-label"
 							>Correo Electrónico<span class="text-danger">*</span></label
 						>
-						<div class="input-box">
+						<div class="input-box" :class="{ 'input-box--error': !!errors.email }">
 							<span class="input-icon">
 								<Icon icon="ion:mail-outline" :width="24" :height="24" />
 							</span>
 							<input
+								v-model="email"
 								class="input-field"
 								type="text"
 								placeholder="Ingrese su correo electrónico"
+								:disabled="loading"
 							/>
 						</div>
+						<Transition
+							enter-active-class="transition-all duration-200 ease-out"
+							enter-from-class="opacity-0 -translate-y-1"
+							leave-active-class="transition-all duration-150 ease-in"
+							leave-to-class="opacity-0 -translate-y-1"
+						>
+							<span v-if="errors.email" class="input-error">{{ errors.email }}</span>
+						</Transition>
 					</div>
 					<div class="input-group">
 						<label class="input-label"
 							>Contraseña<span class="text-danger">*</span></label
 						>
-						<div class="input-box">
+						<div class="input-box" :class="{ 'input-box--error': !!errors.password }">
 							<span class="input-icon">
 								<Icon icon="ion:lock-closed-outline" :width="24" :height="24" />
 							</span>
@@ -58,10 +130,12 @@
 								class="input-field"
 								:type="showPassword ? 'text' : 'password'"
 								placeholder="••••••••"
+								:disabled="loading"
 							/>
 							<button
 								type="button"
 								class="input-toggle"
+								:disabled="loading"
 								@click="showPassword = !showPassword"
 							>
 								<Icon
@@ -71,9 +145,51 @@
 								/>
 							</button>
 						</div>
+						<Transition
+							enter-active-class="transition-all duration-200 ease-out"
+							enter-from-class="opacity-0 -translate-y-1"
+							leave-active-class="transition-all duration-150 ease-in"
+							leave-to-class="opacity-0 -translate-y-1"
+						>
+							<span v-if="errors.password" class="input-error">{{
+								errors.password
+							}}</span>
+						</Transition>
 					</div>
+
+					<Transition
+						enter-active-class="transition-all duration-200 ease-out"
+						enter-from-class="opacity-0 -translate-y-1"
+						leave-active-class="transition-all duration-150 ease-in"
+						leave-to-class="opacity-0 -translate-y-1"
+					>
+						<div
+							v-if="errorMessage"
+							class="mb-4 rounded-xl border-2 border-danger bg-danger/10 p-3 text-sm font-semibold text-danger"
+						>
+							<div class="flex items-center gap-2">
+								<Icon icon="ion:alert-circle-outline" :width="20" :height="20" />
+								<span>{{ errorMessage }}</span>
+							</div>
+						</div>
+					</Transition>
 				</div>
-				<button class="btn self-end">¡ACCEDER!</button>
+				<button
+					type="submit"
+					class="btn self-end"
+					:class="{ 'btn--disabled': loading }"
+					:disabled="loading"
+				>
+					<Icon
+						v-if="loading"
+						icon="ion:sync-outline"
+						class="animate-spin"
+						:width="20"
+						:height="20"
+					/>
+					<span v-if="loading">ACCEDIENDO...</span>
+					<span v-else>¡ACCEDER!</span>
+				</button>
 			</form>
 		</div>
 	</main>

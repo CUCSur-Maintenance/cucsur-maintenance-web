@@ -16,6 +16,13 @@ export const ROLE_LABELS: Record<Role, string> = {
 	[Role.TECHNICIAN]: 'Técnico',
 };
 
+export const ROLE_ROUTE_MAP: Record<Role, string> = {
+	[Role.MEMBER]: 'member',
+	[Role.DEPARTMENT_HEAD]: 'head',
+	[Role.TECHNICIAN]: 'technician',
+	[Role.MANAGER]: 'manager',
+};
+
 export const STATUS_LABELS: Record<ReportStatus, string> = {
 	[ReportStatus.PENDING_APPROVAL]: 'Pendiente de Aprobación',
 	[ReportStatus.APPROVED]: 'Aprobado',
