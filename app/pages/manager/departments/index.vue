@@ -184,7 +184,9 @@
 							<td>
 								<span class="inline-flex items-center gap-1.5 font-medium">
 									<Icon
-										:icon="department.isPublic ? 'ion:earth' : 'ion:lock-closed'"
+										:icon="
+											department.isPublic ? 'ion:earth' : 'ion:lock-closed'
+										"
 										class="text-muted-foreground"
 									/>
 									{{ department.isPublic ? 'Público' : 'Privado' }}
@@ -203,13 +205,12 @@
 							<td @click.stop class="flex items-center">
 								<button
 									class="btn btn--square mr-2"
-									@click="navigateTo(`/manager/departments/${department.id}/view`)"
-									title="Editar departamento"
+									@click="
+										navigateTo(`/manager/departments/${department.id}/view`)
+									"
+									title="Ver departamento"
 								>
-									<Icon icon="ion:pencil-outline" />
-								</button>
-								<button class="btn btn--square bg-danger" title="Eliminar departamento">
-									<Icon icon="ion:trash-outline" />
+									<Icon icon="ion:eye" />
 								</button>
 							</td>
 						</tr>

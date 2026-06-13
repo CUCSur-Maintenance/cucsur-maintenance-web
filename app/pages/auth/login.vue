@@ -1,6 +1,6 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
-	import * as z from 'zod';
+	import z from 'zod';
 	import { useForm } from 'vee-validate';
 	import { toTypedSchema } from '@vee-validate/zod';
 
@@ -62,8 +62,7 @@
 			await navigateTo(targetRoute);
 		} catch (err: any) {
 			console.error('Error en intento de acceso:', err);
-			errorMessage.value =
-				err.data?.message || 'Error de comunicación con el servidor de SRMUNI.';
+			errorMessage.value = err.data?.message || 'Error de comunicación con el servidor.';
 		} finally {
 			loading.value = false;
 		}
