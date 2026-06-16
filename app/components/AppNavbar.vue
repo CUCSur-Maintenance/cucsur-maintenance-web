@@ -14,12 +14,19 @@
 	const settingsOpen = ref(false);
 	const settingsRef = ref<HTMLElement | null>(null);
 	onClickOutside(settingsRef, () => (settingsOpen.value = false));
+
+	const authStore = useAuthStore();
+
+	function handleLogout() {
+		authStore.clearSession();
+		navigateTo('/auth/login');
+	}
 </script>
 
 <template>
 	<div class="navbar">
 		<div class="navbar__logo-container shadow-low">
-			<a :href="homeHref">
+			<NuxtLink :to="homeHref">
 				<img
 					src="~/assets/images/logo.png"
 					class="navbar__logo"
@@ -28,7 +35,7 @@
 					height="44px"
 				/>
 				<span class="sr-only">CUCSur Sistema de Reportes de Mantenimiento</span>
-			</a>
+			</NuxtLink>
 			<button @click="mobileMenuOpen = !mobileMenuOpen" class="navbar__mobile-menu-button">
 				<Icon
 					:icon="mobileMenuOpen ? 'ion:close' : 'ion:menu'"
@@ -59,7 +66,7 @@
 					leave-to-class="opacity-0 translate-y-1"
 				>
 					<div v-if="settingsOpen" class="settings-menu shadow-low">
-						<a href="/shared/profile" class="settings-menu__item">
+						<a href="/member/profile" class="settings-menu__item">
 							<Icon icon="ion:person-outline" :width="18" :height="18" />
 							Mi perfil
 						</a>
@@ -73,9 +80,9 @@
 							</select>
 						</div>
 						<div class="mt-4 w-full py-2 pr-4 pl-3">
-							<NuxtLink class="btn btn--danger w-full text-sm" to="/auth/login"
-								>Cerrar Sesión</NuxtLink
-							>
+							<button class="btn btn--danger w-full text-sm" @click="handleLogout">
+								Cerrar Sesión
+							</button>
 						</div>
 					</div>
 				</Transition>

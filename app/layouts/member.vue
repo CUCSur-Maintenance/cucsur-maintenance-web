@@ -21,14 +21,14 @@
 						route.path === link.href ? 'navbar__link--active' : 'navbar__link--inactive'
 					"
 				>
-					<div class="flex gap-1 items-center">
+					<div class="flex items-center gap-1">
 						<span>{{ link.label }}</span>
 						<Icon v-if="link.icon" :icon="link.icon" width="12" />
 					</div>
 				</NuxtLink>
 			</li>
 		</AppNavbar>
-		<div class="mx-auto max-w-7xl p-6">
+		<div class="mx-auto max-w-350 p-2 sm:p-4 lg:p-6">
 			<slot />
 		</div>
 		<Footer />
@@ -42,7 +42,7 @@
 		@apply cursor-pointer text-nowrap;
 	}
 	.navbar__link > div {
-		@apply rounded-2xl bg-zinc-50 px-3 py-1 border border-zinc-200 dark:bg-zinc-900 dark:border-zinc-700;
+		@apply rounded-2xl border border-zinc-200 bg-zinc-50 px-3 py-1 dark:border-zinc-700 dark:bg-zinc-900;
 	}
 	.navbar__link--active {
 		@apply font-bold;

@@ -11,9 +11,9 @@ export default defineNuxtPlugin<{ api: typeof $fetch }>((nuxtApp) => {
 		onRequest({ options }) {
 			const authStore = useAuthStore();
 			if (authStore.token) {
-				options.headers = options.headers || {};
-				(options.headers as unknown as Record<string, string>).Authorization =
-					`Bearer ${authStore.token}`;
+				const headers = new Headers(options.headers);
+				headers.set('Authorization', `Bearer ${authStore.token}`);
+				options.headers = headers;
 			}
 		},
 

@@ -42,9 +42,9 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
 };
 
 export const IMPACT_LABELS: Record<ImpactLevel, string> = {
-	[ImpactLevel.LOW]: 'Bajo',
-	[ImpactLevel.MEDIUM]: 'Medio',
-	[ImpactLevel.HIGH]: 'Alto',
+	[ImpactLevel.LOW]: 'No Afecta',
+	[ImpactLevel.MEDIUM]: 'Afecta Parcialmente',
+	[ImpactLevel.HIGH]: 'Detiene la operación',
 };
 
 export const CAMPUS_LABELS: Record<Campus, string> = {

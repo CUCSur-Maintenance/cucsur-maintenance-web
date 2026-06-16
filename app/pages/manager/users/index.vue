@@ -268,8 +268,11 @@
 							</td>
 						</tr>
 						<tr v-else-if="error">
-							<td colspan="7" class="py-8 text-center text-danger">
-								No se pudo cargar la lista de usuarios.
+							<td
+								colspan="7"
+								class="py-8 text-center font-bold text-muted-foreground"
+							>
+								¡Algo salió mal!
 							</td>
 						</tr>
 						<tr v-else-if="users.length === 0 && !pending">
@@ -300,9 +303,9 @@
 									{{ user.isActive ? 'Activo' : 'Inactivo' }}
 								</span>
 							</td>
-							<td @click.stop class="flex items-center">
+							<td @click.stop class="flex items-center gap-2">
 								<button
-									class="btn btn--square mr-2"
+									class="btn btn--square"
 									@click="navigateTo(`/manager/users/${user.id}`)"
 									title="Ver información del usuario"
 								>
@@ -351,7 +354,8 @@
 	<BaseModal v-model="isDeactivateModalOpen" title="Desactivar usuario">
 		<p class="mb-6 font-sans text-muted-foreground">
 			¿Estás seguro de que deseas desactivar a
-			<strong>{{ userToDeactivate?.name }}</strong>? Perderá el acceso temporalmente.
+			<strong>{{ userToDeactivate?.name }}</strong
+			>? Perderá el acceso temporalmente.
 		</p>
 		<template #footer>
 			<button

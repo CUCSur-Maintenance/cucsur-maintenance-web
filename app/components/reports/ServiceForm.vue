@@ -6,6 +6,8 @@
 	import { CreateServiceSchema } from '#imports';
 	import { Icon } from '@iconify/vue';
 
+	const { $api } = useNuxtApp();
+
 	const { values, errors, meta, defineField, handleSubmit, isSubmitting, resetField } = useForm({
 		validationSchema: toTypedSchema(CreateServiceSchema),
 		initialValues: {
@@ -71,13 +73,14 @@
 
 	const onSubmit = handleSubmit(async (values) => {
 		try {
-			console.log('Datos validados listos para enviar', values);
-			// await $fetch('/api/reports', {
-			// 	method: 'POST',
-			// 	body: values,
-			// });
+			await $api('/reports/create', {
+				method: 'POST',
+				body: values,
+			});
+			await navigateTo('/member');
 		} catch (e) {
-			console.log('Error al enviar', e);
+			console.error('Error al enviar', e);
+			alert('Ocurrió un error al enviar la solicitud. Por favor, verifica los datos e intenta de nuevo.');
 		}
 	});
 </script>
@@ -103,7 +106,7 @@
 		</div>
 	</header>
 	<form @submit="onSubmit">
-		<fieldset>
+		<fieldset :disabled="isSubmitting">
 			<legend class="text-body-bold">
 				Tipo de servicio<span class="text-danger">*</span>
 			</legend>
@@ -160,7 +163,7 @@
 				</div>
 			</Transition>
 		</fieldset>
-		<fieldset>
+		<fieldset :disabled="isSubmitting">
 			<legend class="text-body-bold">Descripción<span class="text-danger">*</span></legend>
 			<textarea
 				v-model="description"
@@ -170,7 +173,7 @@
 				placeholder="Describe lo que necesitas con mayor detalle."
 			></textarea>
 		</fieldset>
-		<fieldset>
+		<fieldset :disabled="isSubmitting">
 			<legend class="text-body-bold">Ubicación</legend>
 			<label for="sede" class="input-label block">Sede<span>*</span></label>
 			<select
@@ -212,10 +215,16 @@
 		<button
 			type="submit"
 			:disabled="!meta.valid || isSubmitting"
-			:class="['btn', { 'btn--disabled': !meta.valid }]"
+			:class="['btn', { 'btn--disabled': !meta.valid || isSubmitting }]"
 		>
-			Finalizar y Solicitar
-			<Icon icon="ion:send" width="24px" height="24px" />
+			<template v-if="isSubmitting">
+				Enviando...
+				<Icon icon="ion:sync-outline" class="animate-spin ml-2" width="24px" height="24px" />
+			</template>
+			<template v-else>
+				Finalizar y Solicitar
+				<Icon icon="ion:send" width="24px" height="24px" />
+			</template>
 		</button>
 	</form>
 </template>

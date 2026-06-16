@@ -16,6 +16,8 @@
 	const loading = ref(false);
 	const errorMessage = ref('');
 
+	const rememberMe = ref(false);
+
 	const loginSchema = z.object({
 		email: z
 			.email('Ingrese un correo electrónico válido.')
@@ -41,6 +43,14 @@
 	const [email, emailAttrs] = defineField('email');
 	const [password, passwordAttrs] = defineField('password');
 
+	onMounted(() => {
+		const savedEmail = localStorage.getItem('remembered_email');
+		if (savedEmail) {
+			email.value = savedEmail;
+			rememberMe.value = true;
+		}
+	});
+
 	const handleLogin = handleSubmit(async (values) => {
 		if (loading.value) return;
 
@@ -57,6 +67,13 @@
 			});
 
 			authStore.setSession(data.token, data.user);
+
+			// ponytail: persist only the email to localStorage. Browsers should handle credentials securely.
+			if (rememberMe.value) {
+				localStorage.setItem('remembered_email', values.email);
+			} else {
+				localStorage.removeItem('remembered_email');
+			}
 
 			const targetRoute = `/${ROLE_ROUTE_MAP[data.user.role as Role] || 'member'}`;
 			await navigateTo(targetRoute);
@@ -154,6 +171,26 @@
 								errors.password
 							}}</span>
 						</Transition>
+					</div>
+
+					<div class="mb-6 flex items-center">
+						<label class="flex items-center gap-2 cursor-pointer select-none">
+							<div class="relative flex items-center justify-center w-5 h-5 border-2 border-foreground bg-background rounded-md transition-all duration-100 shadow-[2px_2px_0_0_var(--color-shadow)] active:translate-x-[0.5px] active:translate-y-[0.5px] active:shadow-none">
+								<input
+									type="checkbox"
+									v-model="rememberMe"
+									class="sr-only"
+								/>
+								<Icon
+									v-if="rememberMe"
+									icon="ion:checkmark-sharp"
+									class="text-foreground font-bold"
+									:width="14"
+									:height="14"
+								/>
+							</div>
+							<span class="text-sm font-semibold text-muted-foreground">Recordar mi correo</span>
+						</label>
 					</div>
 
 					<Transition

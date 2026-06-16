@@ -1,6 +1,9 @@
 <script setup lang="ts">
-	definePageMeta({ layout: 'member' });
 	useHead({ title: 'Nueva solicitud' });
+	definePageMeta({
+		middleware: 'auth',
+		layout: 'member',
+	});
 </script>
 
 <template>

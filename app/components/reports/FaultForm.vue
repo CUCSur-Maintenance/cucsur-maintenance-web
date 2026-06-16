@@ -6,7 +6,9 @@
 	import { CreateFaultSchema } from '#imports';
 	import { Icon } from '@iconify/vue';
 
-	const isUploading = ref(false);
+	const isProcessing = ref(false);
+	const processedFiles = ref<File[]>([]);
+	const { $api } = useNuxtApp();
 
 	const { values, errors, meta, defineField, handleSubmit, isSubmitting, resetField } = useForm({
 		validationSchema: toTypedSchema(CreateFaultSchema),
@@ -87,7 +89,6 @@
 
 	const OTHER_SENTINEL = '__other__';
 	const MAX_IMAGES = 2;
-	const MAX_FILE_SIZE_MB = 7;
 
 	const previewUrl = ref<string | null>(null);
 
@@ -123,82 +124,172 @@
 
 	const onSubmit = handleSubmit(async (values) => {
 		try {
-			console.log('Datos validados listos para enviar', values);
-			// await $fetch('/api/reports', {
-			// 	method: 'POST',
-			// 	body: values,
-			// });
+			// Step 1: Upload pictures to get server URLs
+			const serverUrls = await uploadEvidence();
+
+			// Step 2: Prepare the payload for creating report
+			const reportPayload = {
+				...values,
+				evidenceUrls: serverUrls,
+			};
+
+			// Step 3: Create the report
+			await $api('/reports/create', {
+				method: 'POST',
+				body: reportPayload,
+			});
+
+			// Step 4: Redirect to member home
+			await navigateTo('/member');
 		} catch (e) {
-			console.log('Error al enviar', e);
+			console.error('Error al enviar', e);
+			alert(
+				'Ocurrió un error al enviar el reporte. Por favor, verifica los datos e intenta de nuevo.',
+			);
 		}
 	});
 
-	function compressImage(file: File): Promise<string> {
+	function resizeImage(img: HTMLImageElement, maxWidth: number, quality: number): Promise<Blob> {
 		return new Promise((resolve, reject) => {
-			const img = new Image();
-			const objectUrl = URL.createObjectURL(file);
-			img.onload = () => {
-				const MAX_W = 1280;
-				const MAX_H = 720;
-				let { width, height } = img;
-				if (width > MAX_W || height > MAX_H) {
-					const ratio = Math.min(MAX_W / width, MAX_H / height);
-					width = Math.round(width * ratio);
-					height = Math.round(height * ratio);
-				}
-				const canvas = document.createElement('canvas');
-				canvas.width = width;
-				canvas.height = height;
-				canvas.getContext('2d')!.drawImage(img, 0, 0, width, height);
-				URL.revokeObjectURL(objectUrl);
-				resolve(canvas.toDataURL('image/jpeg', 0.72));
-			};
-			img.onerror = () => {
-				URL.revokeObjectURL(objectUrl);
-				reject(new Error('No se pudo leer la imagen'));
-			};
+			let { width, height } = img;
+			if (width > maxWidth) {
+				const ratio = maxWidth / width;
+				width = maxWidth;
+				height = Math.round(height * ratio);
+			}
+			const canvas = document.createElement('canvas');
+			canvas.width = width;
+			canvas.height = height;
+			const ctx = canvas.getContext('2d');
+			if (!ctx) {
+				reject(new Error('No se pudo obtener el contexto del canvas'));
+				return;
+			}
+			ctx.drawImage(img, 0, 0, width, height);
+			canvas.toBlob(
+				(blob) => {
+					if (blob) {
+						resolve(blob);
+					} else {
+						reject(new Error('No se pudo generar el blob de la imagen'));
+					}
+				},
+				'image/jpeg',
+				quality,
+			);
+		});
+	}
+
+	async function optimizeImage(file: File): Promise<Blob> {
+		const threeMB = 3 * 1024 * 1024;
+		const img = new Image();
+		const objectUrl = URL.createObjectURL(file);
+
+		await new Promise((resolve, reject) => {
+			img.onload = resolve;
+			img.onerror = () => reject(new Error('Error al cargar la imagen'));
 			img.src = objectUrl;
 		});
+
+		URL.revokeObjectURL(objectUrl);
+
+		let blob: Blob;
+		if (file.size > threeMB) {
+			// Phase 1: 1600px max width @ 70% quality
+			blob = await resizeImage(img, 1600, 0.7);
+
+			// Phase 2: If still > 3 MB, resize to 1200px max width @ 50% quality
+			if (blob.size > threeMB) {
+				blob = await resizeImage(img, 1200, 0.5);
+			}
+
+			// Phase 3: In extreme case if it is still > 3 MB, scale to 800px max width @ 40% quality
+			if (blob.size > threeMB) {
+				blob = await resizeImage(img, 800, 0.4);
+			}
+		} else {
+			// Phase 4: Light optimization at 80% quality
+			blob = await resizeImage(img, img.width, 0.8);
+		}
+
+		return blob;
+	}
+
+	async function uploadEvidence(): Promise<string[]> {
+		if (processedFiles.value.length === 0) return [];
+
+		const formData = new FormData();
+		processedFiles.value.forEach((file) => {
+			formData.append('files', file);
+		});
+
+		const res = await $api<{ message: string; urls: string[] }>('/upload', {
+			method: 'POST',
+			body: formData,
+		});
+
+		return res.urls;
 	}
 
 	async function handleFileChange(event: Event) {
 		const target = event.target as HTMLInputElement;
 		if (!target.files?.length) return;
 
-		isUploading.value = true;
+		isProcessing.value = true;
 
 		const files = Array.from(target.files);
 
-		const currentCount = evidenceUrls.value?.length || 0;
+		const currentCount = processedFiles.value.length;
 		if (currentCount + files.length > MAX_IMAGES) {
 			alert(`Máximo ${MAX_IMAGES} fotos permitidas`);
-			isUploading.value = false;
-			return;
-		}
-
-		const oversized = files.find((f) => f.size > MAX_FILE_SIZE_MB * 1024 * 1024);
-		if (oversized) {
-			alert(`El archivo "${oversized.name}" supera el límite de ${MAX_FILE_SIZE_MB} MB`);
-			isUploading.value = false;
+			isProcessing.value = false;
 			target.value = '';
 			return;
 		}
 
 		try {
-			const compressed = await Promise.all(files.map(compressImage));
-			evidenceUrls.value = [...(evidenceUrls.value || []), ...compressed];
-		} catch {
-			alert('Error al procesar una imagen. Intenta con otra.');
-		}
+			for (const file of files) {
+				const blob = await optimizeImage(file);
 
-		isUploading.value = false;
-		target.value = '';
+				// Enforce 2MB maximum limit on the optimized image
+				const twoMB = 2 * 1024 * 1024;
+				if (blob.size > twoMB) {
+					alert(
+						`La imagen "${file.name}" supera el límite de 2 MB incluso después de optimizarla.`,
+					);
+					continue;
+				}
+
+				const newName = file.name.replace(/\.[^/.]+$/, '') + '.jpg';
+				const optimizedFile = new File([blob], newName, { type: 'image/jpeg' });
+
+				processedFiles.value.push(optimizedFile);
+
+				// Create preview URL (local object URL)
+				const localUrl = URL.createObjectURL(blob);
+				evidenceUrls.value = [...(evidenceUrls.value || []), localUrl];
+			}
+		} catch (err) {
+			console.error(err);
+			alert('Error al procesar una imagen. Intenta con otra.');
+		} finally {
+			isProcessing.value = false;
+			target.value = '';
+		}
 	}
 
 	function removeImage(index: number) {
-		const updated = [...(evidenceUrls.value || [])];
-		updated.splice(index, 1);
-		evidenceUrls.value = updated;
+		const updatedUrls = [...(evidenceUrls.value || [])];
+		const urlToRemove = updatedUrls[index];
+
+		if (urlToRemove && urlToRemove.startsWith('blob:')) {
+			URL.revokeObjectURL(urlToRemove);
+		}
+
+		updatedUrls.splice(index, 1);
+		evidenceUrls.value = updatedUrls;
+
+		processedFiles.value.splice(index, 1);
 	}
 
 	function openPreview(url: string) {
@@ -231,7 +322,7 @@
 		</div>
 	</header>
 	<form @submit="onSubmit">
-		<fieldset>
+		<fieldset :disabled="isSubmitting || isProcessing">
 			<legend class="text-body-bold">Tipo de falla<span class="text-danger">*</span></legend>
 			<span v-if="errors.faultType" class="input-error mb-2 block">{{
 				errors.faultType
@@ -326,7 +417,7 @@
 				</div>
 			</Transition>
 		</fieldset>
-		<fieldset>
+		<fieldset :disabled="isSubmitting || isProcessing">
 			<legend class="text-body-bold">Detalles<span class="text-danger">*</span></legend>
 			<textarea
 				v-model="description"
@@ -339,7 +430,7 @@
 				errors.description
 			}}</span>
 		</fieldset>
-		<fieldset>
+		<fieldset :disabled="isSubmitting || isProcessing">
 			<legend class="text-body-bold">Ubicación</legend>
 			<label for="sede" class="input-label block">Sede<span>*</span></label>
 			<select
@@ -378,7 +469,7 @@
 				<span v-if="errors.location" class="input-error">{{ errors.location }}</span>
 			</div>
 		</fieldset>
-		<fieldset>
+		<fieldset :disabled="isSubmitting || isProcessing">
 			<legend class="text-body-bold">Evidencia (Opcional)</legend>
 			<p class="mt-1 mb-3 text-sm text-muted-foreground">
 				Adjunta hasta {{ MAX_IMAGES }} fotos del problema.
@@ -394,6 +485,7 @@
 					<button
 						type="button"
 						class="evidence-remove"
+						:disabled="isSubmitting || isProcessing"
 						@click="removeImage(i)"
 						aria-label="Eliminar imagen"
 					>
@@ -402,25 +494,47 @@
 				</div>
 				<label
 					v-if="(evidenceUrls?.length || 0) < MAX_IMAGES"
-					class="evidence-add"
-					:aria-disabled="isUploading"
+					:class="['evidence-add', { 'cursor-not-allowed opacity-50': isProcessing }]"
+					:aria-disabled="isProcessing"
 				>
 					<input
 						type="file"
 						accept="image/*"
 						class="sr-only"
 						multiple
+						:disabled="isSubmitting || isProcessing"
 						@change="handleFileChange"
 					/>
-					<Icon icon="ion:add" width="24px" height="24px" />
+					<template v-if="isProcessing">
+						<Icon
+							icon="ion:sync-outline"
+							class="animate-spin text-primary"
+							width="24px"
+							height="24px"
+						/>
+					</template>
+					<template v-else>
+						<Icon icon="ion:add" width="24px" height="24px" />
+					</template>
 				</label>
 			</div>
+			<label v-else-if="isProcessing" class="evidence-empty cursor-not-allowed opacity-75">
+				<Icon
+					icon="ion:sync-outline"
+					width="32px"
+					height="32px"
+					class="animate-spin text-primary"
+				/>
+				<span class="text-sm font-medium">Optimizando imagen...</span>
+				<span class="text-xs text-muted-foreground">Por favor espera</span>
+			</label>
 			<label v-else class="evidence-empty">
 				<input
 					type="file"
 					accept="image/*"
 					class="sr-only"
 					multiple
+					:disabled="isSubmitting"
 					@change="handleFileChange"
 				/>
 				<Icon
@@ -433,7 +547,7 @@
 				<span class="text-xs text-muted-foreground"> máx. {{ MAX_IMAGES }}</span>
 			</label>
 		</fieldset>
-		<fieldset>
+		<fieldset :disabled="isSubmitting || isProcessing">
 			<legend class="text-body-bold">Impacto<span class="text-danger">*</span></legend>
 			<p class="mt-1 mb-3 text-sm text-muted-foreground">
 				¿Esta falla impide las actividades normales?
@@ -473,11 +587,22 @@
 		</fieldset>
 		<button
 			type="submit"
-			:disabled="!meta.valid || isSubmitting"
-			:class="['btn', { 'btn--disabled': !meta.valid }]"
+			:disabled="!meta.valid || isSubmitting || isProcessing"
+			:class="['btn', { 'btn--disabled': !meta.valid || isSubmitting || isProcessing }]"
 		>
-			Finalizar y Reportar
-			<Icon icon="ion:send" width="24px" height="24px" />
+			<template v-if="isSubmitting">
+				Enviando...
+				<Icon
+					icon="ion:sync-outline"
+					class="ml-2 animate-spin"
+					width="24px"
+					height="24px"
+				/>
+			</template>
+			<template v-else>
+				Finalizar y Reportar
+				<Icon icon="ion:send" width="24px" height="24px" />
+			</template>
 		</button>
 	</form>
 
@@ -485,7 +610,7 @@
 		<Transition name="fade">
 			<div v-if="previewUrl" class="preview-overlay" @click.self="closePreview">
 				<button
-					class="preview-close"
+					class="preview-close btn btn--square"
 					type="button"
 					aria-label="Cerrar"
 					@click="closePreview"
@@ -622,14 +747,14 @@
 	}
 
 	.preview-overlay {
-		@apply fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4;
+		@apply fixed inset-0 z-300 flex items-center justify-center bg-background/30 p-4 backdrop-blur-sm;
 	}
 	.preview-img {
-		@apply max-h-full max-w-full rounded-xl object-contain;
+		@apply max-h-full max-w-full rounded-xl border-2 border-foreground object-contain shadow-[4px_4px_0px_0px_var(--color-shadow)];
 		max-height: 90dvh;
 	}
 	.preview-close {
-		@apply absolute top-4 right-4 flex size-9 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/30;
+		@apply absolute top-4 right-4 bg-background text-foreground;
 	}
 
 	.fade-enter-active,
