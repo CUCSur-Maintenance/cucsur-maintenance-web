@@ -301,7 +301,7 @@
 							v-model="searchInput"
 							type="text"
 							class="input-field"
-							placeholder="Buscar por subcategoría o descripción..."
+							placeholder="Buscar..."
 						/>
 					</div>
 				</div>
@@ -516,7 +516,7 @@
 		@apply grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4;
 	}
 	.stats__card {
-		@apply flex flex-col justify-between rounded-xl border-2 border-foreground bg-background p-4 text-left shadow-[4px_4px_0px_0px_var(--color-shadow)] transition-all duration-100 ease-in-out active:translate-x-1 active:translate-y-1 active:shadow-none;
+		@apply flex flex-col justify-between rounded-[28px] bg-white p-4 pr-5 text-left shadow-sm transition-all duration-100 ease-in-out active:translate-x-1 active:translate-y-1 active:shadow-none dark:bg-zinc-950;
 	}
 	.stats__header {
 		@apply flex flex-col items-start justify-between gap-2 sm:flex-row;
@@ -528,7 +528,7 @@
 		@apply mt-2 text-4xl font-black text-foreground;
 	}
 	.stats__icon {
-		@apply flex items-center justify-center rounded-lg border-2 border-foreground p-1.5 text-xl text-white shadow-[2px_2px_0px_0px_var(--color-shadow)];
+		@apply flex items-center justify-center rounded-xl border-2 border-foreground p-1.5 text-xl text-white shadow-[2px_2px_0px_0px_var(--color-shadow)];
 	}
 	/* Stats Icon Modifiers */
 	.stats__icon--primary {
