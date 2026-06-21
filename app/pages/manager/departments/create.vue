@@ -418,5 +418,5 @@
 
 	h1 {
 		@apply text-center;
-	}
+	}<
 </style>
