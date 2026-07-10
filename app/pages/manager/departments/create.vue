@@ -2,12 +2,12 @@
 	import { ref, computed, watch } from 'vue';
 	import { Icon } from '@iconify/vue';
 	import z from 'zod';
-	import { ROLE_LABELS } from '~/utils/labels';
+	import { ROLE_CONFIG } from '#imports';
 	import { Role } from '~/types/prisma-enums';
 	import type { ApiResponse } from '~/types/api';
 
 	definePageMeta({ layout: 'manager' });
-	useHead({ title: 'Crear Departamento' });
+	useHead({ title: 'Crear Área' });
 
 	const { $api } = useNuxtApp();
 
@@ -36,6 +36,7 @@
 		email: string;
 		role: Role;
 		isActive: boolean;
+		avatar?: any;
 		department: { id: string; name: string } | null;
 	};
 
@@ -128,8 +129,7 @@
 			if (!isPublic && (!enrollmentCode || enrollmentCode.trim() === '')) {
 				ctx.addIssue({
 					code: 'custom',
-					message:
-						'Debe ingresar un código de inscripción cuando el departamento es privado.',
+					message: 'Debe ingresar un código de inscripción cuando el área es privada.',
 					path: ['enrollmentCode'],
 				});
 			}
@@ -168,7 +168,7 @@
 			navigateTo('/manager/departments');
 		} catch (err: any) {
 			console.error(err);
-			errorMessage.value = err.data?.message || 'Error al crear el departamento.';
+			errorMessage.value = err.data?.message || 'Error al crear el área.';
 		} finally {
 			loading.value = false;
 		}
@@ -176,8 +176,16 @@
 </script>
 
 <template>
-	<div class="mx-auto max-w-125 space-y-4 rounded-3xl bg-white p-7 dark:bg-zinc-950">
-		<h1 class="text-left! text-2xl">Crear Departamento</h1>
+	<div class="mx-auto max-w-125 space-y-4 rounded-3xl bg-white p-6 dark:bg-zinc-950">
+		<header class="mb-6 space-y-2">
+			<div class="box mx-auto w-fit bg-brutalist-green text-white">
+				<Icon icon="ion:business" width="42" height="42" />
+			</div>
+			<h1>Crear Área</h1>
+			<p class="text-label text-center font-bold text-muted-foreground">
+				Agrega una nueva área del CUCSur.
+			</p>
+		</header>
 
 		<form @submit.prevent="handleCreate" class="space-y-4">
 			<!-- Name -->
@@ -209,18 +217,20 @@
 				<div class="flex gap-2">
 					<button
 						type="button"
-						class="pill"
-						:class="{ 'bg-brutalist-yellow dark:bg-brutalist-purple': isPublic }"
+						class="tag p-2 transition-all active:shadow-none"
+						:class="{ 'bg-brutalist-green text-black': isPublic }"
 						@click="isPublic = true"
 					>
+						<Icon icon="ion:earth" />
 						Público
 					</button>
 					<button
 						type="button"
-						class="pill"
-						:class="{ 'bg-brutalist-yellow dark:bg-brutalist-purple': !isPublic }"
+						class="tag p-2 transition-all active:shadow-none"
+						:class="{ 'bg-brutalist-purple text-white': !isPublic }"
 						@click="isPublic = false"
 					>
+						<Icon icon="ion:lock-closed" />
 						Privado
 					</button>
 				</div>
@@ -261,7 +271,7 @@
 
 			<!-- Selected Head Info / Selector Button -->
 			<div class="input-group">
-				<span class="input-label">Asignar Jefe de Departamento (Opcional)</span>
+				<span class="input-label">Asignar Jefe de Área (Opcional)</span>
 
 				<div
 					v-if="selectedHead"
@@ -289,7 +299,7 @@
 
 				<button
 					v-else
-					class="btn btn--secondary w-full"
+					class="btn btn--secondary uppercase"
 					type="button"
 					@click="openSelectModal"
 				>
@@ -305,20 +315,20 @@
 
 			<div class="mt-8 flex justify-end">
 				<button
-					class="btn"
+					class="btn uppercase"
 					:class="{ 'btn--disabled': loading }"
 					:disabled="loading"
 					type="submit"
 				>
-					{{ loading ? 'Creando...' : 'Crear' }}
 					<Icon icon="ion:business" :width="24" :height="24" />
+					{{ loading ? 'Creando...' : 'Crear' }}
 				</button>
 			</div>
 		</form>
 	</div>
 
 	<!-- Selector Modal -->
-	<BaseModal v-model="isSelectHeadModalOpen" size="xl" title="Seleccionar Jefe de Departamento">
+	<BaseModal v-model="isSelectHeadModalOpen" size="xl" title="Seleccionar Jefe de Área">
 		<div class="space-y-4">
 			<!-- Search bar -->
 			<div class="input-group mb-2">
@@ -340,46 +350,58 @@
 				v-if="headsPending && departmentHeads.length === 0"
 				class="py-8 text-center text-muted-foreground"
 			>
-				Cargando jefes de departamento...
+				Cargando usuarios...
 			</div>
 			<div
 				v-else-if="departmentHeads.length === 0"
 				class="py-8 text-center text-muted-foreground"
 			>
-				No se encontraron jefes de departamento.
+				No se encontraron usuarios.
 			</div>
 			<div v-else class="max-h-72 space-y-2 overflow-y-auto pr-1">
 				<div
 					v-for="head in departmentHeads"
 					:key="head.id"
-					class="flex cursor-pointer items-center justify-between rounded-xl border-2 border-foreground bg-background p-3 shadow-[2px_2px_0px_0px_var(--color-shadow)] transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+					class="box mb-2 flex cursor-pointer items-center justify-between rounded-xl bg-background p-3 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
 					:class="{
 						'border-primary bg-zinc-100! dark:bg-zinc-800!':
 							tempSelectedHead?.id === head.id,
 					}"
 					@click="tempSelectedHead = head"
 				>
-					<div>
-						<p class="font-sans font-bold text-foreground">
-							{{ head.name }}
-							<span
-								class="ml-2 rounded-full bg-zinc-200 px-2 py-0.5 text-[10px] font-bold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100"
-							>
-								{{ ROLE_LABELS[head.role] || head.role }}
-							</span>
-						</p>
-						<p class="text-xs text-muted-foreground">{{ head.email }}</p>
-						<p v-if="head.department" class="mt-1 text-xs font-semibold text-primary">
-							Actualmente en: {{ head.department.name }}
-						</p>
+					<div class="flex items-center gap-3">
+						<UserAvatar :avatar="head.avatar" size="md" class="shadow-none" />
+						<div>
+							<p class="font-sans font-bold text-foreground">
+								{{ head.name }}
+							</p>
+							<p class="text-xs text-muted-foreground">{{ head.email }}</p>
+							<p v-if="head.department" class="mt-1 text-[10px] font-semibold text-primary">
+								Actualmente en: {{ head.department.name }}
+							</p>
+						</div>
 					</div>
-					<Icon
-						v-if="tempSelectedHead?.id === head.id"
-						icon="ion:checkmark-circle"
-						class="text-primary"
-						:width="24"
-						:height="24"
-					/>
+					<div class="flex items-center gap-2">
+						<span
+							v-if="ROLE_CONFIG[head.role as Role]"
+							class="inline-flex items-center gap-1 rounded-lg border-2 border-foreground px-2 py-0.5 text-[10px] font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
+							:style="{
+								backgroundColor: ROLE_CONFIG[head.role as Role].color,
+								color: ROLE_CONFIG[head.role as Role].textColor,
+							}"
+						>
+							<Icon
+								:icon="ROLE_CONFIG[head.role as Role].icon"
+								class="text-xs"
+							/>
+							{{ ROLE_CONFIG[head.role as Role].label }}
+						</span>
+						<Icon
+							v-if="tempSelectedHead?.id === head.id"
+							icon="ion:checkmark-circle"
+							class="text-2xl text-primary"
+						/>
+					</div>
 				</div>
 			</div>
 
@@ -401,11 +423,11 @@
 					type="button"
 					@click="isSelectHeadModalOpen = false"
 				>
-					<Icon icon="ion:close-circle-outline" :width="18" :height="18" />
+					<Icon icon="ion:close-circle" :width="18" :height="18" />
 					Cancelar
 				</button>
 				<button class="btn uppercase" type="button" @click="confirmSelectHead">
-					<Icon icon="ion:checkmark-circle-outline" :width="18" :height="18" />
+					<Icon icon="ion:checkmark-circle" :width="18" :height="18" />
 					Aceptar
 				</button>
 			</div>

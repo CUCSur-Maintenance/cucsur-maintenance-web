@@ -71,7 +71,7 @@
 	/* Colors */
 	--color-primary: var(--color-blue-500);
 	--color-secondary: #ff9f1c;
-	--color-brutalist-green: #55db9c;
+	--color-brutalist-green: var(--color-emerald-400);
 	--color-danger: #ff6b6b;
 	--color-brutalist-yellow: #ffde59;
 	--color-brutalist-purple: #545aff;
@@ -135,7 +135,7 @@
 	}
 
 	h1 {
-		@apply font-display text-2xl leading-snug font-bold text-foreground md:text-3xl lg:text-4xl;
+		@apply font-display text-3xl leading-snug font-bold text-foreground md:text-4xl lg:text-5xl;
 	}
 	h2 {
 		@apply font-display text-xl leading-snug font-bold text-foreground md:text-2xl;
@@ -149,7 +149,7 @@
 	}
 
 	input[type='date'] {
-		@apply cursor-pointer rounded-3xl border-2 bg-background px-4 font-sans text-xs font-medium text-foreground shadow-[2px_2px_0px_0px_var(--color-shadow)] transition-all duration-100 ease-out select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none outline-0 py-3;
+		@apply cursor-pointer rounded-3xl border-2 bg-background px-4 py-3 font-sans text-xs font-medium text-foreground shadow-[2px_2px_0px_0px_var(--color-shadow)] outline-0 transition-all duration-100 ease-out select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
 	}
 }
 
@@ -173,7 +173,7 @@
 	}
 
 	.text-h1 {
-		@apply font-display text-2xl leading-snug font-bold md:text-3xl lg:text-4xl;
+		@apply font-display text-3xl leading-snug font-bold text-foreground md:text-4xl lg:text-5xl;
 	}
 	.text-h2 {
 		@apply font-display text-xl leading-snug font-bold md:text-2xl;
@@ -192,6 +192,9 @@
 	}
 	.text-label {
 		@apply font-sans text-sm font-medium;
+	}
+	.text-label-bold {
+		@apply font-sans text-sm font-bold;
 	}
 	.text-caption {
 		@apply font-sans text-xs;
@@ -294,6 +297,9 @@
 	.btn--secondary {
 		@apply bg-secondary;
 	}
+	.btn--nothing {
+		@apply bg-background text-foreground;
+	}
 	.btn--danger {
 		@apply bg-danger;
 	}
@@ -304,9 +310,14 @@
 		@apply aspect-square p-2;
 	}
 
+	/* Tag */
+	.tag {
+		@apply inline-flex items-center gap-1.5 rounded-lg border-2 border-foreground px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)];
+	}
+
 	/* Pill */
 	.pill {
-		@apply cursor-pointer rounded-3xl border-2 bg-background px-4 py-1 font-sans text-xs font-medium text-foreground shadow-[2px_2px_0px_0px_var(--color-shadow)] transition-all duration-100 ease-out select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
+		@apply cursor-pointer rounded-3xl border-2 border-foreground bg-background px-4 py-1 font-sans text-xs font-medium text-foreground shadow-[2px_2px_0px_0px_var(--color-shadow)] transition-all duration-100 ease-out select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
 	}
 	.pill--disabled {
 		@apply cursor-not-allowed opacity-50 shadow-none active:translate-x-0 active:translate-y-0;
@@ -314,11 +325,11 @@
 
 	/* Table */
 	.table-wrapper {
-		@apply overflow-x-auto rounded-xl border-2 border-foreground;
+		@apply overflow-x-auto rounded-xl border-2 border-foreground bg-background-secondary;
 		box-shadow: 2px 2px 0px 0px var(--color-shadow);
 	}
 	.table {
-		@apply w-full border-collapse bg-background font-sans text-sm;
+		@apply min-h-[340px] w-full border-collapse bg-background font-sans text-sm;
 	}
 	.table thead {
 		@apply bg-background-secondary;
@@ -330,7 +341,7 @@
 		@apply px-4 py-3 text-left font-display text-xs font-bold tracking-wide text-foreground uppercase;
 	}
 	.table tbody tr {
-		@apply border-t border-foreground/10 transition-colors duration-100;
+		@apply border border-t border-foreground/10 transition-colors duration-100;
 
 		&:hover {
 			@apply bg-background-secondary;
@@ -355,6 +366,40 @@
 	.table--compact tfoot td {
 		@apply px-3 py-2 text-xs;
 	}
+
+	/* Section */
+	.brutalist-section {
+		@apply mr-[6px] rounded-2xl border-2 border-foreground bg-background p-6 transition-all duration-300;
+		box-shadow: 6px 6px 0px 0px var(--color-shadow);
+	}
+	.brutalist-section.border-b-brutalist-cyan {
+		border-bottom-width: 6px;
+		border-bottom-color: var(--color-brutalist-cyan);
+	}
+	.brutalist-section.border-b-brutalist-purple {
+		border-bottom-width: 6px;
+		border-bottom-color: var(--color-brutalist-purple);
+	}
+	.brutalist-section.border-b-brutalist-yellow {
+		border-bottom-width: 6px;
+		border-bottom-color: var(--color-brutalist-yellow);
+	}
+	.brutalist-section.border-b-brutalist-green {
+		border-bottom-width: 6px;
+		border-bottom-color: var(--color-brutalist-green);
+	}
+	.brutalist-section.border-b-blue-600 {
+		border-bottom-width: 6px;
+		border-bottom-color: #2563eb;
+	}
+	.brutalist-section.border-b-zinc-500 {
+		border-bottom-width: 6px;
+		border-bottom-color: #71717a;
+	}
+	.brutalist-section.border-b-danger {
+		border-bottom-width: 6px;
+		border-bottom-color: var(--color-danger);
+	}
 }
 
 a,
@@ -368,4 +413,38 @@ option,
 	cursor:
 		url('/cursors/pointer.svg') 11 5,
 		pointer !important;
+}
+
+/* --- Badge Block --- */
+.report-status-badge,
+.user-status-badge {
+	@apply inline-flex items-center gap-1.5 leading-none text-foreground;
+}
+.report-status-badge::before,
+.user-status-badge::before {
+	content: '';
+	@apply h-2 w-2 rounded-full border border-foreground/30 bg-zinc-400;
+}
+/* Badge Modifiers */
+.report-status-badge--pending-approval::before {
+	@apply bg-brutalist-yellow;
+}
+.report-status-badge--approved::before,
+.report-status-badge--resolved::before,
+.user-status-badge--active::before {
+	@apply bg-brutalist-green;
+}
+.report-status-badge--rejected::before,
+.user-status-badge--inactive::before {
+	@apply bg-danger;
+}
+.report-status-badge--assigned::before {
+	@apply bg-brutalist-purple;
+}
+.report-status-badge--in-progress::before {
+	@apply bg-primary;
+}
+.report-status-badge--cancelled::before,
+.report-status-badge--closed::before {
+	@apply bg-zinc-500;
 }

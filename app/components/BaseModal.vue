@@ -7,7 +7,7 @@
 	const props = withDefaults(
 		defineProps<{
 			title?: string;
-			size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl';
+			size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl';
 			closeOnBackdrop?: boolean;
 		}>(),
 		{
@@ -67,6 +67,10 @@
 				return 'max-w-2xl';
 			case '3xl':
 				return 'max-w-3xl';
+			case '4xl':
+				return 'max-w-4xl';
+			case '5xl':
+				return 'max-w-5xl';
 			case 'sm':
 			default:
 				return 'max-w-sm';
@@ -79,11 +83,11 @@
 		<Transition name="modal">
 			<div
 				v-if="isOpen"
-				class="fixed inset-0 z-50 flex items-center justify-center bg-background/30 p-4 backdrop-blur-sm"
+				class="fixed inset-0 z-300 flex items-center justify-center bg-background/30 px-4 py-8 backdrop-blur-sm"
 				@click="closeOnBackdrop ? close() : null"
 			>
 				<div
-					class="modal-content w-full rounded-3xl bg-background p-6 shadow-2xl"
+					class="modal-content max-h-11/12 w-full overflow-y-auto rounded-3xl bg-background p-6 shadow-2xl"
 					:class="sizeClasses"
 					@click.stop
 				>

@@ -4,6 +4,6 @@
 
 <template>
 	<div>
-		<h1>Historial de Tareas</h1>
+		<h1>Historial</h1>
 	</div>
 </template>

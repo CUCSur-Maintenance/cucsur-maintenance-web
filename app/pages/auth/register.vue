@@ -1,15 +1,21 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
+	import z from 'zod';
+	import { useForm } from 'vee-validate';
+	import { toTypedSchema } from '@vee-validate/zod';
+	import { Role } from '~/types/prisma-enums';
 
 	definePageMeta({ layout: 'auth' });
 	useHead({ title: '¡Regístrate!' });
 
+	const authStore = useAuthStore();
 	const currentStep = ref(1);
 	const hasSpecialCode = ref(false);
-	const password = ref('');
-	const confirmPassword = ref('');
+
 	const showPassword = ref(false);
 	const showConfirmPassword = ref(false);
+	const isLoading = ref(false);
+	const errorMessage = ref('');
 
 	type PublicDepartment = {
 		id: string;
@@ -30,18 +36,135 @@
 
 	const departments = computed(() => departmentsResponse.value ?? []);
 
-	const nextStep = () => {
-		if (currentStep.value < 3) currentStep.value++;
+	const registerSchema = z
+		.object({
+			name: z.string().min(1, 'El nombre completo es obligatorio.'),
+			email: z
+				.email('El correo electrónico no es válido.')
+				.min(1, 'El correo electrónico es obligatorio.')
+				.refine(
+					(val) =>
+						val.endsWith('@cucsur.udg.mx') ||
+						val.endsWith('@alumnos.udg.mx') ||
+						val.endsWith('@academicos.udg.mx'),
+					{ message: 'Debe ingresar un correo institucional válido (red UdeG).' },
+				),
+			departmentId: z.string().optional(),
+			enrollmentCode: z.string().optional(),
+			password: z
+				.string()
+				.min(6, 'La contraseña debe tener al menos 6 caracteres.')
+				.min(1, 'La contraseña es obligatoria.'),
+			confirmPassword: z.string().min(1, 'La confirmación de contraseña es obligatoria.'),
+		})
+		.refine((data) => data.password === data.confirmPassword, {
+			message: 'Las contraseñas no coinciden.',
+			path: ['confirmPassword'],
+		});
+
+	const { handleSubmit, errors, defineField, validateField, setFieldValue } = useForm({
+		validationSchema: toTypedSchema(registerSchema),
+		initialValues: {
+			name: '',
+			email: '',
+			departmentId: '',
+			enrollmentCode: '',
+			password: '',
+			confirmPassword: '',
+		},
+	});
+
+	const [name] = defineField('name');
+	const [email] = defineField('email');
+	const [departmentId] = defineField('departmentId');
+	const [enrollmentCode] = defineField('enrollmentCode');
+	const [password] = defineField('password');
+	const [confirmPassword] = defineField('confirmPassword');
+
+	const validateStep = async (step: number): Promise<boolean> => {
+		errorMessage.value = '';
+		if (step === 1) {
+			const resName = await validateField('name');
+			const resEmail = await validateField('email');
+			if (!resName.valid || !resEmail.valid) {
+				return false;
+			}
+		} else if (step === 2) {
+			if (hasSpecialCode.value) {
+				if (!enrollmentCode.value?.trim()) {
+					errorMessage.value = 'El código de área privada es obligatorio.';
+					return false;
+				}
+			} else {
+				if (!departmentId.value) {
+					errorMessage.value = 'Debe seleccionar un área o carrera.';
+					return false;
+				}
+			}
+		}
+		return true;
+	};
+
+	const nextStep = async () => {
+		const isStepValid = await validateStep(currentStep.value);
+		if (isStepValid) {
+			if (currentStep.value < 3) currentStep.value++;
+		}
 	};
 
 	const prevStep = () => {
+		errorMessage.value = '';
 		if (currentStep.value > 1) currentStep.value--;
 	};
 
-	const handleRegister = () => {
-		// Aquí iría la lógica de registro final
-		console.log('Registrando...');
-	};
+	const handleRegister = handleSubmit(async (values) => {
+		if (isLoading.value) return;
+
+		const isStep2Valid = await validateStep(2);
+		if (!isStep2Valid) {
+			currentStep.value = 2;
+			return;
+		}
+
+		isLoading.value = true;
+		errorMessage.value = '';
+
+		try {
+			await $api('/auth/register', {
+				method: 'POST',
+				body: {
+					name: values.name.trim(),
+					email: values.email.toLowerCase().trim(),
+					password: values.password,
+					departmentId: hasSpecialCode.value
+						? undefined
+						: values.departmentId || undefined,
+					enrollmentCode: hasSpecialCode.value
+						? values.enrollmentCode?.trim()
+						: undefined,
+				},
+			});
+
+			// Auto-login
+			const data = await $api<{ token: string; user: any }>('/auth/login', {
+				method: 'POST',
+				body: {
+					email: values.email.toLowerCase().trim(),
+					password: values.password,
+				},
+			});
+
+			authStore.setSession(data.token, data.user);
+
+			const targetRoute = `/${ROLE_ROUTE_MAP[data.user.role as Role] || 'member'}`;
+			await navigateTo(targetRoute);
+		} catch (err: any) {
+			console.error('Error al registrar usuario:', err);
+			errorMessage.value = err.data?.message || 'Error de comunicación con el servidor.';
+		} finally {
+			isLoading.value = false;
+		}
+	});
 </script>
 
 <template>
@@ -84,27 +207,55 @@
 					<label for="" class="input-label"
 						>Nombre Completo<span class="text-danger">*</span></label
 					>
-					<div class="input-box">
+					<div class="input-box" :class="{ 'input-box--error': !!errors.name }">
 						<span class="input-icon">
 							<Icon icon="ion:person-outline" :width="24" :height="24" />
 						</span>
-						<input type="text" class="input-field" placeholder="Escríbelo aquí..." />
+						<input
+							v-model="name"
+							type="text"
+							class="input-field"
+							placeholder="Escríbelo aquí..."
+							required
+						/>
 					</div>
+					<Transition
+						enter-active-class="transition-all duration-200 ease-out"
+						enter-from-class="opacity-0 -translate-y-1"
+						leave-active-class="transition-all duration-150 ease-in"
+						leave-to-class="opacity-0 -translate-y-1"
+					>
+						<span v-if="errors.name" class="input-error mt-1 block">{{
+							errors.name
+						}}</span>
+					</Transition>
 				</div>
 				<div class="input-group">
 					<label class="input-label"
 						>Correo Electrónico<span class="text-danger">*</span></label
 					>
-					<div class="input-box">
+					<div class="input-box" :class="{ 'input-box--error': !!errors.email }">
 						<span class="input-icon">
 							<Icon icon="ion:mail-outline" :width="24" :height="24" />
 						</span>
 						<input
+							v-model="email"
 							class="input-field"
 							type="email"
 							placeholder="tu.correo@dominio.com"
+							required
 						/>
 					</div>
+					<Transition
+						enter-active-class="transition-all duration-200 ease-out"
+						enter-from-class="opacity-0 -translate-y-1"
+						leave-active-class="transition-all duration-150 ease-in"
+						leave-to-class="opacity-0 -translate-y-1"
+					>
+						<span v-if="errors.email" class="input-error mt-1 block">{{
+							errors.email
+						}}</span>
+					</Transition>
 				</div>
 			</div>
 
@@ -114,7 +265,11 @@
 
 				<div
 					class="mb-6 flex cursor-pointer items-center gap-2 select-none"
-					@click="hasSpecialCode = !hasSpecialCode"
+					@click="
+						hasSpecialCode = !hasSpecialCode;
+						setFieldValue('departmentId', '');
+						setFieldValue('enrollmentCode', '');
+					"
 				>
 					<div
 						class="flex h-5 w-5 items-center justify-center rounded border transition-colors"
@@ -132,7 +287,7 @@
 						/>
 					</div>
 					<span class="text-sm font-medium text-zinc-600 dark:text-zinc-400">
-						Tengo un código de área especial
+						Tengo un código de área privada
 					</span>
 				</div>
 
@@ -159,7 +314,13 @@
 					</div>
 
 					<!-- Normal State -->
-					<select v-else id="department" class="select w-full" :disabled="pending">
+					<select
+						v-else
+						id="department"
+						v-model="departmentId"
+						class="select w-full"
+						:disabled="pending"
+					>
 						<option value="" disabled selected>
 							{{ pending ? 'Cargando áreas...' : 'Seleccione una opción' }}
 						</option>
@@ -178,7 +339,12 @@
 						<span class="input-icon">
 							<Icon icon="ion:qr-code-outline" :width="24" :height="24" />
 						</span>
-						<input type="text" class="input-field" placeholder="Ej. AREA-123" />
+						<input
+							v-model="enrollmentCode"
+							type="text"
+							class="input-field"
+							placeholder="EJ. AREA-123"
+						/>
 					</div>
 				</div>
 
@@ -196,7 +362,7 @@
 				<h2 class="mb-4 font-display text-lg font-medium text-foreground">Seguridad</h2>
 				<div class="input-group">
 					<label class="input-label">Contraseña<span class="text-danger">*</span></label>
-					<div class="input-box">
+					<div class="input-box" :class="{ 'input-box--error': !!errors.password }">
 						<span class="input-icon">
 							<Icon icon="ion:key-outline" :width="24" :height="24" />
 						</span>
@@ -218,12 +384,25 @@
 							/>
 						</button>
 					</div>
+					<Transition
+						enter-active-class="transition-all duration-200 ease-out"
+						enter-from-class="opacity-0 -translate-y-1"
+						leave-active-class="transition-all duration-150 ease-in"
+						leave-to-class="opacity-0 -translate-y-1"
+					>
+						<span v-if="errors.password" class="input-error mt-1 block">{{
+							errors.password
+						}}</span>
+					</Transition>
 				</div>
 				<div class="input-group">
 					<label class="input-label"
 						>Confirmar Contraseña<span class="text-danger">*</span></label
 					>
-					<div class="input-box">
+					<div
+						class="input-box"
+						:class="{ 'input-box--error': !!errors.confirmPassword }"
+					>
 						<span class="input-icon">
 							<Icon icon="ion:shield-checkmark-outline" :width="24" :height="24" />
 						</span>
@@ -247,8 +426,36 @@
 							/>
 						</button>
 					</div>
+					<Transition
+						enter-active-class="transition-all duration-200 ease-out"
+						enter-from-class="opacity-0 -translate-y-1"
+						leave-active-class="transition-all duration-150 ease-in"
+						leave-to-class="opacity-0 -translate-y-1"
+					>
+						<span v-if="errors.confirmPassword" class="input-error mt-1 block">{{
+							errors.confirmPassword
+						}}</span>
+					</Transition>
 				</div>
 			</div>
+
+			<!-- Error Alert Dynamic Block -->
+			<Transition
+				enter-active-class="transition-all duration-200 ease-out"
+				enter-from-class="opacity-0 -translate-y-1"
+				leave-active-class="transition-all duration-150 ease-in"
+				leave-to-class="opacity-0 -translate-y-1"
+			>
+				<div
+					v-if="errorMessage"
+					class="mt-4 rounded-xl border-2 border-danger bg-danger/10 p-3 text-sm font-semibold text-danger"
+				>
+					<div class="flex items-center gap-2">
+						<Icon icon="ion:alert-circle-outline" :width="20" :height="20" />
+						<span>{{ errorMessage }}</span>
+					</div>
+				</div>
+			</Transition>
 
 			<!-- Navegación -->
 			<div class="mt-auto flex items-center justify-between pt-6">
@@ -256,6 +463,7 @@
 					v-if="currentStep > 1"
 					type="button"
 					class="btn btn--secondary btn--square"
+					:disabled="isLoading"
 					@click="prevStep"
 				>
 					<Icon icon="ion:arrow-back-outline" :width="20" />
@@ -271,7 +479,23 @@
 					Siguiente
 					<Icon icon="ion:arrow-forward-outline" :width="20" />
 				</button>
-				<button v-else type="submit" class="btn uppercase">Registrarse</button>
+				<button
+					v-else
+					type="submit"
+					class="btn flex items-center gap-2 uppercase"
+					:class="{ 'btn--disabled': isLoading }"
+					:disabled="isLoading"
+				>
+					<Icon
+						v-if="isLoading"
+						icon="ion:sync-outline"
+						class="animate-spin"
+						:width="20"
+						:height="20"
+					/>
+					<span v-if="isLoading">Registrando...</span>
+					<span v-else>Registrarse</span>
+				</button>
 			</div>
 		</form>
 		<nuxt-link

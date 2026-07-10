@@ -3,7 +3,7 @@
 	import { toTypedSchema } from '@vee-validate/zod';
 	import { FaultType, ImpactLevel, ReportType } from '~/types/prisma-enums';
 	import { FAULT_SUBCATEGORIES } from '~/constants/subcategories';
-	import { CreateFaultSchema } from '#imports';
+	import { CreateFaultSchema, CAMPUS_LABELS } from '#imports';
 	import { Icon } from '@iconify/vue';
 
 	const isProcessing = ref(false);
@@ -311,13 +311,6 @@
 		/>
 		<div class="page-header__overlay"></div>
 		<div class="page-header__content">
-			<img
-				class="page-header__emoji"
-				src="~/assets/images/emojis/construction_3d.webp"
-				alt="Falla"
-				width="48"
-				height="48"
-			/>
 			<h1 class="page-header__title">Reportar una falla</h1>
 		</div>
 	</header>
@@ -440,10 +433,9 @@
 				:class="['select mb-6', { 'select--error': errors.sede }]"
 			>
 				<option :value="undefined" disabled>Selecciona una sede...</option>
-				<option value="CUCSUR_AUTLAN">CUCSur - Autlán Centro</option>
-				<option value="CUCSUR_ANONAS">Nueva Sede CUCSur (Anonas)</option>
-				<option value="CUCSUR_EL_GRULLO">CUCSur - Sede El Grullo</option>
-				<option value="CUCSUR_POSGRADOS">CUCSur - Posgrados</option>
+				<option v-for="(label, key) in CAMPUS_LABELS" :key="key" :value="key">
+					{{ label }}
+				</option>
 			</select>
 			<span v-if="errors.sede" class="input-error mb-4 block">{{ errors.sede }}</span>
 			<div class="input-group">
@@ -463,7 +455,7 @@
 						name="location"
 						id="location"
 						class="input-field"
-						placeholder="(Ej. C4), (Ej. Edificio C, aula 4)"
+						placeholder="(EJ. C4), (EJ. Edificio C, aula 4)"
 					/>
 				</div>
 				<span v-if="errors.location" class="input-error">{{ errors.location }}</span>
@@ -637,13 +629,10 @@
 		background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, transparent 65%);
 	}
 	.page-header__content {
-		@apply absolute bottom-0 left-0 flex items-center gap-3 p-5;
-	}
-	.page-header__emoji {
-		@apply drop-shadow-md;
+		@apply absolute right-0 bottom-0 left-0 w-full p-5;
 	}
 	.page-header__title {
-		@apply text-2xl font-bold text-white drop-shadow-md;
+		@apply text-center text-3xl font-bold text-white drop-shadow-md;
 	}
 
 	form {

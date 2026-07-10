@@ -6,7 +6,11 @@ export interface User {
 	email: string;
 	name: string;
 	role: Role;
-	departmentId: string | null;
+	department?: {
+		id: string;
+		name: string;
+	};
+	avatar?: any;
 }
 
 export const useAuthStore = defineStore('auth', () => {

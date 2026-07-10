@@ -1,60 +1,139 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
+	import z from 'zod';
+	import { useForm } from 'vee-validate';
+	import { toTypedSchema } from '@vee-validate/zod';
 	import { Role, TechnicianSpecialty } from '~/types/prisma-enums';
 
 	definePageMeta({ layout: 'auth' });
 	useHead({ title: 'Registro con Código' });
+
+	const authStore = useAuthStore();
+	const { $api } = useNuxtApp();
 
 	const activationCode = ref('');
 	const isValidated = ref(false);
 	const userRole = ref<Role | null>(null);
 	const deptName = ref('');
 
-	const name = ref('');
-	const email = ref('');
-	const password = ref('');
-	const confirmPassword = ref('');
-	const specialty = ref<TechnicianSpecialty | ''>('');
-
 	const showPassword = ref(false);
 	const showConfirmPassword = ref(false);
 	const isLoading = ref(false);
+	const errorMessage = ref('');
 
-	const validateCode = () => {
-		isLoading.value = true;
-
-		// Mock de validación (Simulación de backend)
-		setTimeout(() => {
-			if (activationCode.value.startsWith('JEF-')) {
-				userRole.value = Role.DEPARTMENT_HEAD;
-				deptName.value = 'Ciencias de la Computación'; // Ejemplo
-				isValidated.value = true;
-			} else if (activationCode.value.startsWith('TEC-')) {
-				userRole.value = Role.TECHNICIAN;
-				isValidated.value = true;
-			} else {
-				alert('Código no válido. Use JEF- o TEC- para probar.');
+	const registerSchema = z
+		.object({
+			name: z.string().min(1, 'El nombre completo es obligatorio.'),
+			email: z
+				.email('El correo electrónico no es válido.')
+				.min(1, 'El correo electrónico es obligatorio.')
+				.refine(
+					(val) =>
+						val.endsWith('@cucsur.udg.mx') ||
+						val.endsWith('@alumnos.udg.mx') ||
+						val.endsWith('@academicos.udg.mx'),
+					{ message: 'Debe ingresar un correo institucional válido (red UdeG).' },
+				),
+			specialty: z.nativeEnum(TechnicianSpecialty).optional().nullable(),
+			password: z
+				.string()
+				.min(6, 'La contraseña debe tener al menos 6 caracteres.')
+				.min(1, 'La contraseña es obligatoria.'),
+			confirmPassword: z.string().min(1, 'La confirmación de contraseña es obligatoria.'),
+		})
+		.refine((data) => data.password === data.confirmPassword, {
+			message: 'Las contraseñas no coinciden.',
+			path: ['confirmPassword'],
+		})
+		.superRefine((data, ctx) => {
+			if (userRole.value === Role.TECHNICIAN && !data.specialty) {
+				ctx.addIssue({
+					code: z.ZodIssueCode.custom,
+					message: 'La especialidad técnica es obligatoria.',
+					path: ['specialty'],
+				});
 			}
+		});
+
+	const { handleSubmit, errors, defineField, setFieldValue } = useForm({
+		validationSchema: toTypedSchema(registerSchema),
+		initialValues: {
+			name: '',
+			email: '',
+			specialty: null,
+			password: '',
+			confirmPassword: '',
+		},
+	});
+
+	const [name] = defineField('name');
+	const [email] = defineField('email');
+	const [specialty] = defineField('specialty');
+	const [password] = defineField('password');
+	const [confirmPassword] = defineField('confirmPassword');
+
+	const validateCode = async () => {
+		isLoading.value = true;
+		errorMessage.value = '';
+
+		try {
+			const res = await $api<{ role: Role; departmentName: string | null }>(
+				`/auth/validate-code`,
+				{
+					method: 'POST',
+					body: { code: activationCode.value.trim() },
+				},
+			);
+
+			userRole.value = res.role;
+			deptName.value = res.departmentName || '';
+			isValidated.value = true;
+			// Reset specialty if changing roles
+			setFieldValue('specialty', null);
+		} catch (err: any) {
+			console.error('Error al validar código:', err);
+			errorMessage.value = err.data?.message || 'El código de acceso no es válido.';
+		} finally {
 			isLoading.value = false;
-		}, 800);
-	};
-
-	const handleRegister = () => {
-		if (password.value !== confirmPassword.value) {
-			alert('Las contraseñas no coinciden');
-			return;
 		}
-
-		const payload = {
-			code: activationCode.value,
-			name: name.value,
-			email: email.value,
-			password: password.value,
-			specialty: userRole.value === Role.TECHNICIAN ? specialty.value : undefined,
-		};
-
-		console.log('Registrando con código:', payload);
 	};
+
+	const handleRegister = handleSubmit(async (values) => {
+		isLoading.value = true;
+		errorMessage.value = '';
+
+		try {
+			await $api('/auth/register', {
+				method: 'POST',
+				body: {
+					name: values.name.trim(),
+					email: values.email.toLowerCase().trim(),
+					password: values.password,
+					accessCode: activationCode.value.trim(),
+					specialty: userRole.value === Role.TECHNICIAN ? values.specialty : undefined,
+				},
+			});
+
+			// Auto-login
+			const data = await $api<{ token: string; user: any }>('/auth/login', {
+				method: 'POST',
+				body: {
+					email: values.email.toLowerCase().trim(),
+					password: values.password,
+				},
+			});
+
+			authStore.setSession(data.token, data.user);
+
+			const targetRoute = `/${ROLE_ROUTE_MAP[data.user.role as Role] || 'member'}`;
+			await navigateTo(targetRoute);
+		} catch (err: any) {
+			console.error('Error al registrar:', err);
+			errorMessage.value = err.data?.message || 'Error de comunicación con el servidor.';
+		} finally {
+			isLoading.value = false;
+		}
+	});
 </script>
 
 <template>
@@ -108,8 +187,8 @@
 						<input
 							v-model="activationCode"
 							type="text"
-							class="input-field uppercase"
-							placeholder="Ej. JEF-X7B9 o TEC-123"
+							class="input-field"
+							placeholder="EJ. JEF-X7B9 o TEC-123"
 							:disabled="isLoading"
 						/>
 					</div>
@@ -122,11 +201,14 @@
 					<button
 						type="button"
 						class="btn flex items-center gap-2 uppercase"
+						:class="{ 'btn--disabled': !activationCode || isLoading }"
 						:disabled="!activationCode || isLoading"
 						@click="validateCode"
 					>
-						{{ isLoading ? 'Validando...' : 'Validar Código' }}
-						<Icon v-if="!isLoading" icon="ion:checkmark-circle-outline" :width="20" />
+						<span v-if="isLoading">Validando...</span>
+						<span v-else>Validar Código</span>
+						<Icon v-if="!isLoading" icon="ion:checkmark-circle" :width="20" />
+						<Icon v-else icon="ion:sync-outline" class="animate-spin" :width="20" />
 					</button>
 				</div>
 			</div>
@@ -155,7 +237,7 @@
 					<label class="input-label"
 						>Nombre Completo<span class="text-danger">*</span></label
 					>
-					<div class="input-box">
+					<div class="input-box" :class="{ 'input-box--error': !!errors.name }">
 						<span class="input-icon">
 							<Icon icon="ion:person-outline" :width="24" :height="24" />
 						</span>
@@ -165,15 +247,26 @@
 							class="input-field"
 							placeholder="Escríbelo aquí..."
 							required
+							:disabled="isLoading"
 						/>
 					</div>
+					<Transition
+						enter-active-class="transition-all duration-200 ease-out"
+						enter-from-class="opacity-0 -translate-y-1"
+						leave-active-class="transition-all duration-150 ease-in"
+						leave-to-class="opacity-0 -translate-y-1"
+					>
+						<span v-if="errors.name" class="input-error mt-1 block">{{
+							errors.name
+						}}</span>
+					</Transition>
 				</div>
 
 				<div class="input-group">
 					<label class="input-label"
 						>Correo Institucional<span class="text-danger">*</span></label
 					>
-					<div class="input-box">
+					<div class="input-box" :class="{ 'input-box--error': !!errors.email }">
 						<span class="input-icon">
 							<Icon icon="ion:mail-outline" :width="24" :height="24" />
 						</span>
@@ -183,8 +276,19 @@
 							class="input-field"
 							placeholder="tu.correo@cucsur.udg.mx"
 							required
+							:disabled="isLoading"
 						/>
 					</div>
+					<Transition
+						enter-active-class="transition-all duration-200 ease-out"
+						enter-from-class="opacity-0 -translate-y-1"
+						leave-active-class="transition-all duration-150 ease-in"
+						leave-to-class="opacity-0 -translate-y-1"
+					>
+						<span v-if="errors.email" class="input-error mt-1 block">{{
+							errors.email
+						}}</span>
+					</Transition>
 				</div>
 
 				<!-- Especialidad solo para Técnicos -->
@@ -192,17 +296,32 @@
 					<label class="input-label"
 						>Especialidad Técnica<span class="text-danger">*</span></label
 					>
-					<select v-model="specialty" class="select mt-1 block" required>
+					<select
+						v-model="specialty"
+						class="select mt-1 block"
+						required
+						:disabled="isLoading"
+					>
 						<option value="" disabled selected>Seleccione su especialidad</option>
 						<option v-for="s in Object.values(TechnicianSpecialty)" :key="s" :value="s">
 							{{ s }}
 						</option>
 					</select>
+					<Transition
+						enter-active-class="transition-all duration-200 ease-out"
+						enter-from-class="opacity-0 -translate-y-1"
+						leave-active-class="transition-all duration-150 ease-in"
+						leave-to-class="opacity-0 -translate-y-1"
+					>
+						<span v-if="errors.specialty" class="input-error mt-1 block">{{
+							errors.specialty
+						}}</span>
+					</Transition>
 				</div>
 
 				<div class="input-group">
 					<label class="input-label">Contraseña<span class="text-danger">*</span></label>
-					<div class="input-box">
+					<div class="input-box" :class="{ 'input-box--error': !!errors.password }">
 						<span class="input-icon">
 							<Icon icon="ion:key-outline" :width="24" :height="24" />
 						</span>
@@ -212,10 +331,12 @@
 							:type="showPassword ? 'text' : 'password'"
 							placeholder="••••••••"
 							required
+							:disabled="isLoading"
 						/>
 						<button
 							type="button"
 							class="input-toggle"
+							:disabled="isLoading"
 							@click="showPassword = !showPassword"
 						>
 							<Icon
@@ -225,11 +346,24 @@
 							/>
 						</button>
 					</div>
+					<Transition
+						enter-active-class="transition-all duration-200 ease-out"
+						enter-from-class="opacity-0 -translate-y-1"
+						leave-active-class="transition-all duration-150 ease-in"
+						leave-to-class="opacity-0 -translate-y-1"
+					>
+						<span v-if="errors.password" class="input-error mt-1 block">{{
+							errors.password
+						}}</span>
+					</Transition>
 				</div>
 
 				<div class="input-group">
 					<label class="input-label">Confirmar<span class="text-danger">*</span></label>
-					<div class="input-box">
+					<div
+						class="input-box"
+						:class="{ 'input-box--error': !!errors.confirmPassword }"
+					>
 						<span class="input-icon">
 							<Icon icon="ion:shield-checkmark-outline" :width="24" :height="24" />
 						</span>
@@ -239,10 +373,12 @@
 							:type="showConfirmPassword ? 'text' : 'password'"
 							placeholder="••••••••"
 							required
+							:disabled="isLoading"
 						/>
 						<button
 							type="button"
 							class="input-toggle"
+							:disabled="isLoading"
 							@click="showConfirmPassword = !showConfirmPassword"
 						>
 							<Icon
@@ -254,6 +390,16 @@
 							/>
 						</button>
 					</div>
+					<Transition
+						enter-active-class="transition-all duration-200 ease-out"
+						enter-from-class="opacity-0 -translate-y-1"
+						leave-active-class="transition-all duration-150 ease-in"
+						leave-to-class="opacity-0 -translate-y-1"
+					>
+						<span v-if="errors.confirmPassword" class="input-error mt-1 block">{{
+							errors.confirmPassword
+						}}</span>
+					</Transition>
 				</div>
 
 				<!-- Navegación -->
@@ -261,14 +407,47 @@
 					<button
 						type="button"
 						class="btn btn--secondary btn--square"
+						:disabled="isLoading"
 						@click="isValidated = false"
 					>
 						<Icon icon="ion:arrow-back-outline" :width="20" />
 					</button>
 
-					<button type="submit" class="btn uppercase">Finalizar Registro</button>
+					<button
+						type="submit"
+						class="btn flex items-center gap-2 uppercase"
+						:class="{ 'btn--disabled': isLoading }"
+						:disabled="isLoading"
+					>
+						<Icon
+							v-if="isLoading"
+							icon="ion:sync-outline"
+							class="animate-spin"
+							:width="20"
+						/>
+						<span v-if="isLoading">Registrando...</span>
+						<span v-else>Finalizar Registro</span>
+					</button>
 				</div>
 			</div>
+
+			<!-- Error Alert Dynamic Block -->
+			<Transition
+				enter-active-class="transition-all duration-200 ease-out"
+				enter-from-class="opacity-0 -translate-y-1"
+				leave-active-class="transition-all duration-150 ease-in"
+				leave-to-class="opacity-0 -translate-y-1"
+			>
+				<div
+					v-if="errorMessage"
+					class="animate-fade-in rounded-xl border-2 border-danger bg-danger/10 p-3 text-sm font-semibold text-danger"
+				>
+					<div class="flex items-center gap-2">
+						<Icon icon="ion:alert-circle-outline" :width="20" :height="20" />
+						<span>{{ errorMessage }}</span>
+					</div>
+				</div>
+			</Transition>
 		</form>
 
 		<nuxt-link to="/auth/register" class="text-caption self-center underline">

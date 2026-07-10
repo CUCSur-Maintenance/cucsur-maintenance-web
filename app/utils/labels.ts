@@ -24,7 +24,7 @@ export const ROLE_ROUTE_MAP: Record<Role, string> = {
 };
 
 export const STATUS_LABELS: Record<ReportStatus, string> = {
-	[ReportStatus.PENDING_APPROVAL]: 'Pendiente de Aprobación',
+	[ReportStatus.PENDING_APPROVAL]: 'Pendiente',
 	[ReportStatus.APPROVED]: 'Aprobado',
 	[ReportStatus.REJECTED]: 'Rechazado',
 	[ReportStatus.ASSIGNED]: 'Asignado',
@@ -48,16 +48,20 @@ export const IMPACT_LABELS: Record<ImpactLevel, string> = {
 };
 
 export const CAMPUS_LABELS: Record<Campus, string> = {
-	[Campus.CUCSUR_AUTLAN]: 'Autlán',
+	[Campus.CUCSUR_AUTLAN]: 'Sede Principal',
 	[Campus.CUCSUR_ANONAS]: 'Las Anonas',
-	[Campus.CUCSUR_EL_GRULLO]: 'El Grullo',
+	[Campus.CUCSUR_EL_GRULLO]: 'Edificio de Lic. en Artes',
 	[Campus.CUCSUR_POSGRADOS]: 'Posgrados',
+	[Campus.CASA_UNIVERSITARIA_AUTLAN]: 'Casa Universitaria',
+	[Campus.CAMPO_TORTUGUERO]: 'Campo Tortuguero',
+	[Campus.LAS_URRACAS]: 'Las Urracas',
+	[Campus.CUCSUR_ZONAS_COSTERAS]: 'Zonas Costeras',
 };
 
 export const FAULT_TYPE_LABELS: Record<FaultType, string> = {
 	[FaultType.ELECTRICAL]: 'Eléctrica',
 	[FaultType.PLUMBING]: 'Fontanería',
-	[FaultType.AC]: 'Aire Acondicionado',
+	[FaultType.AC]: 'Aire',
 	[FaultType.COMPUTER]: 'Cómputo',
 	[FaultType.FURNITURE]: 'Mobiliario',
 };
@@ -75,4 +79,171 @@ export const SPECIALTY_LABELS: Record<TechnicianSpecialty, string> = {
 	[TechnicianSpecialty.HVAC]: 'Climatización',
 	[TechnicianSpecialty.COMPUTER]: 'Soporte Técnico',
 	[TechnicianSpecialty.GENERAL]: 'Mantenimiento General',
+};
+
+export const STATUS_CONFIG: Record<ReportStatus, { label: string; class: string }> = {
+	[ReportStatus.PENDING_APPROVAL]: {
+		label: STATUS_LABELS[ReportStatus.PENDING_APPROVAL],
+		class: 'report-status-badge--pending-approval',
+	},
+	[ReportStatus.APPROVED]: {
+		label: STATUS_LABELS[ReportStatus.APPROVED],
+		class: 'report-status-badge--approved',
+	},
+	[ReportStatus.REJECTED]: {
+		label: STATUS_LABELS[ReportStatus.REJECTED],
+		class: 'report-status-badge--rejected',
+	},
+	[ReportStatus.ASSIGNED]: {
+		label: STATUS_LABELS[ReportStatus.ASSIGNED],
+		class: 'report-status-badge--assigned',
+	},
+	[ReportStatus.IN_PROGRESS]: {
+		label: STATUS_LABELS[ReportStatus.IN_PROGRESS],
+		class: 'report-status-badge--in-progress',
+	},
+	[ReportStatus.RESOLVED]: {
+		label: STATUS_LABELS[ReportStatus.RESOLVED],
+		class: 'report-status-badge--resolved',
+	},
+	[ReportStatus.CLOSED]: {
+		label: STATUS_LABELS[ReportStatus.CLOSED],
+		class: 'report-status-badge--closed',
+	},
+	[ReportStatus.CANCELLED]: {
+		label: STATUS_LABELS[ReportStatus.CANCELLED],
+		class: 'report-status-badge--cancelled',
+	},
+};
+
+export const FAULT_TYPE_CONFIG: Record<
+	FaultType,
+	{ label: string; icon: string; color: string; textColor: string }
+> = {
+	[FaultType.ELECTRICAL]: {
+		label: 'Eléctrica',
+		icon: 'ion:flash-outline',
+		color: 'var(--color-brutalist-yellow)',
+		textColor: '#18181b',
+	},
+	[FaultType.PLUMBING]: {
+		label: 'Plomería',
+		icon: 'ion:water-outline',
+		color: 'var(--color-brutalist-cyan)',
+		textColor: '#18181b',
+	},
+	[FaultType.AC]: {
+		label: 'Climatización',
+		icon: 'ion:snow-outline',
+		color: 'var(--color-brutalist-purple)',
+		textColor: '#ffffff',
+	},
+	[FaultType.COMPUTER]: {
+		label: 'Cómputo',
+		icon: 'ion:desktop-outline',
+		color: 'var(--color-brutalist-green)',
+		textColor: '#18181b',
+	},
+	[FaultType.FURNITURE]: {
+		label: 'Mobiliario',
+		icon: 'ion:cube-outline',
+		color: 'var(--color-brutalist-orange)',
+		textColor: '#18181b',
+	},
+};
+
+export const SERVICE_TYPE_CONFIG: Record<
+	ServiceType,
+	{ label: string; icon: string; color: string; textColor: string }
+> = {
+	[ServiceType.WATER]: {
+		label: 'Agua',
+		icon: 'ion:water-outline',
+		color: 'var(--color-brutalist-cyan)',
+		textColor: '#18181b',
+	},
+	[ServiceType.CLEANING]: {
+		label: 'Limpieza',
+		icon: 'ion:trash-outline',
+		color: 'var(--color-brutalist-green)',
+		textColor: '#18181b',
+	},
+	[ServiceType.SUPPLIES]: {
+		label: 'Materiales',
+		icon: 'ion:cube-outline',
+		color: 'var(--color-brutalist-orange)',
+		textColor: '#18181b',
+	},
+	[ServiceType.FURNITURE_LOAN]: {
+		label: 'Mobiliario',
+		icon: 'ion:bed-outline',
+		color: 'var(--color-brutalist-purple)',
+		textColor: '#ffffff',
+	},
+};
+
+export const TECHNICIAN_SPECIALTY_CONFIG: Record<
+	TechnicianSpecialty,
+	{ label: string; icon: string; color: string; textColor: string }
+> = {
+	[TechnicianSpecialty.ELECTRICAL]: {
+		label: 'Electricista',
+		icon: 'ion:flash-outline',
+		color: 'var(--color-brutalist-yellow)',
+		textColor: '#18181b',
+	},
+	[TechnicianSpecialty.PLUMBING]: {
+		label: 'Fontanero',
+		icon: 'ion:water-outline',
+		color: 'var(--color-brutalist-cyan)',
+		textColor: '#18181b',
+	},
+	[TechnicianSpecialty.HVAC]: {
+		label: 'Climatización',
+		icon: 'ion:snow-outline',
+		color: 'var(--color-brutalist-purple)',
+		textColor: '#ffffff',
+	},
+	[TechnicianSpecialty.COMPUTER]: {
+		label: 'Soporte Técnico',
+		icon: 'ion:desktop-outline',
+		color: 'var(--color-brutalist-green)',
+		textColor: '#18181b',
+	},
+	[TechnicianSpecialty.GENERAL]: {
+		label: 'Mantenimiento General',
+		icon: 'ion:build-outline',
+		color: 'var(--color-brutalist-orange)',
+		textColor: '#18181b',
+	},
+};
+
+export const ROLE_CONFIG: Record<
+	Role,
+	{ label: string; icon: string; color: string; textColor: string }
+> = {
+	[Role.MANAGER]: {
+		label: 'Admin',
+		icon: 'ph:crown-bold',
+		color: 'var(--color-brutalist-pink)',
+		textColor: '#ffffff',
+	},
+	[Role.DEPARTMENT_HEAD]: {
+		label: 'Jefe',
+		icon: 'ion:briefcase',
+		color: 'var(--color-brutalist-purple)',
+		textColor: '#ffffff',
+	},
+	[Role.TECHNICIAN]: {
+		label: 'Técnico',
+		icon: 'ion:build',
+		color: 'var(--color-brutalist-orange)',
+		textColor: '#18181b',
+	},
+	[Role.MEMBER]: {
+		label: 'Miembro',
+		icon: 'ion:person',
+		color: 'var(--color-brutalist-cyan)',
+		textColor: '#18181b',
+	},
 };

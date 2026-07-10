@@ -120,6 +120,8 @@
 								v-model="email"
 								class="input-field"
 								type="text"
+								autocorrect="off"
+								autocapitalize="none"
 								placeholder="Ingrese su correo electrónico"
 								:disabled="loading"
 							/>
@@ -174,22 +176,22 @@
 					</div>
 
 					<div class="mb-6 flex items-center">
-						<label class="flex items-center gap-2 cursor-pointer select-none">
-							<div class="relative flex items-center justify-center w-5 h-5 border-2 border-foreground bg-background rounded-md transition-all duration-100 shadow-[2px_2px_0_0_var(--color-shadow)] active:translate-x-[0.5px] active:translate-y-[0.5px] active:shadow-none">
-								<input
-									type="checkbox"
-									v-model="rememberMe"
-									class="sr-only"
-								/>
+						<label class="flex cursor-pointer items-center gap-2 select-none">
+							<div
+								class="relative flex h-5 w-5 items-center justify-center rounded-md border-2 border-foreground bg-background shadow-[2px_2px_0_0_var(--color-shadow)] transition-all duration-100 active:translate-x-[0.5px] active:translate-y-[0.5px] active:shadow-none"
+							>
+								<input type="checkbox" v-model="rememberMe" class="sr-only" />
 								<Icon
 									v-if="rememberMe"
 									icon="ion:checkmark-sharp"
-									class="text-foreground font-bold"
+									class="font-bold text-foreground"
 									:width="14"
 									:height="14"
 								/>
 							</div>
-							<span class="text-sm font-semibold text-muted-foreground">Recordar mi correo</span>
+							<span class="text-sm font-semibold text-muted-foreground"
+								>Recordar mi correo</span
+							>
 						</label>
 					</div>
 

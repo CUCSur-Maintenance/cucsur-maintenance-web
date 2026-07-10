@@ -1,0 +1,803 @@
+<script setup lang="ts">
+	import { Icon } from '@iconify/vue';
+	import { formatDateShort } from '~/lib/utils';
+	import {
+		ReportStatus,
+		ImpactLevel,
+		FaultType,
+		ReportType,
+		Campus,
+		Priority,
+	} from '~/types/prisma-enums';
+	import {
+		CAMPUS_LABELS,
+		IMPACT_LABELS,
+		FAULT_TYPE_LABELS,
+		PRIORITY_LABELS,
+		STATUS_CONFIG,
+		FAULT_TYPE_CONFIG,
+		STATUS_LABELS,
+	} from '~/utils/labels';
+	import type { ApiReportsResponse, ApiReportStats } from '~/types/api';
+
+	definePageMeta({
+		layout: 'manager',
+	});
+	useHead({ title: 'Fallas de Mantenimiento' });
+
+	const { $api } = useNuxtApp();
+
+	const page = ref(1);
+	const searchInput = ref('');
+	const search = ref('');
+	const statusFilter = ref('all');
+	const faultTypeFilter = ref('all');
+	const sedeFilter = ref('all');
+	const priorityFilter = ref('all');
+	const impactFilter = ref('all');
+	const startDateFilter = ref('');
+	const endDateFilter = ref('');
+
+	let searchTimeout: any;
+	watch(searchInput, (newVal) => {
+		clearTimeout(searchTimeout);
+		searchTimeout = setTimeout(() => {
+			search.value = newVal;
+			page.value = 1;
+		}, 500);
+	});
+
+	watch(
+		[
+			statusFilter,
+			faultTypeFilter,
+			sedeFilter,
+			priorityFilter,
+			impactFilter,
+			startDateFilter,
+			endDateFilter,
+		],
+		() => {
+			page.value = 1;
+		},
+	);
+
+	const {
+		data: reportsResponse,
+		pending,
+		error,
+	} = await useAsyncData<ApiReportsResponse>(
+		'manager-faults',
+		() =>
+			$api('/reports/list', {
+				query: {
+					page: page.value,
+					search: search.value || undefined,
+					type: ReportType.FAULT,
+					status:
+						statusFilter.value === 'all'
+							? 'PENDING_APPROVAL,APPROVED,ASSIGNED,IN_PROGRESS,RESOLVED'
+							: statusFilter.value,
+					faultType: faultTypeFilter.value === 'all' ? undefined : faultTypeFilter.value,
+					sede: sedeFilter.value === 'all' ? undefined : sedeFilter.value,
+					priority: priorityFilter.value === 'all' ? undefined : priorityFilter.value,
+					impact: impactFilter.value === 'all' ? undefined : impactFilter.value,
+					startDate: startDateFilter.value || undefined,
+					endDate: endDateFilter.value || undefined,
+				},
+			}),
+		{
+			watch: [
+				page,
+				search,
+				statusFilter,
+				faultTypeFilter,
+				sedeFilter,
+				priorityFilter,
+				impactFilter,
+				startDateFilter,
+				endDateFilter,
+			],
+		},
+	);
+
+	const reports = computed(() => reportsResponse.value?.data ?? []);
+	const meta = computed(() => reportsResponse.value?.meta);
+
+	const statusConfig = STATUS_CONFIG;
+	const faultTypeConfig = FAULT_TYPE_CONFIG;
+
+	const hasActiveFilters = computed(() => {
+		return (
+			statusFilter.value !== 'all' ||
+			faultTypeFilter.value !== 'all' ||
+			sedeFilter.value !== 'all' ||
+			priorityFilter.value !== 'all' ||
+			impactFilter.value !== 'all' ||
+			startDateFilter.value !== '' ||
+			endDateFilter.value !== ''
+		);
+	});
+
+	function clearAllFilters() {
+		statusFilter.value = 'all';
+		faultTypeFilter.value = 'all';
+		sedeFilter.value = 'all';
+		priorityFilter.value = 'all';
+		impactFilter.value = 'all';
+		startDateFilter.value = '';
+		endDateFilter.value = '';
+	}
+
+	const priorityLoading = ref(false);
+
+	async function updateReportPriority(reportId: string, priority: string) {
+		if (priorityLoading.value) return;
+		priorityLoading.value = true;
+		try {
+			await $api(`/reports/${reportId}/priority`, {
+				method: 'PATCH',
+				body: { priority },
+			});
+		} catch (err: any) {
+			console.error(err);
+			alert(err.data?.message || 'Error al cambiar la prioridad');
+			await refreshNuxtData('manager-faults');
+		} finally {
+			priorityLoading.value = false;
+		}
+	}
+
+	const { data: stats } = await useAsyncData<ApiReportStats>('manager-faults-stats', () =>
+		$api('/reports/faults/stats'),
+	);
+
+	function formatResolutionTime(ms: number | undefined) {
+		if (!ms) return 'N/A';
+		const sec = ms / 1000;
+		const min = sec / 60;
+		if (min < 60) return `${Math.round(min)}m`;
+		const hrs = min / 60;
+		if (hrs < 24) return `${hrs.toFixed(1)}h`;
+		const days = Math.floor(hrs / 24);
+		const remainingHrs = Math.round(hrs % 24);
+		return remainingHrs > 0 ? `${days}d ${remainingHrs}h` : `${days}d`;
+	}
+
+	const showCharts = ref(false);
+
+	onUnmounted(() => {
+		clearNuxtData('manager-faults');
+		clearNuxtData('manager-faults-stats');
+	});
+</script>
+
+<template>
+	<div class="space-y-4">
+		<header class="header-section">
+			<div>
+				<h1>Fallas de Mantenimiento</h1>
+				<p class="text-label font-bold text-muted-foreground">
+					Aquí puedes ver las fallas de mantenimiento reportadas en el CUCSur.
+				</p>
+			</div>
+			<div class="flex gap-2">
+				<nuxt-link
+					class="btn bg-brutalist-purple uppercase"
+					to="/manager/reports/faults/history"
+				>
+					<Icon icon="ion:list" width="24" />
+					Historial
+				</nuxt-link>
+				<nuxt-link class="btn uppercase" to="/manager/reports/faults/new">
+					<Icon icon="ion:add" width="24" />
+					Nueva
+				</nuxt-link>
+			</div>
+		</header>
+
+		<!-- stats -->
+		<section class="stats">
+			<h2 class="stats__title">Resumen</h2>
+			<div class="stats__grid">
+				<BaseStatCard
+					label="Totales"
+					:value="stats?.total ?? 0"
+					icon="ion:document-text"
+					icon-class="bg-primary"
+				/>
+				<BaseStatCard
+					label="Pendientes"
+					:value="stats?.pendingApproval ?? 0"
+					icon="ion:time"
+					icon-class="bg-brutalist-orange"
+				/>
+				<BaseStatCard
+					label="En Atención"
+					:value="stats?.inAttention ?? 0"
+					icon="ion:play-circle"
+					icon-class="bg-brutalist-purple"
+				/>
+				<BaseStatCard
+					label="Escalados"
+					:value="stats?.escalated ?? 0"
+					icon="ion:warning"
+					icon-class="bg-danger"
+				/>
+				<BaseStatCard
+					label="Resueltos"
+					:value="stats?.resolved ?? 0"
+					icon="ion:checkmark-circle"
+					icon-class="bg-brutalist-green"
+				/>
+			</div>
+		</section>
+
+		<!-- visual charts -->
+		<div v-if="stats && stats.total > 0" class="relative">
+			<div
+				class="overflow-hidden transition-all duration-500 ease-in-out"
+				:class="showCharts ? 'max-h-[1200px]' : 'max-h-[120px]'"
+			>
+				<section class="grid grid-cols-1 gap-4 pb-4 md:grid-cols-2 lg:grid-cols-4">
+					<!-- Chart 1: Sede -->
+					<div class="chart">
+						<h3 class="chart__label">Por Sede</h3>
+						<div class="space-y-3">
+							<div
+								v-for="(count, sede) in stats.bySede"
+								:key="sede"
+								class="space-y-1"
+							>
+								<div class="flex justify-between text-xs font-bold">
+									<span class="truncate pr-2">{{
+										CAMPUS_LABELS[sede as Campus] || sede
+									}}</span>
+									<span
+										>{{ count }} ({{
+											((count / stats.total) * 100).toFixed(0)
+										}}%)</span
+									>
+								</div>
+								<div
+									class="h-4 w-full overflow-hidden rounded-md border-2 border-foreground bg-zinc-100 dark:bg-zinc-800"
+								>
+									<div
+										class="h-full border-r-2 border-foreground bg-brutalist-cyan transition-all duration-500 ease-out"
+										:style="{ width: `${(count / stats.total) * 100}%` }"
+									></div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<!-- Chart 2: Priority -->
+					<div class="chart">
+						<h3 class="chart__label">Por Prioridad</h3>
+						<div class="space-y-3">
+							<div
+								v-for="(count, priority) in stats.byPriority"
+								:key="priority"
+								class="space-y-1"
+							>
+								<div class="flex justify-between text-xs font-bold">
+									<span>{{
+										PRIORITY_LABELS[priority as Priority] || priority
+									}}</span>
+									<span
+										>{{ count }} ({{
+											((count / stats.total) * 100).toFixed(0)
+										}}%)</span
+									>
+								</div>
+								<div
+									class="h-4 w-full overflow-hidden rounded-md border-2 border-foreground bg-zinc-100 dark:bg-zinc-800"
+								>
+									<div
+										class="h-full border-r-2 border-foreground bg-brutalist-yellow transition-all duration-500 ease-out"
+										:style="{ width: `${(count / stats.total) * 100}%` }"
+									></div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<!-- Chart 3: Status -->
+					<div class="chart">
+						<h3 class="chart__label">Por Estado</h3>
+						<div class="space-y-3">
+							<div
+								v-for="(count, status) in stats.byStatus"
+								:key="status"
+								class="space-y-1"
+							>
+								<div class="flex justify-between text-xs font-bold">
+									<span>{{
+										STATUS_LABELS[status as ReportStatus] || status
+									}}</span>
+									<span
+										>{{ count }} ({{
+											((count / stats.total) * 100).toFixed(0)
+										}}%)</span
+									>
+								</div>
+								<div
+									class="h-4 w-full overflow-hidden rounded-md border-2 border-foreground bg-zinc-100 dark:bg-zinc-800"
+								>
+									<div
+										class="h-full border-r-2 border-foreground bg-brutalist-purple transition-all duration-500 ease-out"
+										:style="{ width: `${(count / stats.total) * 100}%` }"
+									></div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<!-- Chart 4: Resolution Time -->
+					<div class="chart">
+						<div>
+							<h3 class="chart__label">Rendimiento</h3>
+							<p class="chart__subtitle">
+								Tiempo promedio de resolución de reportes.
+							</p>
+						</div>
+						<div class="my-auto flex flex-col items-center justify-center py-4">
+							<div class="flex items-center gap-3">
+								<Icon
+									icon="ion:timer-outline"
+									class="text-4xl text-brutalist-green"
+								/>
+								<span class="font-display text-4xl font-black text-foreground">
+									{{ formatResolutionTime(stats.avgResolutionTime) }}
+								</span>
+							</div>
+							<span class="mt-2 text-xs font-bold text-muted-foreground uppercase"
+								>Tiempo Promedio</span
+							>
+						</div>
+					</div>
+				</section>
+			</div>
+
+			<!-- Fading gradient overlay when collapsed -->
+			<div
+				v-if="!showCharts"
+				class="charts-fade-gradient pointer-events-none absolute right-0 bottom-0 left-0 flex h-32 items-end justify-center pb-2"
+			>
+				<button
+					class="btn pointer-events-auto px-4 py-1.5 text-xs uppercase"
+					@click="showCharts = true"
+				>
+					<Icon icon="ion:chevron-down" />
+					Ver estadísticas
+				</button>
+			</div>
+
+			<!-- Collapse button when expanded -->
+			<div v-if="showCharts" class="mt-4 flex justify-center">
+				<button
+					class="btn btn--nothing px-4 py-1.5 text-xs uppercase"
+					@click="showCharts = false"
+				>
+					<Icon icon="ion:chevron-up" />
+					Contraer
+				</button>
+			</div>
+		</div>
+
+		<!-- filters & table -->
+		<section class="reports">
+			<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+				<div class="input-group mb-0 w-full max-w-sm">
+					<label for="search" class="input-label">Buscar</label>
+					<div class="input-box">
+						<span class="input-icon">
+							<Icon icon="ion:search-outline" :width="24" :height="24" />
+						</span>
+						<input
+							id="search"
+							v-model="searchInput"
+							type="text"
+							class="input-field"
+							placeholder="Buscar..."
+						/>
+					</div>
+				</div>
+			</div>
+
+			<!-- Active filters query builder/summary -->
+			<div
+				v-if="hasActiveFilters"
+				class="flex w-fit flex-wrap items-center gap-1 rounded-2xl bg-zinc-50 font-display text-sm dark:bg-zinc-900"
+			>
+				<span class="font-bold text-muted-foreground">Filtros:</span>
+				<span>Mostrando</span>
+
+				<!-- Category description -->
+				<span v-if="faultTypeFilter === 'all'">todas las fallas</span>
+				<template v-else>
+					<span>fallas de la categoría</span>
+					<span
+						v-if="faultTypeConfig[faultTypeFilter as FaultType]"
+						class="tag"
+						:style="{
+							backgroundColor: faultTypeConfig[faultTypeFilter as FaultType].color,
+							color: faultTypeConfig[faultTypeFilter as FaultType].textColor,
+						}"
+					>
+						<Icon
+							:icon="faultTypeConfig[faultTypeFilter as FaultType].icon"
+							class="shrink-0 text-sm"
+						/>
+						{{ FAULT_TYPE_LABELS[faultTypeFilter as FaultType] }}
+						<button @click="faultTypeFilter = 'all'" class="flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+
+				<!-- Sede description -->
+				<template v-if="sedeFilter !== 'all'">
+					<span>en la sede</span>
+					<span class="tag">
+						{{ CAMPUS_LABELS[sedeFilter as Campus] || sedeFilter }}
+						<button @click="sedeFilter = 'all'" class="flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+
+				<!-- Status description -->
+				<template v-if="statusFilter !== 'all'">
+					<span>con estado</span>
+					<span
+						class="report-status-badge text-sm font-semibold"
+						:class="statusConfig[statusFilter as ReportStatus]?.class"
+					>
+						{{ statusConfig[statusFilter as ReportStatus]?.label || statusFilter }}
+						<button @click="statusFilter = 'all'" class="flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+
+				<!-- Priority description -->
+				<template v-if="priorityFilter !== 'all'">
+					<span>y prioridad</span>
+					<span class="tag">
+						{{ PRIORITY_LABELS[priorityFilter as Priority] || priorityFilter }}
+						<button @click="priorityFilter = 'all'" class="flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+
+				<!-- Impact description -->
+				<template v-if="impactFilter !== 'all'">
+					<span>con impacto</span>
+					<span
+						class="tag"
+						:class="{
+							'bg-brutalist-green text-zinc-900': impactFilter === ImpactLevel.LOW,
+							'bg-brutalist-yellow text-zinc-900':
+								impactFilter === ImpactLevel.MEDIUM,
+							'bg-danger text-white': impactFilter === ImpactLevel.HIGH,
+						}"
+					>
+						{{ IMPACT_LABELS[impactFilter as ImpactLevel] || impactFilter }}
+						<button @click="impactFilter = 'all'" class="flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+
+				<!-- Date filters description -->
+				<template v-if="startDateFilter">
+					<span>desde el</span>
+					<span class="tag">
+						{{ formatDateShort(startDateFilter) }}
+						<button @click="startDateFilter = ''" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+
+				<template v-if="endDateFilter">
+					<span>hasta el</span>
+					<span class="tag">
+						{{ formatDateShort(endDateFilter) }}
+						<button @click="endDateFilter = ''" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+			</div>
+
+			<!-- Clear Filters Button -->
+			<button v-if="hasActiveFilters" @click="clearAllFilters" class="btn px-3 py-1 text-sm">
+				<Icon icon="ion:trash-outline" />
+				Limpiar
+			</button>
+
+			<div class="reports__table-wrapper table-wrapper">
+				<table class="reports__table table">
+					<thead>
+						<tr>
+							<th>
+								<TableColumnFilter
+									label="Categoría"
+									v-model="faultTypeFilter"
+									:options="faultTypeConfig"
+								>
+									<template #option="{ option }">
+										<span
+											class="tag"
+											:style="{
+												backgroundColor: option.color,
+												color: option.textColor,
+											}"
+										>
+											<Icon :icon="option.icon" class="shrink-0 text-xs" />
+											{{ option.label }}
+										</span>
+									</template>
+								</TableColumnFilter>
+							</th>
+							<th>¿Qué salió mal?</th>
+							<th>
+								<TableColumnFilter
+									label="Sede"
+									v-model="sedeFilter"
+									:options="CAMPUS_LABELS"
+								/>
+							</th>
+							<th>¿Dónde?</th>
+							<th>
+								<TableColumnFilter
+									label="Estado"
+									v-model="statusFilter"
+									:options="statusConfig"
+								>
+									<template #option="{ option }">
+										<span
+											class="report-status-badge font-normal"
+											:class="option.class"
+										>
+											{{ option.label }}
+										</span>
+									</template>
+								</TableColumnFilter>
+							</th>
+							<th>
+								<TableColumnFilter
+									label="Prioridad"
+									v-model="priorityFilter"
+									:options="PRIORITY_LABELS"
+								/>
+							</th>
+							<th>
+								<TableColumnFilter
+									label="Impacto"
+									v-model="impactFilter"
+									:options="IMPACT_LABELS"
+								>
+									<template #option="{ option, optionKey }">
+										<span
+											class="tag"
+											:class="{
+												'bg-brutalist-green text-zinc-900':
+													optionKey === ImpactLevel.LOW,
+												'bg-brutalist-yellow text-zinc-900':
+													optionKey === ImpactLevel.MEDIUM,
+												'bg-danger text-white':
+													optionKey === ImpactLevel.HIGH,
+											}"
+										>
+											{{ option }}
+										</span>
+									</template>
+								</TableColumnFilter>
+							</th>
+							<th>Reportado por</th>
+							<th>Desde</th>
+							<th>Asignado a</th>
+							<th>
+								<TableColumnDateFilter
+									label="Fecha"
+									v-model:startDate="startDateFilter"
+									v-model:endDate="endDateFilter"
+								/>
+							</th>
+							<th>Acciones</th>
+						</tr>
+					</thead>
+					<tbody :class="{ 'pointer-events-none opacity-50': pending }">
+						<tr v-if="pending && reports.length === 0">
+							<td colspan="12" class="py-8 text-center text-muted-foreground">
+								Cargando fallas...
+							</td>
+						</tr>
+						<tr v-else-if="error">
+							<td
+								colspan="12"
+								class="py-8 text-center font-bold text-muted-foreground"
+							>
+								¡Algo salió mal!
+							</td>
+						</tr>
+						<tr v-else-if="reports.length === 0 && !pending">
+							<td colspan="12">
+								<div class="reports__empty-state">
+									<p class="text-body-semibold">
+										Sin fallas reportadas por ahora.
+									</p>
+								</div>
+							</td>
+						</tr>
+						<tr
+							v-for="reporte in reports"
+							:key="reporte.id"
+							class="cursor-pointer"
+							@click="navigateTo(`/manager/reports/${reporte.id}`)"
+						>
+							<td>
+								<span
+									v-if="reporte.faultType && faultTypeConfig[reporte.faultType]"
+									class="tag"
+									:style="{
+										backgroundColor: faultTypeConfig[reporte.faultType].color,
+										color: faultTypeConfig[reporte.faultType].textColor,
+									}"
+								>
+									<Icon
+										:icon="faultTypeConfig[reporte.faultType].icon"
+										class="shrink-0 text-sm"
+									/>
+									{{ FAULT_TYPE_LABELS[reporte.faultType] }}
+								</span>
+								<span v-else>—</span>
+							</td>
+							<td class="font-bold">{{ reporte.subcategory }}</td>
+							<td>{{ CAMPUS_LABELS[reporte.sede] || reporte.sede }}</td>
+							<td>{{ reporte.location }}</td>
+							<td>
+								<span
+									class="report-status-badge"
+									:class="statusConfig[reporte.status]?.class"
+								>
+									{{ statusConfig[reporte.status]?.label || reporte.status }}
+								</span>
+							</td>
+							<td @click.stop>
+								<select
+									v-model="reporte.priority"
+									@change="updateReportPriority(reporte.id, reporte.priority)"
+									:disabled="priorityLoading"
+									name="priority"
+									id="priority"
+									class="select py-2 text-sm font-bold"
+								>
+									<option
+										v-for="(label, key) in PRIORITY_LABELS"
+										:key="key"
+										:value="key"
+										:selected="reporte.priority === key"
+									>
+										{{ label }}
+									</option>
+								</select>
+							</td>
+							<td>
+								<span
+									class="inline-block rounded-lg border-2 border-foreground px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
+									:class="{
+										'bg-brutalist-green text-zinc-900':
+											reporte.impact === ImpactLevel.LOW,
+										'bg-brutalist-yellow text-zinc-900':
+											reporte.impact === ImpactLevel.MEDIUM,
+										'bg-danger text-white': reporte.impact === ImpactLevel.HIGH,
+									}"
+								>
+									{{ IMPACT_LABELS[reporte.impact] || reporte.impact }}
+								</span>
+							</td>
+							<td>
+								<NuxtLink
+									v-if="reporte.createdBy?.id"
+									:to="`/manager/users/${reporte.createdBy?.id}`"
+									class="underline"
+								>
+									{{ reporte.createdBy?.name }}
+								</NuxtLink>
+								<span v-else>—</span>
+							</td>
+							<td>
+								<NuxtLink
+									v-if="reporte.department?.id"
+									:to="`/manager/departments/${reporte.department?.id}`"
+									class="underline"
+								>
+									{{ reporte.department?.name }}
+								</NuxtLink>
+								<span v-else class="text-muted-foreground italic">Sin área</span>
+							</td>
+							<td>
+								<NuxtLink
+									v-if="reporte.assignedTo?.id"
+									:to="`/manager/users/${reporte.assignedTo?.id}`"
+									class="underline"
+								>
+									{{ reporte.assignedTo?.name }}
+								</NuxtLink>
+								<span v-else class="text-muted-foreground italic">Sin asignar</span>
+							</td>
+							<td>{{ formatDateShort(reporte.createdAt) }}</td>
+							<td @click.stop>
+								<button
+									class="btn btn--square"
+									title="Ver información del reporte"
+									@click="navigateTo(`/manager/reports/${reporte.id}`)"
+								>
+									<Icon icon="ion:eye" />
+								</button>
+							</td>
+						</tr>
+					</tbody>
+					<tfoot>
+						<tr>
+							<td colspan="11">Total</td>
+							<td>{{ meta?.total ?? 0 }}</td>
+						</tr>
+					</tfoot>
+				</table>
+			</div>
+
+			<BasePagination
+				v-model="page"
+				:has-next-page="meta?.hasNextPage"
+				:has-previous-page="meta?.hasPreviousPage"
+				:last-page="meta?.lastPage"
+				:pending="pending"
+			/>
+		</section>
+	</div>
+</template>
+
+<style scoped>
+	@reference "@/assets/css/main.css";
+
+	.header-section {
+		@apply flex flex-wrap items-center justify-between gap-4 px-2;
+	}
+
+	/* --- Reports Block --- */
+	.reports {
+		@apply flex flex-col gap-4 rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950;
+	}
+	.reports__empty-state {
+		@apply flex flex-col items-center gap-2 py-14 text-center;
+	}
+
+	/* --- Stats Block --- */
+	.stats {
+		@apply flex flex-col gap-4 px-2;
+	}
+	.stats__grid {
+		@apply grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5;
+	}
+
+	.charts-fade-gradient {
+		background: linear-gradient(to top, var(--color-background) 30%, transparent 100%);
+	}
+
+	/* --- Charts Block --- */
+	.chart {
+		@apply flex flex-col gap-4 rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950;
+	}
+	.chart__label {
+		@apply text-sm font-medium tracking-wider text-muted-foreground uppercase;
+	}
+	.chart__subtitle {
+		@apply text-xs text-muted-foreground;
+	}
+</style>

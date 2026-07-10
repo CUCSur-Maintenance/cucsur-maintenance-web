@@ -4,7 +4,7 @@ colors:
     primary: 'var(--color-blue-500)'
     secondary: '#ff9f1c'
     danger: '#ff6b6b'
-    brutalist-green: '#55db9c'
+    brutalist-green: 'var(--color-emerald-400)'
     brutalist-yellow: '#ffde59'
     brutalist-purple: '#545aff'
     brutalist-cyan: '#00e0c6'

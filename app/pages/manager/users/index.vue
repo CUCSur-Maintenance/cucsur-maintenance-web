@@ -1,25 +1,13 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
-	import { Role } from '~/types/prisma-enums';
+	import { Role, TechnicianSpecialty } from '~/types/prisma-enums';
+	import { SPECIALTY_LABELS, TECHNICIAN_SPECIALTY_CONFIG, ROLE_CONFIG } from '~/utils/labels';
+	import type { ApiUsersStats } from '~/types/api';
 
 	definePageMeta({ layout: 'manager' });
 	useHead({ title: 'Usuarios - Gestión' });
 
-	import type { ApiResponse } from '~/types/api';
-
-	type ApiDepartment = {
-		id: string;
-		name: string;
-	} | null;
-
-	type ApiUser = {
-		id: string;
-		name: string;
-		email: string;
-		role: Role;
-		isActive: boolean;
-		department: ApiDepartment;
-	};
+	import type { ApiResponse, ApiUser } from '~/types/api';
 
 	type ApiUsersResponse = ApiResponse<ApiUser>;
 
@@ -32,6 +20,30 @@
 	const search = ref('');
 	const role = ref('all');
 	const statusFilter = ref('all');
+	const specialtyFilter = ref('all');
+
+	const roleOptions = {
+		[Role.DEPARTMENT_HEAD]: 'Jefe',
+		[Role.TECHNICIAN]: 'Técnico',
+		[Role.MEMBER]: 'Miembro',
+	};
+
+	const statusOptions = {
+		active: 'Activo',
+		inactive: 'Inactivo',
+	};
+
+	const hasActiveFilters = computed(() => {
+		return (
+			role.value !== 'all' || statusFilter.value !== 'all' || specialtyFilter.value !== 'all'
+		);
+	});
+
+	function clearAllFilters() {
+		role.value = 'all';
+		statusFilter.value = 'all';
+		specialtyFilter.value = 'all';
+	}
 
 	let searchTimeout: any;
 	watch(searchInput, (newVal) => {
@@ -42,7 +54,7 @@
 		}, 500);
 	});
 
-	watch([role, statusFilter, departmentId], () => {
+	watch([role, statusFilter, departmentId, specialtyFilter], () => {
 		page.value = 1;
 	});
 
@@ -62,58 +74,43 @@
 					isActive:
 						statusFilter.value === 'all' ? undefined : statusFilter.value === 'active',
 					departmentId: departmentId.value || undefined,
+					specialty: specialtyFilter.value === 'all' ? undefined : specialtyFilter.value,
 				},
 			}),
-		{ watch: [page, search, role, statusFilter, departmentId] },
+		{ watch: [page, search, role, statusFilter, departmentId, specialtyFilter] },
 	);
 
 	const users = computed(() => usersResponse.value?.data ?? []);
 	const meta = computed(() => usersResponse.value?.meta);
 
 	const totalUsers = computed(() => usersResponse.value?.meta.total ?? users.value.length);
-	const totalHeads = computed(
-		() => users.value.filter((u) => u.role === Role.DEPARTMENT_HEAD).length,
-	);
-	const totalTechnicians = computed(
-		() => users.value.filter((u) => u.role === Role.TECHNICIAN).length,
-	);
-	const totalInactive = computed(() => users.value.filter((u) => !u.isActive).length);
 
-	// Deactivate Modal State
-	const isDeactivateModalOpen = ref(false);
-	const userToDeactivate = ref<ApiUser | null>(null);
-
-	async function activateUser(user: ApiUser) {
+	async function activateUser(userId: string) {
 		try {
-			await $api(`/users/activate/${user.id}`, { method: 'PATCH' });
+			await $api(`/users/activate/${userId}`, { method: 'PATCH' });
 			await refresh();
 		} catch (e) {
 			console.error(e);
 		}
 	}
 
-	function openDeactivateModal(user: ApiUser) {
-		userToDeactivate.value = user;
-		isDeactivateModalOpen.value = true;
-	}
-
-	async function confirmDeactivate() {
-		if (!userToDeactivate.value) return;
+	async function confirmDeactivate(userId: string) {
 		try {
-			const targetId = userToDeactivate.value.id;
-
-			await $api(`/users/deactivate/${targetId}`, { method: 'PATCH' });
-			isDeactivateModalOpen.value = false;
+			await $api(`/users/deactivate/${userId}`, { method: 'PATCH' });
 			await refresh();
 
 			showToast(async () => {
-				await $api(`/users/activate/${targetId}`, { method: 'PATCH' });
+				await $api(`/users/activate/${userId}`, { method: 'PATCH' });
 				await refresh();
 			});
 		} catch (e) {
 			console.error(e);
 		}
 	}
+
+	const { data: stats } = await useAsyncData<ApiUsersStats>('manager-users-stats', () =>
+		$api('/users/stats'),
+	);
 
 	const toast = ref({
 		visible: false,
@@ -147,6 +144,7 @@
 
 	onUnmounted(() => {
 		clearNuxtData('manager-users');
+		clearNuxtData('manager-users-stats');
 	});
 </script>
 
@@ -155,17 +153,17 @@
 		<header class="flex flex-wrap items-center justify-between gap-4 px-2">
 			<div>
 				<h1>Usuarios</h1>
-				<p class="text-label text-muted-foreground">
-					Administra los usuarios de la aplicación
+				<p class="text-label font-bold text-muted-foreground">
+					Administra los usuarios de la aplicación.
 				</p>
 			</div>
 			<div class="flex gap-2">
-				<nuxt-link class="btn bg-brutalist-pink">
-					<Icon icon="ion:key-outline" width="24" />
-					Códigos de Acceso
+				<nuxt-link class="btn bg-brutalist-purple uppercase" to="/manager/access-codes">
+					<Icon icon="ion:key" width="24" />
+					Claves
 				</nuxt-link>
-				<nuxt-link class="btn">
-					<Icon icon="ion:add" width="24" />
+				<nuxt-link class="btn uppercase">
+					<Icon icon="ion:person-add" width="24" />
 					Nuevo
 				</nuxt-link>
 			</div>
@@ -174,7 +172,7 @@
 			<span
 				class="inline-block rounded-full bg-zinc-200 px-3 py-1 text-xs font-bold text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
 			>
-				Filtrado por departamento
+				Filtrado por área
 			</span>
 			<NuxtLink
 				to="/manager/users"
@@ -184,99 +182,271 @@
 			</NuxtLink>
 		</div>
 		<section class="stats">
-			<h2 class="stats__title mb-4">Resumen</h2>
+			<h2 class="stats__title">Resumen</h2>
 			<div class="stats__grid">
-				<div class="stats__card shadow-low">
-					<div class="stats__icon stats__icon--primary box">
-						<Icon icon="ion:people-outline" />
-					</div>
-					<span class="stats__value">{{ totalUsers }}</span>
-					<span class="stats__label">Total Usuarios</span>
-				</div>
-				<div class="stats__card shadow-low">
-					<div class="stats__icon stats__icon--orange box">
-						<Icon icon="ion:briefcase-outline" />
-					</div>
-					<span class="stats__value">{{ totalHeads }}</span>
-					<span class="stats__label">Jefes de Depto</span>
-				</div>
-				<div class="stats__card shadow-low">
-					<div class="stats__icon stats__icon--green box">
-						<Icon icon="ion:build-outline" />
-					</div>
-					<span class="stats__value">{{ totalTechnicians }}</span>
-					<span class="stats__label">Técnicos</span>
-				</div>
-				<div class="stats__card shadow-low">
-					<div class="stats__icon stats__icon--purple box">
-						<Icon icon="ion:power-outline" />
-					</div>
-					<span class="stats__value">{{ totalInactive }}</span>
-					<span class="stats__label">Inactivos</span>
-				</div>
+				<BaseStatCard
+					label="Totales"
+					:value="stats?.total ?? 0"
+					icon="ion:people"
+					icon-class="bg-primary"
+				/>
+				<BaseStatCard
+					label="Jefes de Área"
+					:value="stats?.departmentHeads ?? 0"
+					icon="ion:briefcase"
+					icon-class="bg-brutalist-purple"
+				/>
+				<BaseStatCard
+					label="Técnicos"
+					:value="stats?.technicians ?? 0"
+					icon="ion:build"
+					icon-class="bg-brutalist-orange"
+				/>
+				<BaseStatCard
+					label="Miembros"
+					:value="stats?.members ?? 0"
+					icon="ion:person"
+					icon-class="bg-brutalist-cyan"
+				/>
+				<BaseStatCard
+					label="Activos"
+					:value="stats?.actives ?? 0"
+					icon="ion:checkmark-circle"
+					icon-class="bg-brutalist-green"
+				/>
+				<BaseStatCard
+					label="Inactivos"
+					:value="stats?.inactives ?? 0"
+					icon="ion:close-circle"
+					icon-class="bg-danger"
+				/>
 			</div>
 		</section>
 		<section class="rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950">
-			<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-				<div class="input-group mb-0 w-full max-w-sm">
-					<label for="search" class="input-label">Buscar</label>
-					<div class="input-box">
-						<span class="input-icon">
-							<Icon icon="ion:search-outline" :width="24" :height="24" />
-						</span>
-						<input
-							id="search"
-							v-model="searchInput"
-							type="text"
-							class="input-field"
-							placeholder="Buscar por nombre o correo..."
-						/>
-					</div>
-				</div>
-				<div class="flex w-full flex-wrap gap-2 sm:w-auto">
-					<select v-model="role" class="select h-fit w-full flex-1 sm:w-auto">
-						<option value="all">Roles</option>
-						<option value="DEPARTMENT_HEAD">Jefes</option>
-						<option value="TECHNICIAN">Técnicos</option>
-						<option value="MEMBER">Miembros</option>
-					</select>
-					<select v-model="statusFilter" class="select h-fit w-full flex-1 sm:w-auto">
-						<option value="all">Estado</option>
-						<option value="active">Activos</option>
-						<option value="inactive">Inactivos</option>
-					</select>
+			<div class="input-group mb-6 w-full max-w-sm">
+				<label for="search" class="input-label">Buscar</label>
+				<div class="input-box">
+					<span class="input-icon">
+						<Icon icon="ion:search-outline" :width="24" :height="24" />
+					</span>
+					<input
+						id="search"
+						v-model="searchInput"
+						type="text"
+						class="input-field"
+						placeholder="Buscar por nombre o correo..."
+					/>
 				</div>
 			</div>
+
+			<!-- Active filters query builder/summary -->
+			<div
+				v-if="hasActiveFilters"
+				class="mb-4 flex w-fit flex-wrap items-center gap-1 rounded-2xl bg-zinc-50 font-display text-sm dark:bg-zinc-900"
+			>
+				<span class="font-bold text-muted-foreground">Filtros:</span>
+				<span>Mostrando</span>
+
+				<!-- Role Filter -->
+				<template v-if="role !== 'all'">
+					<span>usuarios con rol</span>
+					<span
+						v-if="ROLE_CONFIG[role as Role]"
+						class="tag"
+						:style="{
+							backgroundColor: ROLE_CONFIG[role as Role].color,
+							color: ROLE_CONFIG[role as Role].textColor,
+						}"
+					>
+						<Icon :icon="ROLE_CONFIG[role as Role].icon" class="shrink-0 text-sm" />
+						{{ ROLE_CONFIG[role as Role].label }}
+						<button @click="role = 'all'" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+					<span v-else class="tag">
+						{{ role }}
+						<button @click="role = 'all'" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+
+				<!-- Status Filter -->
+				<template v-if="statusFilter !== 'all'">
+					<span>con estado</span>
+					<span
+						class="tag user-status-badge inline-flex items-center gap-1.5"
+						:class="
+							statusFilter === 'active'
+								? 'user-status-badge--active'
+								: 'user-status-badge--inactive'
+						"
+					>
+						{{ statusFilter === 'active' ? 'Activo' : 'Inactivo' }}
+						<button @click="statusFilter = 'all'" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+
+				<!-- Specialty Filter -->
+				<template v-if="specialtyFilter !== 'all'">
+					<span>con especialidad</span>
+					<span
+						v-if="TECHNICIAN_SPECIALTY_CONFIG[specialtyFilter as TechnicianSpecialty]"
+						class="tag"
+						:style="{
+							backgroundColor:
+								TECHNICIAN_SPECIALTY_CONFIG[specialtyFilter as TechnicianSpecialty]
+									.color,
+							color: TECHNICIAN_SPECIALTY_CONFIG[
+								specialtyFilter as TechnicianSpecialty
+							].textColor,
+						}"
+					>
+						<Icon
+							:icon="
+								TECHNICIAN_SPECIALTY_CONFIG[specialtyFilter as TechnicianSpecialty]
+									.icon
+							"
+							class="shrink-0 text-sm"
+						/>
+						{{ SPECIALTY_LABELS[specialtyFilter as TechnicianSpecialty] }}
+						<button @click="specialtyFilter = 'all'" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+					<span v-else class="tag">
+						{{ specialtyFilter }}
+						<button @click="specialtyFilter = 'all'" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+			</div>
+
+			<!-- Clear Filters Button -->
+			<button
+				v-if="hasActiveFilters"
+				@click="clearAllFilters"
+				class="btn mb-4 px-3 py-1 text-sm"
+			>
+				<Icon icon="ion:trash-outline" />
+				Limpiar
+			</button>
 
 			<div class="table-wrapper">
 				<table class="table">
 					<thead>
 						<tr>
+							<th></th>
 							<th>Nombre</th>
 							<th>Correo</th>
-							<th>Rol</th>
-							<th>Departamento</th>
-							<th>Especialidad</th>
-							<th>Estado</th>
+							<th>
+								<TableColumnFilter
+									label="Rol"
+									v-model="role"
+									:options="roleOptions"
+								>
+									<template #option="{ option, optionKey }">
+										<span
+											v-if="ROLE_CONFIG[optionKey as Role]"
+											class="tag"
+											:style="{
+												backgroundColor:
+													ROLE_CONFIG[optionKey as Role].color,
+												color: ROLE_CONFIG[optionKey as Role].textColor,
+											}"
+										>
+											<Icon
+												:icon="ROLE_CONFIG[optionKey as Role].icon"
+												class="shrink-0 text-sm"
+											/>
+											{{ option }}
+										</span>
+										<span v-else>{{ option }}</span>
+									</template>
+								</TableColumnFilter>
+							</th>
+							<th>Área</th>
+							<th>
+								<TableColumnFilter
+									label="Especialidad"
+									v-model="specialtyFilter"
+									:options="SPECIALTY_LABELS"
+								>
+									<template #option="{ option, optionKey }">
+										<span
+											v-if="
+												TECHNICIAN_SPECIALTY_CONFIG[
+													optionKey as TechnicianSpecialty
+												]
+											"
+											class="tag text-xs"
+											:style="{
+												backgroundColor:
+													TECHNICIAN_SPECIALTY_CONFIG[
+														optionKey as TechnicianSpecialty
+													].color,
+												color: TECHNICIAN_SPECIALTY_CONFIG[
+													optionKey as TechnicianSpecialty
+												].textColor,
+											}"
+										>
+											<Icon
+												:icon="
+													TECHNICIAN_SPECIALTY_CONFIG[
+														optionKey as TechnicianSpecialty
+													].icon
+												"
+												class="shrink-0 text-sm"
+											/>
+											{{ option }}
+										</span>
+										<span v-else>{{ option }}</span>
+									</template>
+								</TableColumnFilter>
+							</th>
+							<th>
+								<TableColumnFilter
+									label="Estado"
+									v-model="statusFilter"
+									:options="statusOptions"
+								>
+									<template #option="{ option, optionKey }">
+										<span
+											class="user-status-badge font-normal"
+											:class="
+												optionKey === 'active'
+													? 'user-status-badge--active'
+													: 'user-status-badge--inactive'
+											"
+										>
+											{{ option }}
+										</span>
+									</template>
+								</TableColumnFilter>
+							</th>
 							<th>Acciones</th>
 						</tr>
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': pending }">
 						<tr v-if="pending && users.length === 0">
-							<td colspan="7" class="py-8 text-center text-muted-foreground">
+							<td colspan="8" class="py-8 text-center text-muted-foreground">
 								Cargando usuarios...
 							</td>
 						</tr>
 						<tr v-else-if="error">
 							<td
-								colspan="7"
+								colspan="8"
 								class="py-8 text-center font-bold text-muted-foreground"
 							>
 								¡Algo salió mal!
 							</td>
 						</tr>
 						<tr v-else-if="users.length === 0 && !pending">
-							<td colspan="7" class="py-8 text-center text-muted-foreground">
+							<td colspan="8" class="py-8 text-center text-muted-foreground">
 								No hay usuarios registrados.
 							</td>
 						</tr>
@@ -286,24 +456,82 @@
 							class="cursor-pointer"
 							@click="navigateTo(`/manager/users/${user.id}`)"
 						>
-							<td>{{ user.name }}</td>
+							<td>
+								<UserAvatar :avatar="user.avatar" class="shadow-none" />
+							</td>
+							<td class="font-bold">{{ user.name }}</td>
 							<td>{{ user.email }}</td>
-							<td>{{ ROLE_LABELS[user.role] }}</td>
-							<td>{{ user.department?.name || '—' }}</td>
-							<td>—</td>
 							<td>
 								<span
-									class="status-badge"
+									v-if="ROLE_CONFIG[user.role as Role]"
+									class="tag"
+									:style="{
+										backgroundColor: ROLE_CONFIG[user.role as Role].color,
+										color: ROLE_CONFIG[user.role as Role].textColor,
+									}"
+								>
+									<Icon
+										:icon="ROLE_CONFIG[user.role as Role].icon"
+										class="shrink-0 text-sm"
+									/>
+									{{ ROLE_CONFIG[user.role as Role].label }}
+								</span>
+								<span v-else class="text-muted-foreground italic">Sin rol</span>
+							</td>
+							<td>
+								<NuxtLink
+									v-if="user.department?.id"
+									:to="`/manager/departments/${user.department?.id}`"
+									class="underline"
+								>
+									{{ user.department?.name }}
+								</NuxtLink>
+								<span v-else class="text-muted-foreground italic">Sin área</span>
+							</td>
+							<td>
+								<span
+									v-if="
+										user.specialty &&
+										TECHNICIAN_SPECIALTY_CONFIG[
+											user.specialty as TechnicianSpecialty
+										]
+									"
+									class="tag"
+									:style="{
+										backgroundColor:
+											TECHNICIAN_SPECIALTY_CONFIG[
+												user.specialty as TechnicianSpecialty
+											].color,
+										color: TECHNICIAN_SPECIALTY_CONFIG[
+											user.specialty as TechnicianSpecialty
+										].textColor,
+									}"
+								>
+									<Icon
+										:icon="
+											TECHNICIAN_SPECIALTY_CONFIG[
+												user.specialty as TechnicianSpecialty
+											].icon
+										"
+										width="18"
+									/>
+									{{ SPECIALTY_LABELS[user.specialty as TechnicianSpecialty] }}
+								</span>
+								<span v-else>—</span>
+							</td>
+							<td>
+								<span
+									class="user-status-badge"
 									:class="
 										user.isActive
-											? 'status-badge--active'
-											: 'status-badge--inactive'
+											? 'user-status-badge--active'
+											: 'user-status-badge--inactive'
 									"
 								>
 									{{ user.isActive ? 'Activo' : 'Inactivo' }}
 								</span>
 							</td>
-							<td @click.stop class="flex items-center gap-2">
+							<td @click.stop class="space-y-2 space-x-2">
 								<button
 									class="btn btn--square"
 									@click="navigateTo(`/manager/users/${user.id}`)"
@@ -312,28 +540,27 @@
 									<Icon icon="ion:eye" />
 								</button>
 								<button
-									v-if="user.isActive"
+									v-if="user.isActive && user.role !== Role.MANAGER"
 									class="btn btn--square bg-danger"
-									@click="openDeactivateModal(user)"
+									@click="confirmDeactivate(user.id)"
 									title="Desactivar usuario"
 								>
-									<Icon icon="ion:ban" />
+									<Icon icon="ion:close-circle" />
 								</button>
 								<button
-									v-else
+									v-else-if="!user.isActive && user.role !== Role.MANAGER"
 									class="btn btn--square bg-brutalist-green"
-									@click="activateUser(user)"
+									@click="activateUser(user.id)"
 									title="Activar usuario"
 								>
-									<Icon icon="ion:power-outline" />
+									<Icon icon="ion:checkmark-circle" />
 								</button>
 							</td>
 						</tr>
 					</tbody>
-					<!-- tfoot opcional para totales o resúmenes -->
 					<tfoot>
 						<tr>
-							<td colspan="6">Total</td>
+							<td colspan="7">Total</td>
 							<td>{{ totalUsers }}</td>
 						</tr>
 					</tfoot>
@@ -349,24 +576,6 @@
 			/>
 		</section>
 	</div>
-
-	<!-- Deactivate Modal -->
-	<BaseModal v-model="isDeactivateModalOpen" title="Desactivar usuario">
-		<p class="mb-6 font-sans text-muted-foreground">
-			¿Estás seguro de que deseas desactivar a
-			<strong>{{ userToDeactivate?.name }}</strong
-			>? Perderá el acceso temporalmente.
-		</p>
-		<template #footer>
-			<button
-				class="btn bg-background! text-foreground! hover:bg-zinc-100 dark:hover:bg-zinc-800"
-				@click="isDeactivateModalOpen = false"
-			>
-				Cancelar
-			</button>
-			<button class="btn btn--danger" @click="confirmDeactivate">Desactivar</button>
-		</template>
-	</BaseModal>
 
 	<!-- Toast Notification -->
 	<div
@@ -387,7 +596,7 @@
 					>
 				</transition>
 			</div>
-			<button class="btn w-auto bg-secondary px-4 py-1" @click="handleUndo">Deshacer</button>
+			<button class="btn w-auto px-4 py-1 uppercase" @click="handleUndo">Deshacer</button>
 		</div>
 	</div>
 </template>
@@ -400,49 +609,7 @@
 		@apply flex flex-col gap-4 px-2 sm:px-0;
 	}
 	.stats__grid {
-		@apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4;
-	}
-	.stats__card {
-		@apply flex flex-col justify-between rounded-3xl bg-white p-4 text-left dark:bg-zinc-950;
-	}
-	.stats__label {
-		@apply text-sm font-medium text-muted-foreground;
-	}
-	.stats__value {
-		@apply mt-2 text-4xl font-black text-foreground;
-	}
-	.stats__icon {
-		@apply w-fit p-2;
-	}
-	/* Stats Icon Modifiers */
-	.stats__icon--primary {
-		@apply bg-primary;
-	}
-	.stats__icon--orange {
-		@apply bg-brutalist-orange;
-	}
-	.stats__icon--green {
-		@apply bg-brutalist-green;
-	}
-	.stats__icon--purple {
-		@apply bg-brutalist-purple;
-	}
-
-	.status-badge {
-		@apply inline-flex items-center gap-1.5 leading-none text-foreground;
-	}
-
-	.status-badge::before {
-		content: '';
-		@apply h-2 w-2 rounded-full border border-foreground/30;
-	}
-
-	.status-badge--active::before {
-		@apply bg-brutalist-green;
-	}
-
-	.status-badge--inactive::before {
-		@apply bg-danger;
+		@apply grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4;
 	}
 
 	/* Toast Slide Down Transition */

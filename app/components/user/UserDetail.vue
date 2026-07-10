@@ -1,0 +1,1390 @@
+<script setup lang="ts">
+	import { Icon } from '@iconify/vue';
+	import {
+		Role,
+		ReportType,
+		FaultType,
+		ServiceType,
+		ReportStatus,
+		Campus,
+		Priority,
+		ImpactLevel,
+	} from '~/types/prisma-enums';
+	import { useForm } from 'vee-validate';
+	import { toTypedSchema } from '@vee-validate/zod';
+	import * as z from 'zod';
+	import { computed, ref, watch } from 'vue';
+	import type { PropType } from 'vue';
+	import {
+		ROLE_LABELS,
+		FAULT_TYPE_LABELS,
+		SERVICE_TYPE_LABELS,
+		STATUS_CONFIG,
+		FAULT_TYPE_CONFIG,
+		SERVICE_TYPE_CONFIG,
+		CAMPUS_LABELS,
+		PRIORITY_LABELS,
+		IMPACT_LABELS,
+	} from '~/utils/labels';
+	import { formatDateShort } from '~/lib/utils';
+	import type { ApiUser, ApiDepartmentSummary } from '~/types/api';
+
+	import { useAuthStore } from '~/stores/auth';
+
+	const props = defineProps({
+		userId: {
+			type: String,
+			required: true,
+		},
+	});
+
+	const authStore = useAuthStore();
+	const viewerRole = computed(() => (authStore.user?.role as Role) || Role.MEMBER);
+
+	const { $api } = useNuxtApp();
+	const {
+		data: user,
+		pending,
+		error,
+		refresh,
+	} = await useAsyncData<ApiUser>(`user-detail-${props.userId}`, () =>
+		$api(`/users/view/${props.userId}`),
+	);
+
+	const { data: departmentsResponse } = await useAsyncData<{ data: ApiDepartmentSummary[] }>(
+		'user-detail-departments',
+		() => $api('/departments/list'),
+		{ immediate: viewerRole.value === Role.MANAGER },
+	);
+	const departments = computed(() => departmentsResponse.value?.data || []);
+
+	// --- Area 1: Account Info ---
+	const isEditingAccount = ref(false);
+	const showPassword = ref(false);
+	const showConfirmPassword = ref(false);
+
+	const accountSchema = z
+		.object({
+			name: z.string().min(1, 'El nombre es requerido'),
+			email: z.string().email('El correo electrónico es inválido'),
+			isActive: z.boolean(),
+			password: z
+				.string()
+				.min(6, 'La contraseña debe tener al menos 6 caracteres')
+				.optional()
+				.or(z.literal('')),
+			confirmPassword: z.string().optional().or(z.literal('')),
+		})
+		.refine((data) => data.password === data.confirmPassword, {
+			message: 'Las contraseñas no coinciden',
+			path: ['confirmPassword'],
+		});
+
+	const {
+		errors: accountErrors,
+		handleSubmit: handleAccountSubmit,
+		defineField: defineAccountField,
+		setValues: setAccountValues,
+	} = useForm({ validationSchema: toTypedSchema(accountSchema) });
+
+	const [name, nameProps] = defineAccountField('name');
+	const [email, emailProps] = defineAccountField('email');
+	const [isActive, isActiveProps] = defineAccountField('isActive');
+	const [passwordValue, passwordProps] = defineAccountField('password');
+	const [confirmPasswordValue, confirmPasswordProps] = defineAccountField('confirmPassword');
+
+	const startEditingAccount = () => {
+		setAccountValues({
+			name: user.value?.name,
+			email: user.value?.email,
+			isActive: user.value?.isActive,
+			password: '',
+			confirmPassword: '',
+		});
+		isEditingAccount.value = true;
+	};
+
+	const cancelEditingAccount = () => {
+		isEditingAccount.value = false;
+	};
+
+	const saveAccount = handleAccountSubmit(async (values) => {
+		const payload: Record<string, any> = {};
+		if (values.name !== user.value?.name) payload.name = values.name;
+		if (values.email !== user.value?.email) payload.email = values.email;
+		if (values.isActive !== user.value?.isActive) payload.isActive = values.isActive;
+		if (values.password) payload.password = values.password;
+
+		if (Object.keys(payload).length > 0) {
+			try {
+				await $api(`/users/edit/${props.userId}`, { method: 'PATCH', body: payload });
+				await refresh();
+			} catch (err) {
+				console.error(err);
+			}
+		}
+		isEditingAccount.value = false;
+	});
+
+	// --- Area 2: Role Info ---
+	const isEditingRole = ref(false);
+	const roleSchema = z.object({
+		role: z.nativeEnum(Role),
+	});
+
+	const {
+		handleSubmit: handleRoleSubmit,
+		defineField: defineRoleField,
+		setValues: setRoleValues,
+	} = useForm({ validationSchema: toTypedSchema(roleSchema) });
+
+	const [role, roleProps] = defineRoleField('role');
+
+	const startEditingRole = () => {
+		setRoleValues({ role: user.value?.role });
+		isEditingRole.value = true;
+	};
+
+	const cancelEditingRole = () => {
+		isEditingRole.value = false;
+	};
+
+	const saveRole = handleRoleSubmit(async (values) => {
+		if (values.role !== user.value?.role) {
+			try {
+				await $api(`/users/edit/${props.userId}/role`, {
+					method: 'PATCH',
+					body: { role: values.role },
+				});
+				await refresh();
+			} catch (err) {
+				console.error(err);
+			}
+		}
+		isEditingRole.value = false;
+	});
+
+	const showRoleDisclaimer = computed(() => {
+		return user.value?.role === Role.DEPARTMENT_HEAD && role.value === Role.MEMBER;
+	});
+
+	// --- Area 3: Department Info ---
+	const isEditingDepartment = ref(false);
+	const departmentSchema = z.object({
+		departmentId: z.string().nullable().optional(),
+	});
+
+	const {
+		handleSubmit: handleDepartmentSubmit,
+		defineField: defineDepartmentField,
+		setValues: setDepartmentValues,
+	} = useForm({ validationSchema: toTypedSchema(departmentSchema) });
+
+	const [departmentId, departmentIdProps] = defineDepartmentField('departmentId');
+
+	const startEditingDepartment = () => {
+		setDepartmentValues({ departmentId: user.value?.department?.id || 'null' });
+		isEditingDepartment.value = true;
+	};
+
+	const cancelEditingDepartment = () => {
+		isEditingDepartment.value = false;
+	};
+
+	const saveDepartment = handleDepartmentSubmit(async (values) => {
+		const currentDepId = user.value?.department?.id || null;
+		const newDepId = values.departmentId === 'null' ? null : values.departmentId || null;
+
+		if (newDepId !== currentDepId) {
+			try {
+				await $api(`/users/edit/${props.userId}/department`, {
+					method: 'PATCH',
+					body: { departmentId: newDepId },
+				});
+				await refresh();
+			} catch (err) {
+				console.error(err);
+			}
+		}
+		isEditingDepartment.value = false;
+	});
+
+	const joinedDate = computed(() => {
+		if (!user.value?.createdAt) return 'Fecha desconocida';
+		const date = new Date(user.value.createdAt);
+		const formatter = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' });
+		const formatted = formatter.format(date);
+		return `Se unió en ${formatted.charAt(0).toUpperCase() + formatted.slice(1)}`;
+	});
+
+	// Reports list state and fetch
+	const activeTab = ref<ReportType>(ReportType.FAULT);
+
+	const reportsPage = ref(1);
+	const reportsSearchInput = ref('');
+	const reportsSearch = ref('');
+	const reportsStatusFilter = ref('all');
+	const reportsFaultTypeFilter = ref('all');
+	const reportsServiceTypeFilter = ref('all');
+	const reportsSedeFilter = ref('all');
+	const reportsPriorityFilter = ref('all');
+	const reportsImpactFilter = ref('all');
+	const reportsStartDateFilter = ref('');
+	const reportsEndDateFilter = ref('');
+
+	let reportsSearchTimeout: any;
+	watch(reportsSearchInput, (newVal) => {
+		clearTimeout(reportsSearchTimeout);
+		reportsSearchTimeout = setTimeout(() => {
+			reportsSearch.value = newVal;
+			reportsPage.value = 1;
+		}, 500);
+	});
+
+	watch(
+		[
+			activeTab,
+			reportsStatusFilter,
+			reportsFaultTypeFilter,
+			reportsServiceTypeFilter,
+			reportsSedeFilter,
+			reportsPriorityFilter,
+			reportsImpactFilter,
+			reportsStartDateFilter,
+			reportsEndDateFilter,
+		],
+		() => {
+			reportsPage.value = 1;
+		},
+	);
+
+	const hasActiveReportsFilters = computed(() => {
+		return (
+			reportsStatusFilter.value !== 'all' ||
+			(activeTab.value === ReportType.FAULT && reportsFaultTypeFilter.value !== 'all') ||
+			(activeTab.value === ReportType.SERVICE_REQUEST &&
+				reportsServiceTypeFilter.value !== 'all') ||
+			reportsSedeFilter.value !== 'all' ||
+			reportsPriorityFilter.value !== 'all' ||
+			reportsImpactFilter.value !== 'all' ||
+			reportsStartDateFilter.value !== '' ||
+			reportsEndDateFilter.value !== ''
+		);
+	});
+
+	function clearAllReportsFilters() {
+		reportsStatusFilter.value = 'all';
+		reportsFaultTypeFilter.value = 'all';
+		reportsServiceTypeFilter.value = 'all';
+		reportsSedeFilter.value = 'all';
+		reportsPriorityFilter.value = 'all';
+		reportsImpactFilter.value = 'all';
+		reportsStartDateFilter.value = '';
+		reportsEndDateFilter.value = '';
+	}
+
+	const {
+		data: reportsResponse,
+		pending: reportsPending,
+		error: reportsError,
+	} = await useAsyncData<any>(
+		`user-reports-${props.userId}`,
+		() =>
+			$api('/reports/list', {
+				query: {
+					createdById: props.userId,
+					page: reportsPage.value,
+					search: reportsSearch.value || undefined,
+					type: activeTab.value,
+					status:
+						reportsStatusFilter.value === 'all' ? undefined : reportsStatusFilter.value,
+					faultType:
+						activeTab.value === ReportType.FAULT &&
+						reportsFaultTypeFilter.value !== 'all'
+							? reportsFaultTypeFilter.value
+							: undefined,
+					serviceType:
+						activeTab.value === ReportType.SERVICE_REQUEST &&
+						reportsServiceTypeFilter.value !== 'all'
+							? reportsServiceTypeFilter.value
+							: undefined,
+					sede: reportsSedeFilter.value === 'all' ? undefined : reportsSedeFilter.value,
+					priority:
+						reportsPriorityFilter.value === 'all'
+							? undefined
+							: reportsPriorityFilter.value,
+					impact:
+						reportsImpactFilter.value === 'all' ? undefined : reportsImpactFilter.value,
+					startDate: reportsStartDateFilter.value || undefined,
+					endDate: reportsEndDateFilter.value || undefined,
+				},
+			}),
+		{
+			watch: [
+				reportsPage,
+				reportsSearch,
+				activeTab,
+				reportsStatusFilter,
+				reportsFaultTypeFilter,
+				reportsServiceTypeFilter,
+				reportsSedeFilter,
+				reportsPriorityFilter,
+				reportsImpactFilter,
+				reportsStartDateFilter,
+				reportsEndDateFilter,
+			],
+		},
+	);
+
+	const reports = computed(() => reportsResponse.value?.data ?? []);
+	const reportsMeta = computed(() => reportsResponse.value?.meta);
+
+	const faultTypeConfig = FAULT_TYPE_CONFIG;
+	const serviceTypeConfig = SERVICE_TYPE_CONFIG;
+	const statusConfig = STATUS_CONFIG;
+
+	const priorityLoading = ref(false);
+	async function updateReportPriority(reportId: string, priority: string) {
+		if (priorityLoading.value) return;
+		priorityLoading.value = true;
+		try {
+			await $api(`/reports/${reportId}/priority`, {
+				method: 'PATCH',
+				body: { priority },
+			});
+		} catch (e) {
+			console.error('Error al actualizar la prioridad:', e);
+		} finally {
+			priorityLoading.value = false;
+		}
+	}
+
+	const getReportRoute = (reportId: string) => {
+		return viewerRole.value === Role.MANAGER
+			? `/manager/reports/${reportId}`
+			: `/head/reports/${reportId}`;
+	};
+</script>
+
+<template>
+	<div class="space-y-8 pb-12">
+		<header class="section shadow-low gap-4">
+			<div class="flex items-end justify-between px-1 pb-4">
+				<span class="text-sm font-medium text-muted-foreground">
+					<template v-if="viewerRole === Role.MANAGER">
+						<NuxtLink to="/manager/users" class="underline">Usuarios</NuxtLink>
+						/ {{ user?.name || 'Usuario' }}
+					</template>
+					<template v-else>
+						<NuxtLink to="/head/users" class="underline">Usuarios</NuxtLink>
+						/ {{ user?.name || 'Usuario' }}
+					</template>
+				</span>
+			</div>
+			<div class="header__banner relative mb-12 md:mb-16">
+				<!-- Avatar Display inside the banner -->
+				<div class="absolute -bottom-16 left-0 z-10 md:left-8">
+					<div class="relative">
+						<UserAvatar :avatar="user?.avatar" size="2xl" />
+					</div>
+				</div>
+			</div>
+			<div class="flex flex-col gap-4 pt-16 pb-6 md:px-8">
+				<div class="flex flex-col gap-3 p-2">
+					<h1 class="text-2xl leading-none font-bold">{{ user?.name || 'Usuario' }}</h1>
+					<span class="text-sm text-muted-foreground">{{ user?.email }}</span>
+					<div class="flex flex-wrap gap-2">
+						<span
+							v-if="ROLE_CONFIG[user?.role as Role]"
+							class="tag"
+							:style="{
+								backgroundColor: ROLE_CONFIG[user?.role as Role].color,
+								color: ROLE_CONFIG[user?.role as Role].textColor,
+							}"
+						>
+							<Icon
+								:icon="ROLE_CONFIG[user?.role as Role].icon"
+								class="shrink-0 text-sm"
+							/>
+							{{ ROLE_CONFIG[user?.role as Role].label }}
+						</span>
+						<span v-else class="text-muted-foreground italic">Sin rol</span>
+						<span
+							:class="`tag ${user?.isActive ? 'bg-green-200 text-green-900' : 'bg-red-200 text-red-900'}`"
+						>
+							{{ user?.isActive ? 'Activo' : 'Inactivo' }}
+						</span>
+					</div>
+					<div class="mt-4 space-y-3 text-muted-foreground">
+						<div class="flex items-center gap-3">
+							<Icon icon="ion:business-outline" width="24" />
+							<NuxtLink
+								v-if="viewerRole === Role.MANAGER && user?.department?.name"
+								:to="`/manager/departments/${user?.department?.id}`"
+								class="underline"
+								>{{ user?.department?.name }}</NuxtLink
+							>
+							<span v-else>{{ user?.department?.name || 'Sin departamento' }}</span>
+						</div>
+						<div class="flex items-center gap-3">
+							<Icon icon="ion:calendar-outline" width="24" />
+							<span>{{ joinedDate }}</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</header>
+
+		<!-- Area 1: Account Info -->
+		<section class="brutalist-section">
+			<div class="mb-6 flex items-center justify-between">
+				<div class="flex items-center gap-2">
+					<Icon icon="ion:person-outline" class="text-2xl text-foreground" />
+					<h2 class="text-xl font-bold">Información de la Cuenta</h2>
+				</div>
+				<button
+					v-if="!isEditingAccount"
+					class="btn btn--compact uppercase"
+					@click="startEditingAccount"
+				>
+					<Icon icon="ion:pencil" width="20" />
+					Editar
+				</button>
+			</div>
+
+			<div v-if="!isEditingAccount" class="grid grid-cols-1 gap-6 text-sm md:grid-cols-2">
+				<div class="flex flex-col gap-1">
+					<span class="font-bold text-muted-foreground">Nombre Completo</span>
+					<span class="text-base font-medium">{{ user?.name }}</span>
+				</div>
+				<div class="flex flex-col gap-1">
+					<span class="font-bold text-muted-foreground">Correo Electrónico</span>
+					<span class="text-base font-medium">{{ user?.email }}</span>
+				</div>
+				<div class="flex flex-col gap-1">
+					<span class="font-bold text-muted-foreground">Estado de la Cuenta</span>
+					<span class="text-base font-medium">{{
+						user?.isActive ? 'Activo' : 'Inactivo'
+					}}</span>
+				</div>
+				<div class="flex flex-col gap-1">
+					<span class="font-bold text-muted-foreground">Contraseña</span>
+					<span class="text-base font-medium">••••••••</span>
+				</div>
+			</div>
+
+			<form v-else class="space-y-4" @submit.prevent="saveAccount">
+				<div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+					<div class="input-group mb-0">
+						<label class="input-label">Nombre Completo</label>
+						<div class="input-box" :class="{ 'input-box--error': accountErrors.name }">
+							<span class="input-icon"
+								><Icon icon="ion:person-outline" width="24"
+							/></span>
+							<input
+								v-model="name"
+								v-bind="nameProps"
+								type="text"
+								class="input-field"
+								placeholder="Nombre"
+							/>
+						</div>
+						<span v-if="accountErrors.name" class="input-error">{{
+							accountErrors.name
+						}}</span>
+					</div>
+					<div class="input-group mb-0">
+						<label class="input-label">Correo Electrónico</label>
+						<div class="input-box" :class="{ 'input-box--error': accountErrors.email }">
+							<span class="input-icon"
+								><Icon icon="ion:mail-outline" width="24"
+							/></span>
+							<input
+								v-model="email"
+								v-bind="emailProps"
+								type="email"
+								class="input-field"
+								placeholder="Correo"
+							/>
+						</div>
+						<span v-if="accountErrors.email" class="input-error">{{
+							accountErrors.email
+						}}</span>
+					</div>
+					<div class="input-group mb-0">
+						<label class="input-label">Estado de la Cuenta</label>
+						<select v-model="isActive" v-bind="isActiveProps" class="select w-full">
+							<option :value="true">Activo</option>
+							<option :value="false">Inactivo</option>
+						</select>
+					</div>
+				</div>
+
+				<hr class="my-6 border-t-2 border-dashed border-muted-border" />
+				<h3 class="mb-4 text-lg font-bold">Actualizar Contraseña</h3>
+
+				<div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+					<div class="input-group mb-0">
+						<label class="input-label">Nueva Contraseña</label>
+						<div
+							class="input-box"
+							:class="{ 'input-box--error': accountErrors.password }"
+						>
+							<span class="input-icon"
+								><Icon icon="ion:key-outline" width="24"
+							/></span>
+							<input
+								v-model="passwordValue"
+								v-bind="passwordProps"
+								:type="showPassword ? 'text' : 'password'"
+								class="input-field"
+								placeholder="Opcional"
+							/>
+							<button
+								type="button"
+								class="input-toggle"
+								@click="showPassword = !showPassword"
+							>
+								<Icon
+									:icon="showPassword ? 'ion:eye-off-outline' : 'ion:eye-outline'"
+									width="24"
+								/>
+							</button>
+						</div>
+						<span v-if="accountErrors.password" class="input-error">{{
+							accountErrors.password
+						}}</span>
+					</div>
+					<div class="input-group mb-0">
+						<label class="input-label">Confirmar Contraseña</label>
+						<div
+							class="input-box"
+							:class="{ 'input-box--error': accountErrors.confirmPassword }"
+						>
+							<span class="input-icon"
+								><Icon icon="ion:shield-checkmark-outline" width="24"
+							/></span>
+							<input
+								v-model="confirmPasswordValue"
+								v-bind="confirmPasswordProps"
+								:type="showConfirmPassword ? 'text' : 'password'"
+								class="input-field"
+								placeholder="Opcional"
+							/>
+							<button
+								type="button"
+								class="input-toggle"
+								@click="showConfirmPassword = !showConfirmPassword"
+							>
+								<Icon
+									:icon="
+										showConfirmPassword
+											? 'ion:eye-off-outline'
+											: 'ion:eye-outline'
+									"
+									width="24"
+								/>
+							</button>
+						</div>
+						<span v-if="accountErrors.confirmPassword" class="input-error">{{
+							accountErrors.confirmPassword
+						}}</span>
+					</div>
+				</div>
+
+				<div class="mt-6 flex justify-end gap-2 pt-4">
+					<button
+						type="button"
+						class="btn btn--secondary uppercase"
+						@click="cancelEditingAccount"
+					>
+						Cancelar
+					</button>
+					<button type="submit" class="btn btn--primary uppercase">
+						<Icon icon="ion:save" width="24" />
+						Guardar
+					</button>
+				</div>
+			</form>
+		</section>
+
+		<!-- Area 2: Role Info (Manager only) -->
+		<section
+			v-if="viewerRole === Role.MANAGER && user?.role !== Role.TECHNICIAN"
+			class="brutalist-section border-b-brutalist-purple"
+		>
+			<div class="mb-6 flex items-center justify-between">
+				<div class="flex items-center gap-2">
+					<Icon icon="ion:shield-outline" class="text-2xl text-brutalist-purple" />
+					<h2 class="text-xl font-bold">Rol y Permisos</h2>
+				</div>
+				<button
+					v-if="!isEditingRole"
+					class="btn btn--compact uppercase"
+					@click="startEditingRole"
+				>
+					<Icon icon="ion:pencil" width="20" />
+					Editar
+				</button>
+			</div>
+
+			<div v-if="!isEditingRole" class="flex flex-col gap-1 text-sm">
+				<span class="font-bold text-muted-foreground">Rol Actual</span>
+				<span class="text-base font-medium">{{ ROLE_LABELS[user?.role as Role] }}</span>
+			</div>
+
+			<form v-else class="space-y-4" @submit.prevent="saveRole">
+				<div class="input-group mb-0 max-w-sm">
+					<label class="input-label">Seleccionar Rol</label>
+					<select id="role" v-model="role" v-bind="roleProps" class="select w-full">
+						<option :value="Role.MEMBER">{{ ROLE_LABELS.MEMBER }}</option>
+						<option :value="Role.DEPARTMENT_HEAD">
+							{{ ROLE_LABELS.DEPARTMENT_HEAD }}
+						</option>
+						<option :value="Role.TECHNICIAN">{{ ROLE_LABELS.TECHNICIAN }}</option>
+					</select>
+				</div>
+
+				<div
+					v-if="showRoleDisclaimer"
+					class="mt-4 flex gap-3 rounded-xl border-2 border-danger bg-danger/10 p-4 text-danger"
+				>
+					<Icon icon="ion:warning-outline" class="shrink-0 text-3xl" />
+					<div>
+						<h4 class="font-bold">Advertencia</h4>
+						<p class="text-sm font-medium">
+							Al cambiar el rol de este usuario a Miembro, el departamento actual
+							quedará sin jefe asignado. ¿Deseas continuar?
+						</p>
+					</div>
+				</div>
+
+				<div class="mt-6 flex justify-end gap-2 pt-4">
+					<button
+						type="button"
+						class="btn btn--secondary uppercase"
+						@click="cancelEditingRole"
+					>
+						Cancelar
+					</button>
+					<button type="submit" class="btn btn--primary uppercase">
+						<Icon icon="ion:save" width="24" />
+						Guardar
+					</button>
+				</div>
+			</form>
+		</section>
+
+		<!-- Area 3: Department Info (Manager only) -->
+		<section
+			v-if="viewerRole === Role.MANAGER && user?.role !== Role.TECHNICIAN"
+			class="brutalist-section border-b-brutalist-cyan"
+		>
+			<div class="mb-6 flex items-center justify-between">
+				<div class="flex items-center gap-2">
+					<Icon icon="ion:business-outline" class="text-2xl text-brutalist-cyan" />
+					<h2 class="text-xl font-bold">Asignación de Departamento</h2>
+				</div>
+				<button
+					v-if="!isEditingDepartment"
+					class="btn btn--compact uppercase"
+					@click="startEditingDepartment"
+				>
+					<Icon icon="ion:pencil" width="20" />
+					Editar
+				</button>
+			</div>
+
+			<div v-if="!isEditingDepartment" class="flex flex-col gap-1 text-sm">
+				<span class="font-bold text-muted-foreground">Departamento Actual</span>
+				<span class="text-base font-medium">{{
+					user?.department?.name || 'Sin departamento asignado'
+				}}</span>
+			</div>
+
+			<form v-else class="space-y-4" @submit.prevent="saveDepartment">
+				<div class="input-group mb-0 max-w-sm">
+					<label class="input-label">Seleccionar Departamento</label>
+					<select v-model="departmentId" v-bind="departmentIdProps" class="select w-full">
+						<option value="null">Sin departamento</option>
+						<option v-for="dep in departments" :key="dep.id" :value="dep.id">
+							{{ dep.name }}
+						</option>
+					</select>
+				</div>
+
+				<div class="mt-6 flex justify-end gap-2 pt-4">
+					<button
+						type="button"
+						class="btn btn--secondary uppercase"
+						@click="cancelEditingDepartment"
+					>
+						Cancelar
+					</button>
+					<button type="submit" class="btn btn--primary uppercase">
+						<Icon icon="ion:save" width="24" />
+						Guardar
+					</button>
+				</div>
+			</form>
+		</section>
+
+		<!-- Section 4: Reports -->
+		<section class="section">
+			<div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+				<div class="flex items-center gap-4">
+					<div class="flex items-center gap-2">
+						<Icon icon="ion:document-text-outline" class="text-2xl text-foreground" />
+						<h2 class="text-xl font-bold">Reportes creados por el usuario</h2>
+					</div>
+					<!-- switcher -->
+					<div
+						class="flex gap-2 rounded-4xl border border-foreground/10 bg-zinc-50 p-2 dark:bg-zinc-900"
+					>
+						<button
+							type="button"
+							class="pill border-foreground px-4 py-1.5 text-xs font-bold uppercase"
+							:class="
+								activeTab === ReportType.FAULT
+									? 'bg-primary text-white'
+									: 'text-muted-foreground hover:text-foreground'
+							"
+							@click="activeTab = ReportType.FAULT"
+						>
+							Fallas
+						</button>
+						<button
+							type="button"
+							class="pill border-foreground px-4 py-1.5 text-xs font-bold uppercase"
+							:class="
+								activeTab === ReportType.SERVICE_REQUEST
+									? 'bg-primary text-white'
+									: 'text-muted-foreground hover:text-foreground'
+							"
+							@click="activeTab = ReportType.SERVICE_REQUEST"
+						>
+							Servicios
+						</button>
+					</div>
+				</div>
+
+				<div class="input-group mb-0 w-full max-w-sm">
+					<div class="input-box">
+						<span class="input-icon">
+							<Icon icon="ion:search-outline" :width="24" :height="24" />
+						</span>
+						<input
+							v-model="reportsSearchInput"
+							type="text"
+							class="input-field"
+							placeholder="Buscar por asunto..."
+						/>
+					</div>
+				</div>
+			</div>
+
+			<!-- Active filters query builder/summary -->
+			<div
+				v-if="hasActiveReportsFilters"
+				class="mb-4 flex w-fit flex-wrap items-center gap-1 rounded-2xl bg-zinc-50 font-display text-sm dark:bg-zinc-900"
+			>
+				<span class="font-bold text-muted-foreground">Filtros:</span>
+				<span>Mostrando</span>
+
+				<!-- Category Filter -->
+				<template v-if="activeTab === ReportType.FAULT && reportsFaultTypeFilter !== 'all'">
+					<span>fallas de la categoría</span>
+					<span
+						v-if="faultTypeConfig[reportsFaultTypeFilter as FaultType]"
+						class="tag"
+						:style="{
+							backgroundColor:
+								faultTypeConfig[reportsFaultTypeFilter as FaultType].color,
+							color: faultTypeConfig[reportsFaultTypeFilter as FaultType].textColor,
+						}"
+					>
+						<Icon
+							:icon="faultTypeConfig[reportsFaultTypeFilter as FaultType].icon"
+							class="shrink-0 text-sm"
+						/>
+						{{ FAULT_TYPE_LABELS[reportsFaultTypeFilter as FaultType] }}
+						<button
+							@click="reportsFaultTypeFilter = 'all'"
+							class="ml-1 flex items-center"
+						>
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+
+				<template
+					v-if="
+						activeTab === ReportType.SERVICE_REQUEST &&
+						reportsServiceTypeFilter !== 'all'
+					"
+				>
+					<span>solicitudes de la categoría</span>
+					<span
+						v-if="serviceTypeConfig[reportsServiceTypeFilter as ServiceType]"
+						class="tag"
+						:style="{
+							backgroundColor:
+								serviceTypeConfig[reportsServiceTypeFilter as ServiceType].color,
+							color: serviceTypeConfig[reportsServiceTypeFilter as ServiceType]
+								.textColor,
+						}"
+					>
+						<Icon
+							:icon="serviceTypeConfig[reportsServiceTypeFilter as ServiceType].icon"
+							class="shrink-0 text-sm"
+						/>
+						{{ SERVICE_TYPE_LABELS[reportsServiceTypeFilter as ServiceType] }}
+						<button
+							@click="reportsServiceTypeFilter = 'all'"
+							class="ml-1 flex items-center"
+						>
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+
+				<!-- Sede description -->
+				<template v-if="reportsSedeFilter !== 'all'">
+					<span>en la sede</span>
+					<span class="tag">
+						{{ CAMPUS_LABELS[reportsSedeFilter as Campus] || reportsSedeFilter }}
+						<button @click="reportsSedeFilter = 'all'" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+
+				<!-- Status description -->
+				<template v-if="reportsStatusFilter !== 'all'">
+					<span>con estado</span>
+					<span
+						class="report-status-badge text-sm font-semibold"
+						:class="statusConfig[reportsStatusFilter as ReportStatus]?.class"
+					>
+						{{
+							statusConfig[reportsStatusFilter as ReportStatus]?.label ||
+							reportsStatusFilter
+						}}
+						<button @click="reportsStatusFilter = 'all'" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+
+				<!-- Priority description -->
+				<template
+					v-if="
+						viewerRole === Role.MANAGER &&
+						activeTab === ReportType.FAULT &&
+						reportsPriorityFilter !== 'all'
+					"
+				>
+					<span>y prioridad</span>
+					<span class="tag">
+						{{
+							PRIORITY_LABELS[reportsPriorityFilter as Priority] ||
+							reportsPriorityFilter
+						}}
+						<button
+							@click="reportsPriorityFilter = 'all'"
+							class="ml-1 flex items-center"
+						>
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+
+				<!-- Impact description -->
+				<template v-if="activeTab === ReportType.FAULT && reportsImpactFilter !== 'all'">
+					<span>con impacto</span>
+					<span
+						class="tag"
+						:class="{
+							'bg-brutalist-green text-zinc-900':
+								reportsImpactFilter === ImpactLevel.LOW,
+							'bg-brutalist-yellow text-zinc-900':
+								reportsImpactFilter === ImpactLevel.MEDIUM,
+							'bg-danger text-white': reportsImpactFilter === ImpactLevel.HIGH,
+						}"
+					>
+						{{
+							IMPACT_LABELS[reportsImpactFilter as ImpactLevel] || reportsImpactFilter
+						}}
+						<button @click="reportsImpactFilter = 'all'" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+
+				<!-- Date Filter -->
+				<template v-if="reportsStartDateFilter">
+					<span>desde el</span>
+					<span class="tag">
+						{{ formatDateShort(reportsStartDateFilter) }}
+						<button @click="reportsStartDateFilter = ''" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+				<template v-if="reportsEndDateFilter">
+					<span>hasta el</span>
+					<span class="tag">
+						{{ formatDateShort(reportsEndDateFilter) }}
+						<button @click="reportsEndDateFilter = ''" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+			</div>
+
+			<!-- Clear Filters Button -->
+			<button
+				v-if="hasActiveReportsFilters"
+				@click="clearAllReportsFilters"
+				class="btn mb-4 px-3 py-1 text-sm"
+			>
+				<Icon icon="ion:trash-outline" />
+				Limpiar
+			</button>
+
+			<div class="table-wrapper">
+				<!-- FALLAS TABLE -->
+				<table v-if="activeTab === ReportType.FAULT" class="table">
+					<thead>
+						<tr>
+							<th>
+								<TableColumnFilter
+									label="Categoría"
+									v-model="reportsFaultTypeFilter"
+									:options="FAULT_TYPE_LABELS"
+								>
+									<template #option="{ option, optionKey }">
+										<span
+											v-if="faultTypeConfig[optionKey as FaultType]"
+											class="tag text-xs"
+											:style="{
+												backgroundColor:
+													faultTypeConfig[optionKey as FaultType].color,
+												color: faultTypeConfig[optionKey as FaultType]
+													.textColor,
+											}"
+										>
+											<Icon
+												:icon="faultTypeConfig[optionKey as FaultType].icon"
+												class="shrink-0 text-sm"
+											/>
+											{{ option }}
+										</span>
+										<span v-else>{{ option }}</span>
+									</template>
+								</TableColumnFilter>
+							</th>
+							<th>¿Qué salió mal?</th>
+							<th>
+								<TableColumnFilter
+									label="Sede"
+									v-model="reportsSedeFilter"
+									:options="CAMPUS_LABELS"
+								/>
+							</th>
+							<th>¿Dónde?</th>
+							<th>
+								<TableColumnFilter
+									label="Estado"
+									v-model="reportsStatusFilter"
+									:options="statusConfig"
+								>
+									<template #option="{ option }">
+										<span
+											class="report-status-badge font-normal"
+											:class="option.class"
+										>
+											{{ option.label }}
+										</span>
+									</template>
+								</TableColumnFilter>
+							</th>
+							<th v-if="viewerRole === Role.MANAGER">
+								<TableColumnFilter
+									label="Prioridad"
+									v-model="reportsPriorityFilter"
+									:options="PRIORITY_LABELS"
+								/>
+							</th>
+							<th>
+								<TableColumnFilter
+									label="Impacto"
+									v-model="reportsImpactFilter"
+									:options="IMPACT_LABELS"
+								>
+									<template #option="{ option, optionKey }">
+										<span
+											class="tag text-xs font-bold"
+											:class="{
+												'bg-brutalist-green text-zinc-900':
+													optionKey === ImpactLevel.LOW,
+												'bg-brutalist-yellow text-zinc-900':
+													optionKey === ImpactLevel.MEDIUM,
+												'bg-danger text-white':
+													optionKey === ImpactLevel.HIGH,
+											}"
+										>
+											{{ option }}
+										</span>
+									</template>
+								</TableColumnFilter>
+							</th>
+							<th v-if="viewerRole === Role.MANAGER">Asignado a</th>
+							<th>
+								<TableColumnDateFilter
+									label="Fecha"
+									v-model:startDate="reportsStartDateFilter"
+									v-model:endDate="reportsEndDateFilter"
+								/>
+							</th>
+							<th>Acciones</th>
+						</tr>
+					</thead>
+					<tbody :class="{ 'pointer-events-none opacity-50': reportsPending }">
+						<tr v-if="reportsPending && reports.length === 0">
+							<td
+								:colspan="viewerRole === Role.MANAGER ? 10 : 8"
+								class="py-8 text-center text-muted-foreground"
+							>
+								Cargando fallas...
+							</td>
+						</tr>
+						<tr v-else-if="reportsError">
+							<td
+								:colspan="viewerRole === Role.MANAGER ? 10 : 8"
+								class="py-8 text-center text-danger"
+							>
+								No se pudo cargar la lista de fallas.
+							</td>
+						</tr>
+						<tr v-else-if="reports.length === 0 && !reportsPending">
+							<td
+								:colspan="viewerRole === Role.MANAGER ? 10 : 8"
+								class="py-8 text-center text-muted-foreground"
+							>
+								No hay fallas reportadas por este usuario.
+							</td>
+						</tr>
+						<tr
+							v-for="reporte in reports"
+							:key="reporte.id"
+							class="cursor-pointer"
+							@click="navigateTo(getReportRoute(reporte.id))"
+						>
+							<td>
+								<span
+									v-if="
+										reporte.faultType &&
+										faultTypeConfig[reporte.faultType as FaultType]
+									"
+									class="tag text-xs"
+									:style="{
+										backgroundColor:
+											faultTypeConfig[reporte.faultType as FaultType].color,
+										color: faultTypeConfig[reporte.faultType as FaultType]
+											.textColor,
+									}"
+								>
+									<Icon
+										:icon="faultTypeConfig[reporte.faultType as FaultType].icon"
+										class="shrink-0 text-sm"
+									/>
+									{{ FAULT_TYPE_LABELS[reporte.faultType as FaultType] }}
+								</span>
+								<span v-else>—</span>
+							</td>
+							<td>{{ reporte.subcategory }}</td>
+							<td>{{ CAMPUS_LABELS[reporte.sede as Campus] || reporte.sede }}</td>
+							<td>{{ reporte.location }}</td>
+							<td>
+								<span
+									class="report-status-badge"
+									:class="statusConfig[reporte.status as ReportStatus]?.class"
+								>
+									{{
+										statusConfig[reporte.status as ReportStatus]?.label ||
+										reporte.status
+									}}
+								</span>
+							</td>
+							<td v-if="viewerRole === Role.MANAGER" @click.stop>
+								<select
+									v-model="reporte.priority"
+									@change="updateReportPriority(reporte.id, reporte.priority)"
+									:disabled="priorityLoading"
+									name="priority"
+									id="priority"
+									class="select py-2 text-sm font-bold"
+								>
+									<option
+										v-for="(label, key) in PRIORITY_LABELS"
+										:key="key"
+										:value="key"
+										:selected="reporte.priority === key"
+									>
+										{{ label }}
+									</option>
+								</select>
+							</td>
+							<td>
+								<span
+									class="inline-block rounded-lg border-2 border-foreground px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
+									:class="{
+										'bg-brutalist-green text-zinc-900':
+											reporte.impact === ImpactLevel.LOW,
+										'bg-brutalist-yellow text-zinc-900':
+											reporte.impact === ImpactLevel.MEDIUM,
+										'bg-danger text-white': reporte.impact === ImpactLevel.HIGH,
+									}"
+								>
+									{{
+										IMPACT_LABELS[reporte.impact as ImpactLevel] ||
+										reporte.impact
+									}}
+								</span>
+							</td>
+							<td v-if="viewerRole === Role.MANAGER">
+								<NuxtLink
+									v-if="reporte.assignedTo?.id"
+									:to="`/manager/users/${reporte.assignedTo.id}`"
+									class="underline"
+									@click.stop
+								>
+									{{ reporte.assignedTo.name }}
+								</NuxtLink>
+								<span v-else-if="reporte.assignedTo?.name">{{
+									reporte.assignedTo.name
+								}}</span>
+								<span v-else class="text-muted-foreground italic">Sin asignar</span>
+							</td>
+							<td>{{ formatDateShort(reporte.createdAt) }}</td>
+							<td @click.stop>
+								<button
+									class="btn btn--square mr-2"
+									@click="navigateTo(getReportRoute(reporte.id))"
+									title="Ver detalles de la falla"
+								>
+									<Icon icon="ion:eye" />
+								</button>
+							</td>
+						</tr>
+					</tbody>
+					<tfoot>
+						<tr>
+							<td :colspan="viewerRole === Role.MANAGER ? 9 : 7">Total</td>
+							<td>{{ reportsMeta?.total }}</td>
+						</tr>
+					</tfoot>
+				</table>
+
+				<!-- SERVICIOS TABLE -->
+				<table v-else class="table">
+					<thead>
+						<tr>
+							<th>
+								<TableColumnFilter
+									label="Categoría"
+									v-model="reportsServiceTypeFilter"
+									:options="SERVICE_TYPE_LABELS"
+								>
+									<template #option="{ option, optionKey }">
+										<span
+											v-if="serviceTypeConfig[optionKey as ServiceType]"
+											class="tag text-xs"
+											:style="{
+												backgroundColor:
+													serviceTypeConfig[optionKey as ServiceType]
+														.color,
+												color: serviceTypeConfig[optionKey as ServiceType]
+													.textColor,
+											}"
+										>
+											<Icon
+												:icon="
+													serviceTypeConfig[optionKey as ServiceType].icon
+												"
+												class="shrink-0 text-sm"
+											/>
+											{{ option }}
+										</span>
+										<span v-else>{{ option }}</span>
+									</template>
+								</TableColumnFilter>
+							</th>
+							<th>Se solicita</th>
+							<th>
+								<TableColumnFilter
+									label="Sede"
+									v-model="reportsSedeFilter"
+									:options="CAMPUS_LABELS"
+								/>
+							</th>
+							<th>¿Dónde?</th>
+							<th>
+								<TableColumnFilter
+									label="Estado"
+									v-model="reportsStatusFilter"
+									:options="statusConfig"
+								>
+									<template #option="{ option }">
+										<span
+											class="report-status-badge font-normal"
+											:class="option.class"
+										>
+											{{ option.label }}
+										</span>
+									</template>
+								</TableColumnFilter>
+							</th>
+							<th v-if="viewerRole === Role.MANAGER">Asignado a</th>
+							<th>
+								<TableColumnDateFilter
+									label="Fecha"
+									v-model:startDate="reportsStartDateFilter"
+									v-model:endDate="reportsEndDateFilter"
+								/>
+							</th>
+							<th>Acciones</th>
+						</tr>
+					</thead>
+					<tbody :class="{ 'pointer-events-none opacity-50': reportsPending }">
+						<tr v-if="reportsPending && reports.length === 0">
+							<td
+								:colspan="viewerRole === Role.MANAGER ? 8 : 7"
+								class="py-8 text-center text-muted-foreground"
+							>
+								Cargando servicios...
+							</td>
+						</tr>
+						<tr v-else-if="reportsError">
+							<td
+								:colspan="viewerRole === Role.MANAGER ? 8 : 7"
+								class="py-8 text-center text-danger"
+							>
+								No se pudo cargar la lista de servicios.
+							</td>
+						</tr>
+						<tr v-else-if="reports.length === 0 && !reportsPending">
+							<td
+								:colspan="viewerRole === Role.MANAGER ? 8 : 7"
+								class="py-8 text-center text-muted-foreground"
+							>
+								No hay servicios reportados por este usuario.
+							</td>
+						</tr>
+						<tr
+							v-for="reporte in reports"
+							:key="reporte.id"
+							class="cursor-pointer"
+							@click="navigateTo(getReportRoute(reporte.id))"
+						>
+							<td>
+								<span
+									v-if="
+										reporte.serviceType &&
+										serviceTypeConfig[reporte.serviceType as ServiceType]
+									"
+									class="tag text-xs"
+									:style="{
+										backgroundColor:
+											serviceTypeConfig[reporte.serviceType as ServiceType]
+												.color,
+										color: serviceTypeConfig[reporte.serviceType as ServiceType]
+											.textColor,
+									}"
+								>
+									<Icon
+										:icon="
+											serviceTypeConfig[reporte.serviceType as ServiceType]
+												.icon
+										"
+										class="shrink-0 text-sm"
+									/>
+									{{ SERVICE_TYPE_LABELS[reporte.serviceType as ServiceType] }}
+								</span>
+								<span v-else>—</span>
+							</td>
+							<td>{{ reporte.subcategory }}</td>
+							<td>{{ CAMPUS_LABELS[reporte.sede as Campus] || reporte.sede }}</td>
+							<td>{{ reporte.location }}</td>
+							<td>
+								<span
+									class="report-status-badge text-xs font-semibold"
+									:class="statusConfig[reporte.status as ReportStatus]?.class"
+								>
+									{{
+										statusConfig[reporte.status as ReportStatus]?.label ||
+										reporte.status
+									}}
+								</span>
+							</td>
+							<td v-if="viewerRole === Role.MANAGER">
+								<NuxtLink
+									v-if="reporte.assignedTo?.id"
+									:to="`/manager/users/${reporte.assignedTo.id}`"
+									class="underline"
+									@click.stop
+								>
+									{{ reporte.assignedTo.name }}
+								</NuxtLink>
+								<span v-else-if="reporte.assignedTo?.name">{{
+									reporte.assignedTo.name
+								}}</span>
+								<span v-else class="text-muted-foreground italic">Sin asignar</span>
+							</td>
+							<td>{{ formatDateShort(reporte.createdAt) }}</td>
+							<td @click.stop>
+								<button
+									class="btn btn--square mr-2"
+									@click="navigateTo(getReportRoute(reporte.id))"
+									title="Ver detalles de la solicitud de servicio"
+								>
+									<Icon icon="ion:eye" />
+								</button>
+							</td>
+						</tr>
+					</tbody>
+					<tfoot>
+						<tr>
+							<td :colspan="viewerRole === Role.MANAGER ? 7 : 6">Total</td>
+							<td>{{ reportsMeta?.total }}</td>
+						</tr>
+					</tfoot>
+				</table>
+			</div>
+
+			<BasePagination
+				v-model="reportsPage"
+				:has-next-page="reportsMeta?.hasNextPage"
+				:has-previous-page="reportsMeta?.hasPreviousPage"
+				:last-page="reportsMeta?.lastPage"
+				:pending="reportsPending"
+			/>
+		</section>
+	</div>
+</template>
+
+<style scoped>
+	@reference "@/assets/css/main.css";
+
+	.section {
+		@apply rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950;
+	}
+	.header__banner {
+		@apply mb-2 h-40 w-full rounded-[8px] bg-zinc-100 bg-cover bg-center bg-no-repeat p-4;
+		background-image: url('/assets/images/banners/banner-1.webp');
+	}
+	.btn--compact {
+		@apply px-4 py-1.5 text-sm;
+	}
+</style>

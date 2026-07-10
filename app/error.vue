@@ -19,12 +19,12 @@
 <template>
 	<DotBackground class="flex min-h-screen w-full flex-col items-center justify-center gap-4 p-6">
 		<div class="error-overview">
-			<img src="/emojis/alien_3d.webp" alt="Alien 3D" class="h-24 w-24" />
+			<img src="~/assets/images/emojis/alien_3d.webp" alt="Alien 3D" class="h-24 w-24" />
 			<span class="status-code">{{ props.error.statusCode }}</span>
 			<h1 class="text-h2" v-if="props.error.statusCode === 404">
-				Esta página no existe o ya no está disponible
+				Esta página no existe o ya no está disponible.
 			</h1>
-			<h1 class="text-h2" v-else>Algo salió mal</h1>
+			<h1 class="text-h2" v-else>Algo salió mal.</h1>
 			<p class="error-description">
 				{{
 					props.error.statusCode === 404
@@ -32,13 +32,10 @@
 						: props.error.message
 				}}
 			</p>
-			<div class="flex gap-3">
-				<button class="btn btn--secondary" @click="goBack">Regresar</button>
-				<button class="btn" @click="goHome">
-					Ir a mi panel
-					<Icon icon="ion:home" />
-				</button>
-			</div>
+			<button class="btn uppercase" @click="goHome">
+				<Icon icon="ion:home" />
+				Volver al Inicio
+			</button>
 		</div>
 		<div class="shortcuts">
 			<button class="pill uppercase">Mis reportes</button>
