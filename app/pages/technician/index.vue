@@ -11,7 +11,6 @@
 		Campus,
 	} from '~/types/prisma-enums';
 	import {
-		STATUS_LABELS,
 		CAMPUS_LABELS,
 		IMPACT_LABELS,
 		FAULT_TYPE_LABELS,
@@ -81,7 +80,12 @@
 					page: page.value,
 					search: search.value || undefined,
 					type: activeTab.value,
-					status: statusFilter.value === 'all' ? undefined : statusFilter.value,
+
+					status:
+						statusFilter.value === 'all'
+							? 'ASSIGNED,IN_PROGRESS,RESOLVED'
+							: statusFilter.value,
+
 					faultType: faultTypeFilter.value === 'all' ? undefined : faultTypeFilter.value,
 					serviceType:
 						serviceTypeFilter.value === 'all' ? undefined : serviceTypeFilter.value,
