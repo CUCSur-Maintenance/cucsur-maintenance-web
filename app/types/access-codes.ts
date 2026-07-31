@@ -1,5 +1,5 @@
-import type { Role } from './prisma-enums';
 import type { ApiResponse } from './common';
+import type { Role } from './domain.types';
 
 export type ApiAccessCode = {
 	id: string;

@@ -1,16 +1,16 @@
-import type {
-	ReportType,
-	Campus,
-	ReportStatus,
-	Priority,
-	ImpactLevel,
-	FaultType,
-	ServiceType,
-} from './prisma-enums';
 import type { AvatarConfig } from '~/constants/avatarConfig';
-import type { ApiUserSummary } from './users';
-import type { ApiDepartmentSummary } from './departments';
 import type { ApiResponse } from './common';
+import type { ApiDepartmentSummary } from './departments';
+import type {
+	Campus,
+	FaultType,
+	ImpactLevel,
+	Priority,
+	ReportStatus,
+	ReportType,
+	ServiceType,
+} from './domain.types';
+import type { ApiUserSummary } from './users.types';
 
 export type ApiStatusHistoryItem = {
 	id: string;
@@ -64,7 +64,14 @@ export type ApiReport = {
 
 export type ApiReportsResponse = ApiResponse<ApiReport>;
 
-export type ApiReportStats = {
+export type ApiCreateReportResponse = {
+	success: boolean;
+	id: string;
+};
+
+// Stats
+
+export type ApiManagerReportStats = {
 	total: number;
 	pendingApproval: number;
 	inAttention: number;
@@ -76,3 +83,23 @@ export type ApiReportStats = {
 	avgResolutionTime: number;
 };
 
+export type ApiMemberReportStats = {
+	total: number;
+	pending: number;
+	inProgress: number;
+	resolved: number;
+};
+
+export type ApiHeadReportStats = {
+	total: number;
+	pending: number;
+	inProgress: number;
+	resolved: number;
+};
+
+export type ApiTechnicianReportStats = {
+	total: number;
+	assigned: number;
+	inProgress: number;
+	resolved: number;
+};

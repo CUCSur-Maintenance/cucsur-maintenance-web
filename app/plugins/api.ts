@@ -1,4 +1,4 @@
-import { defineNuxtPlugin, useRuntimeConfig, navigateTo } from '#app';
+import { defineNuxtPlugin, navigateTo, useRuntimeConfig } from '#app';
 import { useAuthStore } from '~/stores/auth';
 
 export default defineNuxtPlugin<{ api: typeof $fetch }>((nuxtApp) => {

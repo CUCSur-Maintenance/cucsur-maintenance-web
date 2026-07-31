@@ -1,6 +1,6 @@
 <script setup lang="ts">
-	import { ref, onMounted, watch } from 'vue';
 	import { Icon } from '@iconify/vue';
+	import { onMounted, ref, watch } from 'vue';
 
 	const modelValue = defineModel<string>({ default: '' });
 
@@ -107,10 +107,10 @@
 
 <template>
 	<div
-		class="flex flex-col overflow-hidden rounded-xl border-2 border-foreground bg-background shadow-[2px_2px_0_0_var(--color-shadow)]"
+		class="flex flex-col overflow-hidden rounded-xl border-2 border-outline bg-surface-container-high shadow-[2px_2px_0_0_var(--color-shadow)]"
 	>
 		<!-- Editor Area -->
-		<div class="relative min-h-64 bg-transparent text-foreground">
+		<div class="relative min-h-64 bg-transparent text-on-surface">
 			<div
 				ref="editorRef"
 				contenteditable="true"
@@ -125,19 +125,19 @@
 			<!-- Custom Placeholder -->
 			<div
 				v-if="isEmpty && placeholder"
-				class="pointer-events-none absolute top-3 left-3 text-base text-muted-foreground select-none"
+				class="pointer-events-none absolute top-3 left-3 text-base text-on-surface-variant select-none"
 			>
 				{{ placeholder }}
 			</div>
 		</div>
 		<!-- Toolbar -->
 		<div
-			class="flex items-center gap-2 border-t-2 border-foreground bg-zinc-50 p-2 dark:bg-zinc-900"
+			class="flex items-center gap-2 border-t-2 border-outline bg-zinc-50 p-2 dark:bg-zinc-900"
 		>
 			<button
 				type="button"
 				class="btn mb-1 cursor-pointer py-2 transition-all select-none"
-				:class="activeStates.bold ? 'text-white!' : 'btn--nothing p-2 text-foreground'"
+				:class="activeStates.bold ? 'text-white!' : 'btn--nothing p-2 text-on-surface'"
 				title="Negrita (Ctrl+B)"
 				@mousedown.prevent="format('bold')"
 			>
@@ -146,7 +146,7 @@
 			<button
 				type="button"
 				class="btn mb-1 cursor-pointer py-2 transition-all select-none"
-				:class="activeStates.italic ? 'text-white!' : 'btn--nothing p-2 text-foreground'"
+				:class="activeStates.italic ? 'text-zinc-50!' : 'btn--nothing p-2 text-on-surface'"
 				title="Itálica (Ctrl+I)"
 				@mousedown.prevent="format('italic')"
 			>
@@ -155,7 +155,9 @@
 			<button
 				type="button"
 				class="btn mb-1 cursor-pointer py-2 underline transition-all select-none"
-				:class="activeStates.underline ? 'text-white!' : 'btn--nothing p-2 text-foreground'"
+				:class="
+					activeStates.underline ? 'text-zinc-50!' : 'btn--nothing p-2 text-on-surface'
+				"
 				title="Subrayado (Ctrl+U)"
 				@mousedown.prevent="format('underline')"
 			>
@@ -164,7 +166,7 @@
 			<button
 				type="button"
 				class="btn mb-1 cursor-pointer py-2 underline transition-all select-none"
-				:class="activeStates.list ? 'text-white!' : 'btn--nothing p-2 text-foreground'"
+				:class="activeStates.list ? 'text-zinc-50!' : 'btn--nothing p-2 text-on-surface'"
 				title="Lista Desordenada"
 				@mousedown.prevent="format('insertUnorderedList')"
 			>

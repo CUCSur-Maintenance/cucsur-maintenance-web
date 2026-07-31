@@ -1,9 +1,9 @@
 <script setup lang="ts">
-	import { ReportStatus, ReportType } from '~/types/prisma-enums';
-	import z from 'zod';
-	import { useForm } from 'vee-validate';
-	import { toTypedSchema } from '@vee-validate/zod';
 	import { Icon } from '@iconify/vue';
+	import { toTypedSchema } from '@vee-validate/zod';
+	import { useForm } from 'vee-validate';
+	import z from 'zod';
+	import { ReportStatus, ReportType } from '~/types/domain.types';
 
 	definePageMeta({ layout: 'manager' });
 
@@ -159,8 +159,8 @@
 	</ReportDetail>
 
 	<!-- Modal de Rechazo -->
-	<BaseModal v-model="isRejectModalOpen" title="Rechazar" size="xl">
-		<p class="mb-6 text-muted-foreground">
+	<Modal v-model="isRejectModalOpen" title="Rechazar" size="xl">
+		<p class="mb-6 text-on-surface-variant">
 			¿Estás seguro de que deseas <span class="font-bold">rechazar</span> este reporte?
 		</p>
 
@@ -209,11 +209,11 @@
 				{{ loading ? 'Confirmando...' : 'Confirmar' }}
 			</button>
 		</template>
-	</BaseModal>
+	</Modal>
 
 	<!-- Modal de Aprobación -->
-	<BaseModal v-model="isApproveModalOpen" title="Aprobar" size="xl">
-		<p class="mb-6 text-muted-foreground">
+	<Modal v-model="isApproveModalOpen" title="Aprobar" size="xl">
+		<p class="mb-6 text-on-surface-variant">
 			¿Estás seguro de que deseas <span class="font-bold">aprobar</span> este reporte?
 		</p>
 
@@ -262,5 +262,5 @@
 				{{ loading ? 'Confirmando...' : 'Confirmar' }}
 			</button>
 		</template>
-	</BaseModal>
+	</Modal>
 </template>

@@ -1,15 +1,14 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
 	import { formatDateShort } from '~/lib/utils';
-	import { ReportStatus, ServiceType, ReportType, Campus } from '~/types/prisma-enums';
+	import type { ApiReportsResponse } from '~/types/api';
+	import { Campus, ReportStatus, ReportType, ServiceType } from '~/types/domain.types';
 	import {
-		STATUS_LABELS,
 		CAMPUS_LABELS,
+		SERVICE_TYPE_CONFIG,
 		SERVICE_TYPE_LABELS,
 		STATUS_CONFIG,
-		SERVICE_TYPE_CONFIG,
 	} from '~/utils/labels';
-	import type { ApiReportsResponse } from '~/types/api';
 
 	definePageMeta({
 		layout: 'manager',
@@ -114,15 +113,15 @@
 			<div class="flex items-center gap-2 px-1">
 				<NuxtLink
 					to="/manager/reports/services"
-					class="text-sm font-medium text-muted-foreground underline hover:text-foreground"
+					class="text-sm font-medium text-on-surface-variant underline hover:text-on-surface"
 				>
 					Solicitudes de Servicio
 				</NuxtLink>
-				<span class="text-sm text-muted-foreground">/</span>
-				<span class="text-sm font-medium text-muted-foreground">Historial</span>
+				<span class="text-sm text-on-surface-variant">/</span>
+				<span class="text-sm font-medium text-on-surface-variant">Historial</span>
 			</div>
 			<h1>Historial de Solicitudes de Servicio</h1>
-			<p class="text-label font-bold text-muted-foreground">
+			<p class="text-label font-bold text-on-surface-variant">
 				Historial completo de fallas cerradas, rechazadas o canceladas.
 			</p>
 		</header>
@@ -152,7 +151,7 @@
 				v-if="hasActiveFilters"
 				class="flex w-fit flex-wrap items-center gap-1 rounded-2xl bg-zinc-50 font-display text-sm dark:bg-zinc-900"
 			>
-				<span class="font-bold text-muted-foreground">Filtros:</span>
+				<span class="font-bold text-on-surface-variant">Filtros:</span>
 				<span>Mostrando</span>
 
 				<!-- Category description -->
@@ -232,7 +231,35 @@
 				Limpiar
 			</button>
 
-			<div class="reports__table-wrapper table-wrapper">
+			<!-- Mobile Service Requests Cards View -->
+			<div
+				class="grid grid-cols-1 gap-4 sm:hidden"
+				:class="{ 'pointer-events-none opacity-50': pending }"
+			>
+				<div
+					v-if="pending && reports.length === 0"
+					class="box p-8 text-center text-on-surface-variant"
+				>
+					Cargando solicitudes...
+				</div>
+				<div
+					v-else-if="error"
+					class="box p-8 text-center font-bold text-on-surface-variant"
+				>
+					¡Algo salió mal!
+				</div>
+				<div v-else-if="reports.length === 0 && !pending" class="box p-8">
+					<div class="reports__empty-state">
+						<p class="text-body-semibold">Sin solicitudes de servicio por ahora.</p>
+						<p class="text-label text-on-surface-variant">
+							Crea tu primer reporte de servicio usando el botón de arriba.
+						</p>
+					</div>
+				</div>
+				<ReportCard v-for="reporte in reports" :key="reporte.id" :reporte="reporte" />
+			</div>
+
+			<div class="reports__table-wrapper table-wrapper hidden sm:block">
 				<table class="reports__table table">
 					<thead>
 						<tr>
@@ -297,7 +324,7 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': pending }">
 						<tr v-if="pending && reports.length === 0">
-							<td colspan="10" class="py-8 text-center text-muted-foreground">
+							<td colspan="10" class="py-8 text-center text-on-surface-variant">
 								Cargando historial...
 							</td>
 						</tr>
@@ -313,7 +340,7 @@
 										<Icon icon="ion:archive-outline" />
 									</div>
 									<p class="text-h3 mt-4">Sin registros archivados</p>
-									<p class="text-sm text-muted-foreground">
+									<p class="text-sm text-on-surface-variant">
 										Las solicitudes resueltas, canceladas o rechazadas
 										aparecerán en esta sección.
 									</p>
@@ -378,7 +405,7 @@
 								>
 									{{ reporte.department?.name }}
 								</NuxtLink>
-								<span v-else class="text-muted-foreground italic">Sin área</span>
+								<span v-else class="text-on-surface-variant italic">Sin área</span>
 							</td>
 							<td>
 								<NuxtLink
@@ -389,7 +416,9 @@
 								>
 									{{ reporte.assignedTo?.name }}
 								</NuxtLink>
-								<span v-else class="text-muted-foreground italic">Sin asignar</span>
+								<span v-else class="text-on-surface-variant italic"
+									>Sin asignar</span
+								>
 							</td>
 							<td>{{ formatDateShort(reporte.createdAt) }}</td>
 							<td @click.stop>
@@ -412,7 +441,7 @@
 				</table>
 			</div>
 
-			<BasePagination
+			<Pagination
 				v-model="page"
 				:has-next-page="meta?.hasNextPage"
 				:has-previous-page="meta?.hasPreviousPage"
@@ -428,7 +457,7 @@
 
 	/* --- Reports Block --- */
 	.reports {
-		@apply flex flex-col gap-4 rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950;
+		@apply flex flex-col gap-4 rounded-3xl bg-surface-container p-4 shadow-sm;
 	}
 
 	.reports__empty-state {

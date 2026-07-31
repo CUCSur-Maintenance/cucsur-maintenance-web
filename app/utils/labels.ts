@@ -1,13 +1,13 @@
 import {
-	Role,
-	ReportStatus,
-	Priority,
-	ImpactLevel,
 	Campus,
 	FaultType,
+	ImpactLevel,
+	Priority,
+	ReportStatus,
+	Role,
 	ServiceType,
 	TechnicianSpecialty,
-} from '~/types/prisma-enums';
+} from '~/types/domain.types';
 
 export const ROLE_LABELS: Record<Role, string> = {
 	[Role.MANAGER]: 'Manager',

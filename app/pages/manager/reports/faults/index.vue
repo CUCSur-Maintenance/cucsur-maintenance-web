@@ -1,24 +1,24 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
 	import { formatDateShort } from '~/lib/utils';
+	import type { ApiManagerReportStats, ApiReportsResponse } from '~/types/api';
 	import {
-		ReportStatus,
-		ImpactLevel,
-		FaultType,
-		ReportType,
 		Campus,
+		FaultType,
+		ImpactLevel,
 		Priority,
-	} from '~/types/prisma-enums';
+		ReportStatus,
+		ReportType,
+	} from '~/types/domain.types';
 	import {
 		CAMPUS_LABELS,
-		IMPACT_LABELS,
+		FAULT_TYPE_CONFIG,
 		FAULT_TYPE_LABELS,
+		IMPACT_LABELS,
 		PRIORITY_LABELS,
 		STATUS_CONFIG,
-		FAULT_TYPE_CONFIG,
 		STATUS_LABELS,
 	} from '~/utils/labels';
-	import type { ApiReportsResponse, ApiReportStats } from '~/types/api';
 
 	definePageMeta({
 		layout: 'manager',
@@ -148,7 +148,7 @@
 		}
 	}
 
-	const { data: stats } = await useAsyncData<ApiReportStats>('manager-faults-stats', () =>
+	const { data: stats } = await useAsyncData<ApiManagerReportStats>('manager-faults-stats', () =>
 		$api('/reports/faults/stats'),
 	);
 
@@ -177,7 +177,7 @@
 		<header class="header-section">
 			<div>
 				<h1>Fallas de Mantenimiento</h1>
-				<p class="text-label font-bold text-muted-foreground">
+				<p class="text-label font-bold text-on-surface-variant">
 					Aquí puedes ver las fallas de mantenimiento reportadas en el CUCSur.
 				</p>
 			</div>
@@ -200,31 +200,31 @@
 		<section class="stats">
 			<h2 class="stats__title">Resumen</h2>
 			<div class="stats__grid">
-				<BaseStatCard
+				<StatCard
 					label="Totales"
 					:value="stats?.total ?? 0"
 					icon="ion:document-text"
 					icon-class="bg-primary"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="Pendientes"
 					:value="stats?.pendingApproval ?? 0"
 					icon="ion:time"
 					icon-class="bg-brutalist-orange"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="En Atención"
 					:value="stats?.inAttention ?? 0"
 					icon="ion:play-circle"
 					icon-class="bg-brutalist-purple"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="Escalados"
 					:value="stats?.escalated ?? 0"
 					icon="ion:warning"
 					icon-class="bg-danger"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="Resueltos"
 					:value="stats?.resolved ?? 0"
 					icon="ion:checkmark-circle"
@@ -237,7 +237,7 @@
 		<div v-if="stats && stats.total > 0" class="relative">
 			<div
 				class="overflow-hidden transition-all duration-500 ease-in-out"
-				:class="showCharts ? 'max-h-[1200px]' : 'max-h-[120px]'"
+				:class="showCharts ? 'max-h-300' : 'max-h-30'"
 			>
 				<section class="grid grid-cols-1 gap-4 pb-4 md:grid-cols-2 lg:grid-cols-4">
 					<!-- Chart 1: Sede -->
@@ -260,10 +260,10 @@
 									>
 								</div>
 								<div
-									class="h-4 w-full overflow-hidden rounded-md border-2 border-foreground bg-zinc-100 dark:bg-zinc-800"
+									class="h-4 w-full overflow-hidden rounded-md border-2 border-outline bg-zinc-100 dark:bg-zinc-800"
 								>
 									<div
-										class="h-full border-r-2 border-foreground bg-brutalist-cyan transition-all duration-500 ease-out"
+										class="h-full border-r-2 border-outline bg-brutalist-cyan transition-all duration-500 ease-out"
 										:style="{ width: `${(count / stats.total) * 100}%` }"
 									></div>
 								</div>
@@ -291,10 +291,10 @@
 									>
 								</div>
 								<div
-									class="h-4 w-full overflow-hidden rounded-md border-2 border-foreground bg-zinc-100 dark:bg-zinc-800"
+									class="h-4 w-full overflow-hidden rounded-md border-2 border-outline bg-zinc-100 dark:bg-zinc-800"
 								>
 									<div
-										class="h-full border-r-2 border-foreground bg-brutalist-yellow transition-all duration-500 ease-out"
+										class="h-full border-r-2 border-outline bg-brutalist-yellow transition-all duration-500 ease-out"
 										:style="{ width: `${(count / stats.total) * 100}%` }"
 									></div>
 								</div>
@@ -322,10 +322,10 @@
 									>
 								</div>
 								<div
-									class="h-4 w-full overflow-hidden rounded-md border-2 border-foreground bg-zinc-100 dark:bg-zinc-800"
+									class="h-4 w-full overflow-hidden rounded-md border-2 border-outline bg-zinc-100 dark:bg-zinc-800"
 								>
 									<div
-										class="h-full border-r-2 border-foreground bg-brutalist-purple transition-all duration-500 ease-out"
+										class="h-full border-r-2 border-outline bg-brutalist-purple transition-all duration-500 ease-out"
 										:style="{ width: `${(count / stats.total) * 100}%` }"
 									></div>
 								</div>
@@ -347,11 +347,11 @@
 									icon="ion:timer-outline"
 									class="text-4xl text-brutalist-green"
 								/>
-								<span class="font-display text-4xl font-black text-foreground">
+								<span class="font-display text-4xl font-black text-on-surface">
 									{{ formatResolutionTime(stats.avgResolutionTime) }}
 								</span>
 							</div>
-							<span class="mt-2 text-xs font-bold text-muted-foreground uppercase"
+							<span class="mt-2 text-xs font-bold text-on-surface-variant uppercase"
 								>Tiempo Promedio</span
 							>
 						</div>
@@ -410,7 +410,7 @@
 				v-if="hasActiveFilters"
 				class="flex w-fit flex-wrap items-center gap-1 rounded-2xl bg-zinc-50 font-display text-sm dark:bg-zinc-900"
 			>
-				<span class="font-bold text-muted-foreground">Filtros:</span>
+				<span class="font-bold text-on-surface-variant">Filtros:</span>
 				<span>Mostrando</span>
 
 				<!-- Category description -->
@@ -519,7 +519,36 @@
 				Limpiar
 			</button>
 
-			<div class="reports__table-wrapper table-wrapper">
+			<!-- Mobile Fault Reports Cards View -->
+			<div
+				class="grid grid-cols-1 gap-4 sm:hidden"
+				:class="{ 'pointer-events-none opacity-50': pending }"
+			>
+				<div
+					v-if="pending && reports.length === 0"
+					class="box bg-surface-container-high p-8 text-center text-on-surface-variant"
+				>
+					Cargando fallas...
+				</div>
+				<div
+					v-else-if="error"
+					class="box bg-surface-container-high p-8 text-center font-bold text-on-surface-variant"
+				>
+					¡Algo salió mal!
+				</div>
+				<div
+					v-else-if="reports.length === 0 && !pending"
+					class="box bg-surface-container-high p-8"
+				>
+					<div class="reports__empty-state">
+						<p class="text-body-semibold">Sin fallas reportadas por ahora.</p>
+						<p class="text-label text-on-surface-variant">Crea tu primer reporte.</p>
+					</div>
+				</div>
+				<ReportCard v-for="reporte in reports" :key="reporte.id" :reporte="reporte" />
+			</div>
+
+			<div class="reports__table-wrapper table-wrapper hidden sm:block">
 				<table class="reports__table table">
 					<thead>
 						<tr>
@@ -613,14 +642,14 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': pending }">
 						<tr v-if="pending && reports.length === 0">
-							<td colspan="12" class="py-8 text-center text-muted-foreground">
+							<td colspan="12" class="py-8 text-center text-on-surface-variant">
 								Cargando fallas...
 							</td>
 						</tr>
 						<tr v-else-if="error">
 							<td
 								colspan="12"
-								class="py-8 text-center font-bold text-muted-foreground"
+								class="py-8 text-center font-bold text-on-surface-variant"
 							>
 								¡Algo salió mal!
 							</td>
@@ -689,7 +718,7 @@
 							</td>
 							<td>
 								<span
-									class="inline-block rounded-lg border-2 border-foreground px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
+									class="inline-block rounded-lg border-2 border-outline px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
 									:class="{
 										'bg-brutalist-green text-zinc-900':
 											reporte.impact === ImpactLevel.LOW,
@@ -719,7 +748,7 @@
 								>
 									{{ reporte.department?.name }}
 								</NuxtLink>
-								<span v-else class="text-muted-foreground italic">Sin área</span>
+								<span v-else class="text-on-surface-variant italic">Sin área</span>
 							</td>
 							<td>
 								<NuxtLink
@@ -729,7 +758,9 @@
 								>
 									{{ reporte.assignedTo?.name }}
 								</NuxtLink>
-								<span v-else class="text-muted-foreground italic">Sin asignar</span>
+								<span v-else class="text-on-surface-variant italic"
+									>Sin asignar</span
+								>
 							</td>
 							<td>{{ formatDateShort(reporte.createdAt) }}</td>
 							<td @click.stop>
@@ -752,7 +783,7 @@
 				</table>
 			</div>
 
-			<BasePagination
+			<Pagination
 				v-model="page"
 				:has-next-page="meta?.hasNextPage"
 				:has-previous-page="meta?.hasPreviousPage"
@@ -772,7 +803,7 @@
 
 	/* --- Reports Block --- */
 	.reports {
-		@apply flex flex-col gap-4 rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950;
+		@apply flex flex-col gap-4 rounded-3xl bg-surface-container p-4 shadow-sm;
 	}
 	.reports__empty-state {
 		@apply flex flex-col items-center gap-2 py-14 text-center;
@@ -787,17 +818,21 @@
 	}
 
 	.charts-fade-gradient {
-		background: linear-gradient(to top, var(--color-background) 30%, transparent 100%);
+		background: linear-gradient(
+			to top,
+			var(--color-surface-container-high) 30%,
+			transparent 100%
+		);
 	}
 
 	/* --- Charts Block --- */
 	.chart {
-		@apply flex flex-col gap-4 rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950;
+		@apply flex flex-col gap-4 rounded-3xl bg-surface-container p-4 shadow-sm;
 	}
 	.chart__label {
-		@apply text-sm font-medium tracking-wider text-muted-foreground uppercase;
+		@apply text-sm font-medium tracking-wider text-on-surface-variant uppercase;
 	}
 	.chart__subtitle {
-		@apply text-xs text-muted-foreground;
+		@apply text-xs text-on-surface-variant;
 	}
 </style>

@@ -1,5 +1,5 @@
 import { useAuthStore } from '~/stores/auth';
-import { Role } from '~/types/prisma-enums';
+import { Role } from '~/types/domain.types';
 
 export default defineNuxtRouteMiddleware((to, from) => {
 	if (to.path === '/auth/login' || to.path === '/auth/register') return;

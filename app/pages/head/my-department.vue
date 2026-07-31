@@ -1,6 +1,6 @@
 <script setup lang="ts">
-	import { useAuthStore } from '~/stores/auth';
 	import DepartmentDetail from '~/components/department/DepartmentDetail.vue';
+	import { useAuthStore } from '~/stores/auth';
 
 	definePageMeta({ layout: 'head' });
 	useHead({ title: 'Mi Departamento' });

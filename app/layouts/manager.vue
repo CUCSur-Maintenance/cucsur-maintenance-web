@@ -10,7 +10,10 @@
 		{ label: 'Claves', href: '/manager/access-codes' },
 	];
 
-	const activeNavbarHrefOverride = useState<string | null>('active-navbar-href-override', () => null);
+	const activeNavbarHrefOverride = useState<string | null>(
+		'active-navbar-href-override',
+		() => null,
+	);
 
 	// ponytail: O(N) scan of links array is safe as links count is small (<10). If links grow, map exact paths.
 	const isLinkActive = (href: string) => {
@@ -20,8 +23,8 @@
 		if (href === '/manager') {
 			if (route.path === '/manager') return true;
 			const otherLinksMatch = links
-				.filter(l => l.href !== '/manager')
-				.some(l => route.path === l.href || route.path.startsWith(l.href + '/'));
+				.filter((l) => l.href !== '/manager')
+				.some((l) => route.path === l.href || route.path.startsWith(l.href + '/'));
 			return route.path.startsWith('/manager/') && !otherLinksMatch;
 		}
 		return route.path === href || route.path.startsWith(href + '/');
@@ -73,7 +76,7 @@
 		@apply font-bold;
 	}
 	.navbar__link--inactive {
-		@apply font-medium text-muted-foreground;
+		@apply font-medium text-on-surface-variant;
 	}
 	.navbar__position-indicator {
 		@apply h-1 w-1 rounded-full bg-zinc-700 dark:bg-zinc-200;

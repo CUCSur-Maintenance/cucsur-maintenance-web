@@ -1,10 +1,10 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
-	import z from 'zod';
-	import { useForm } from 'vee-validate';
 	import { toTypedSchema } from '@vee-validate/zod';
-
-	import { Role } from '~/types/prisma-enums';
+	import { useForm } from 'vee-validate';
+	import { loginSchema } from '~/schemas/auth.zod';
+	import { Role } from '~/types/domain.types';
+	import type { ApiUser } from '~/types/users.types';
 
 	definePageMeta({ layout: 'auth' });
 	useHead({ title: 'Inicia sesión' });
@@ -17,20 +17,6 @@
 	const errorMessage = ref('');
 
 	const rememberMe = ref(false);
-
-	const loginSchema = z.object({
-		email: z
-			.email('Ingrese un correo electrónico válido.')
-			.min(1, 'El correo electrónico es obligatorio.')
-			.refine(
-				(val) =>
-					val.endsWith('@cucsur.udg.mx') ||
-					val.endsWith('@alumnos.udg.mx') ||
-					val.endsWith('@academicos.udg.mx'),
-				{ message: 'Debe ingresar un correo institucional válido (red UdeG).' },
-			),
-		password: z.string().min(1, 'La contraseña es obligatoria.'),
-	});
 
 	const { handleSubmit, errors, defineField } = useForm({
 		validationSchema: toTypedSchema(loginSchema),
@@ -58,7 +44,7 @@
 		errorMessage.value = '';
 
 		try {
-			const data = await $api<{ token: string; user: any }>('/auth/login', {
+			const data = await $api<{ token: string; user: ApiUser }>('/auth/login', {
 				method: 'POST',
 				body: {
 					email: values.email,
@@ -103,8 +89,8 @@
 				class="login__logo"
 			/>
 			<div class="flex flex-col">
-				<h1 class="text-3xl">CUCSur</h1>
-				<h2 class="text-xl text-muted-foreground">Reportes de Mantenimiento</h2>
+				<h1 class="text-4xl">CUCSur</h1>
+				<h2 class="text-xl text-on-surface-variant">Reportes de Mantenimiento</h2>
 			</div>
 			<form class="login__form" @submit.prevent="handleLogin">
 				<div class="flex flex-1 flex-col justify-center">
@@ -178,18 +164,18 @@
 					<div class="mb-6 flex items-center">
 						<label class="flex cursor-pointer items-center gap-2 select-none">
 							<div
-								class="relative flex h-5 w-5 items-center justify-center rounded-md border-2 border-foreground bg-background shadow-[2px_2px_0_0_var(--color-shadow)] transition-all duration-100 active:translate-x-[0.5px] active:translate-y-[0.5px] active:shadow-none"
+								class="relative flex h-5 w-5 items-center justify-center rounded-md border-2 border-outline bg-surface-bright shadow-[2px_2px_0_0_var(--color-shadow)] transition-all duration-100 active:translate-x-[0.5px] active:translate-y-[0.5px] active:shadow-none"
 							>
 								<input type="checkbox" v-model="rememberMe" class="sr-only" />
 								<Icon
 									v-if="rememberMe"
 									icon="ion:checkmark-sharp"
-									class="font-bold text-foreground"
+									class="font-bold text-on-surface"
 									:width="14"
 									:height="14"
 								/>
 							</div>
-							<span class="text-sm font-semibold text-muted-foreground"
+							<span class="text-sm font-semibold text-on-surface-variant"
 								>Recordar mi correo</span
 							>
 						</label>
@@ -237,7 +223,7 @@
 	@reference "@/assets/css/main.css";
 
 	.login {
-		@apply w-full max-w-4xl grid-cols-2 gap-6 rounded-2xl bg-white p-6 sm:grid sm:min-h-140 dark:bg-zinc-950;
+		@apply w-full max-w-4xl grid-cols-2 gap-6 rounded-2xl bg-surface-container p-6 sm:grid sm:min-h-140;
 		animation: login-enter 1s cubic-bezier(0.16, 1, 0.3, 1) both;
 	}
 
@@ -262,7 +248,7 @@
 		@apply flex flex-col gap-4;
 	}
 	.login__logo {
-		@apply aspect-square rounded-xl;
+		@apply aspect-square rounded-xl shadow-md shadow-blue-400/50;
 	}
 	.login__form {
 		@apply flex h-full flex-col gap-4;

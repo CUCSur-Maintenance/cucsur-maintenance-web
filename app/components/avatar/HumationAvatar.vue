@@ -51,13 +51,13 @@
 
 <template>
 	<div
-		class="humation-avatar-box relative shrink-0 overflow-hidden rounded-full border-4 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+		class="humation-avatar-box relative shrink-0 overflow-hidden rounded-full border-4 border-outline shadow-[4px_4px_0px_0px_var(--color-shadow)]"
 		:style="avatarStyles"
 	>
 		<div
 			v-if="bodyComponent"
 			class="absolute inset-0 z-10"
-			:style="{ transform: 'translateY(65%)' }"
+			:style="{ transform: 'translateY(63%)' }"
 		>
 			<component :is="bodyComponent" class="h-full w-full" />
 		</div>

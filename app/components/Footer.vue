@@ -24,7 +24,7 @@
 				</div>
 				<div>
 					<p class="text-h3">Centro Universitario de la Costa Sur</p>
-					<p class="text-label font-semibold text-muted-foreground">
+					<p class="text-label font-semibold text-on-surface-variant">
 						Sistema de Reportes de Fallas de Mantenimiento
 					</p>
 				</div>
@@ -37,10 +37,10 @@
 					<h3 class="footer__column-title">Acerca de</h3>
 					<ul class="footer__column-list">
 						<li>
-							<a href="#" class="footer__link">
+							<nuxt-link to="/credits" class="footer__link">
 								<Icon icon="ion:people-outline" />
 								<span>Créditos</span>
-							</a>
+							</nuxt-link>
 						</li>
 						<li>
 							<a href="#" class="footer__link">
@@ -128,8 +128,9 @@
 		</div>
 
 		<div class="footer__bottom">
-			<p class="text-label text-muted-foreground">
-				&copy; {{ new Date().getFullYear() }} UDG. Todos los derechos reservados.
+			<p class="text-label text-on-surface-variant">
+				&copy; {{ new Date().getFullYear() }} Centro Universitario de la Costa Sur. Todos
+				los derechos reservados.
 			</p>
 		</div>
 
@@ -143,10 +144,10 @@
 	@reference "@/assets/css/main.css";
 
 	.footer {
-		@apply relative overflow-hidden bg-white px-6 pt-12 pb-8 dark:bg-zinc-950;
+		@apply relative overflow-hidden bg-surface-container px-6 pt-12 pb-8;
 	}
 	.footer__header {
-		@apply flex flex-wrap items-center justify-between gap-6 border-b-2 border-foreground/10 pb-8;
+		@apply flex flex-wrap items-center justify-between gap-6 border-b-2 border-on-surface/10 pb-8;
 	}
 	.footer__branding {
 		@apply flex flex-wrap items-center gap-4;
@@ -161,18 +162,18 @@
 		@apply grid grid-cols-2 gap-8 sm:grid-cols-4;
 	}
 	.footer__column-title {
-		@apply mb-4 font-display text-sm font-bold tracking-wider text-foreground uppercase;
+		@apply mb-4 font-display text-sm font-bold tracking-wider text-on-surface uppercase;
 	}
 	.footer__column-list {
 		@apply flex flex-col gap-2;
 	}
 	.footer__link {
-		@apply flex items-center gap-2 text-sm font-medium text-muted-foreground decoration-2 underline-offset-2 transition-colors duration-150 hover:text-foreground hover:underline;
+		@apply flex items-center gap-2 text-sm font-medium text-on-surface-variant decoration-2 underline-offset-2 transition-colors duration-150 hover:text-on-surface hover:underline;
 	}
 	.footer__bottom {
-		@apply mt-8 flex items-center justify-between border-t-2 border-foreground/10 pt-6;
+		@apply mt-8 flex items-center justify-between border-t-2 border-on-surface/10 pt-6;
 	}
 	.footer__decorative-text {
-		@apply absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/3 font-display text-[300px] leading-none font-bold text-muted-foreground select-none;
+		@apply absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/3 font-super text-[300px] leading-none font-black text-on-surface-variant select-none;
 	}
 </style>

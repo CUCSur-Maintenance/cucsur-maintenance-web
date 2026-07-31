@@ -233,7 +233,7 @@
 
 <template>
 	<div class="mx-auto max-w-125">
-		<section class="rounded-3xl bg-white p-6 dark:bg-zinc-950">
+		<section class="rounded-3xl bg-surface-container p-6">
 			<header v-if="!generated" class="mb-6 space-y-2">
 				<div
 					class="box mx-auto w-fit bg-brutalist-yellow text-black dark:bg-brutalist-purple dark:text-white"
@@ -241,7 +241,7 @@
 					<Icon icon="ion:key" width="42" height="42" />
 				</div>
 				<h1>Claves de Registro</h1>
-				<p class="text-label text-center font-bold text-muted-foreground">
+				<p class="text-label text-center font-bold text-on-surface-variant">
 					Genera claves de registro para los <span class="italic">Jefes de Área</span> y
 					<span class="italic">Personal de Mantenimiento</span>..
 				</p>
@@ -272,13 +272,13 @@
 
 							<div
 								v-if="selectedDepartment"
-								class="flex items-center justify-between gap-3 rounded-xl border-2 border-foreground bg-background p-3 shadow-[2px_2px_0px_0px_var(--color-shadow)]"
+								class="flex items-center justify-between gap-3 rounded-xl border-2 border-outline bg-surface-container-high p-3 shadow-[2px_2px_0px_0px_var(--color-shadow)]"
 							>
 								<div class="min-w-0">
-									<p class="font-bold text-foreground">
+									<p class="font-bold text-on-surface">
 										{{ selectedDepartment.name }}
 									</p>
-									<p class="text-caption text-muted-foreground">
+									<p class="text-caption text-on-surface-variant">
 										Área seleccionado
 									</p>
 								</div>
@@ -368,7 +368,7 @@
 
 					<div class="space-y-1">
 						<h2 class="text-h1">Listo.</h2>
-						<p class="text-label text-muted-foreground">
+						<p class="text-label text-on-surface-variant">
 							Envia este código a tu
 							<span class="text-body-bold">{{ selectedRoleLabel }}</span>
 							<span> para su registro.</span>
@@ -376,7 +376,7 @@
 					</div>
 
 					<p
-						class="font-display text-lg font-black tracking-wider break-all text-foreground"
+						class="font-display text-lg font-black tracking-wider break-all text-on-surface"
 					>
 						{{ generatedCode }}
 					</p>
@@ -403,9 +403,9 @@
 			</Transition>
 		</section>
 
-		<BaseModal v-model="isDepartmentModalOpen" size="lg" title="Seleccionar área">
+		<Modal v-model="isDepartmentModalOpen" size="lg" title="Seleccionar área">
 			<div class="space-y-4">
-				<p class="text-label text-muted-foreground">
+				<p class="text-label text-on-surface-variant">
 					Elige el área que quedará vinculada al código de jefe de área.
 				</p>
 
@@ -421,7 +421,7 @@
 								accessFilter === key && key === 'public',
 							'bg-brutalist-purple text-white':
 								accessFilter === key && key === 'private',
-							'bg-zinc-100 text-muted-foreground dark:bg-zinc-800':
+							'bg-zinc-100 text-on-surface-variant dark:bg-zinc-800':
 								accessFilter !== key,
 						}"
 						@click="accessFilter = accessFilter === key ? 'all' : key"
@@ -448,14 +448,14 @@
 
 				<div
 					v-if="departmentsPending && departments.length === 0"
-					class="py-8 text-center font-semibold text-muted-foreground"
+					class="py-8 text-center font-semibold text-on-surface-variant"
 				>
 					Cargando áreas...
 				</div>
 
 				<div
 					v-else-if="departments.length === 0"
-					class="py-8 text-center font-semibold text-muted-foreground"
+					class="py-8 text-center font-semibold text-on-surface-variant"
 				>
 					No se encontraron áreas.
 				</div>
@@ -464,7 +464,7 @@
 					<div
 						v-for="department in departments"
 						:key="department.id"
-						class="box mb-2 flex cursor-pointer items-center justify-between rounded-xl bg-background p-3 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+						class="box mb-2 flex cursor-pointer items-center justify-between rounded-xl bg-surface-container p-3 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
 						:class="{
 							'border-primary bg-zinc-100! dark:bg-zinc-800!':
 								selectedDepartment?.id === department.id,
@@ -473,7 +473,7 @@
 					>
 						<div class="flex items-center gap-3">
 							<div
-								class="rounded-lg bg-zinc-100 p-2 text-foreground dark:bg-zinc-800"
+								class="rounded-lg bg-zinc-100 p-2 text-on-surface dark:bg-zinc-800"
 							>
 								<Icon
 									:icon="department.isPublic ? 'ion:earth' : 'ion:lock-closed'"
@@ -482,11 +482,11 @@
 								/>
 							</div>
 							<div>
-								<p class="font-sans font-bold text-foreground">
+								<p class="font-sans font-bold text-on-surface">
 									{{ department.name }}
 								</p>
 								<div
-									class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground"
+									class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-on-surface-variant"
 								>
 									<span v-if="department.head" class="font-medium">
 										Jefe: {{ department.head.name }}
@@ -520,7 +520,7 @@
 				</div>
 
 				<!-- Pagination component inside the modal -->
-				<BasePagination
+				<Pagination
 					v-if="modalMeta && modalMeta.lastPage > 1"
 					v-model="modalPage"
 					:has-next-page="modalMeta.hasNextPage"
@@ -540,7 +540,7 @@
 					Cerrar
 				</button>
 			</template>
-		</BaseModal>
+		</Modal>
 	</div>
 </template>
 <style scoped>

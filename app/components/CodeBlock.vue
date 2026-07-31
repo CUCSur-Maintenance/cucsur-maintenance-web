@@ -1,6 +1,6 @@
 <script setup lang="ts">
-	import { ref, watch } from 'vue';
 	import { codeToHtml } from 'shiki';
+	import { ref, watch } from 'vue';
 
 	const props = withDefaults(
 		defineProps<{
@@ -11,7 +11,7 @@
 		{
 			lang: 'html',
 			theme: 'catppuccin-mocha',
-		}
+		},
 	);
 
 	const highlightedCode = ref('');
@@ -25,7 +25,7 @@
 				theme: props.theme,
 			});
 		},
-		{ immediate: true }
+		{ immediate: true },
 	);
 </script>
 
@@ -37,17 +37,17 @@
 	@reference "../assets/css/main.css";
 
 	.shiki-code-wrapper {
-		@apply overflow-hidden rounded-xl border-2 border-foreground;
+		@apply overflow-hidden rounded-xl border-2 border-outline;
 		min-height: 1em;
 		box-shadow: 2px 2px 0px 0px var(--color-shadow);
 	}
 
 	/* Overriding Shiki's default pre styles to match the project's brutalist aesthetic */
 	:deep(pre) {
-		@apply !m-0 !p-4 !text-sm !leading-relaxed !overflow-x-auto;
+		@apply !m-0 !overflow-x-auto !p-4 !text-sm !leading-relaxed;
 	}
 
 	:deep(code) {
-		@apply !bg-transparent !p-0 !border-none !shadow-none;
+		@apply !border-none !bg-transparent !p-0 !shadow-none;
 	}
 </style>

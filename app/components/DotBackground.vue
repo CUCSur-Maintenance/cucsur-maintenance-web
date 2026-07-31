@@ -17,10 +17,7 @@
 
 <template>
 	<div :class="cn('relative', props.class)">
-		<div
-			:style="dotStyle"
-			:class="cn('fixed inset-0 -z-10', props.color ?? 'bg-background-secondary')"
-		/>
+		<div :style="dotStyle" :class="cn('fixed inset-0 -z-10', props.color ?? 'bg-surface')" />
 		<slot />
 	</div>
 </template>

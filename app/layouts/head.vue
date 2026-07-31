@@ -83,7 +83,7 @@
 		@apply font-bold;
 	}
 	.navbar__link--inactive {
-		@apply font-medium text-muted-foreground;
+		@apply font-medium text-on-surface-variant;
 	}
 	.navbar__position-indicator {
 		@apply h-1 w-1 rounded-full bg-zinc-700 dark:bg-zinc-200;

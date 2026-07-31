@@ -1,72 +1,19 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/alan-sans';
+@import '@fontsource/poppins/400.css';
+@import '@fontsource/poppins/500.css';
+@import '@fontsource/poppins/600.css';
+@import '@fontsource/poppins/700.css';
+@import '@fontsource/poppins/800.css';
+@import '@fontsource/poppins/900.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@font-face {
-	font-family: 'Inter';
-	font-weight: 400;
-	font-display: swap;
-	src: url('../fonts/Inter/static/Inter_18pt-Regular.ttf') format('truetype');
-}
-@font-face {
-	font-family: 'Inter';
-	font-weight: 500;
-	font-display: swap;
-	src: url('../fonts/Inter/static/Inter_18pt-Medium.ttf') format('truetype');
-}
-@font-face {
-	font-family: 'Inter';
-	font-weight: 600;
-	font-display: swap;
-	src: url('../fonts/Inter/static/Inter_18pt-SemiBold.ttf') format('truetype');
-}
-@font-face {
-	font-family: 'Inter';
-	font-weight: 700;
-	font-display: swap;
-	src: url('../fonts/Inter/static/Inter_18pt-Bold.ttf') format('truetype');
-}
-@font-face {
-	font-family: 'Inter';
-	font-weight: 900;
-	font-display: swap;
-	src: url('../fonts/Inter/static/Inter_18pt-Black.ttf') format('truetype');
-}
-
-@font-face {
-	font-family: 'Poppins';
-	font-weight: 400;
-	font-display: swap;
-	src: url('../fonts/Poppins/Poppins-Regular.ttf') format('truetype');
-}
-@font-face {
-	font-family: 'Poppins';
-	font-weight: 500;
-	font-display: swap;
-	src: url('../fonts/Poppins/Poppins-Medium.ttf') format('truetype');
-}
-@font-face {
-	font-family: 'Poppins';
-	font-weight: 600;
-	font-display: swap;
-	src: url('../fonts/Poppins/Poppins-SemiBold.ttf') format('truetype');
-}
-@font-face {
-	font-family: 'Poppins';
-	font-weight: 700;
-	font-display: swap;
-	src: url('../fonts/Poppins/Poppins-Bold.ttf') format('truetype');
-}
-@font-face {
-	font-family: 'Poppins';
-	font-weight: 900;
-	font-display: swap;
-	src: url('../fonts/Poppins/Poppins-Black.ttf') format('truetype');
-}
-
 @theme {
-	--font-sans: 'Inter', sans-serif;
+	--font-sans: 'Inter Variable', 'Inter', sans-serif;
 	--font-display: 'Poppins', sans-serif;
+	--font-super: 'Alan Sans Variable', 'Alan Sans', sans-serif;
 
 	/* Colors */
 	--color-primary: var(--color-blue-500);
@@ -78,18 +25,30 @@
 	--color-brutalist-cyan: #00e0c6;
 	--color-brutalist-orange: #ff9f1c;
 	--color-brutalist-pink: #ff6b9d;
-	--color-muted-shadow: var(--color-zinc-600);
 
 	/* Semantic colors (light defaults) */
-	--color-background: var(--color-white);
-	--color-background-secondary: var(--color-zinc-100);
-	--color-background-focused: #eff6ff;
-	--color-headers: var(--color-white);
-	--color-foreground: var(--color-black);
-	--color-muted-foreground: var(--color-zinc-600);
+	--color-surface-field-focus: #eff6ff;
+
+	--color-surface-dim: var(--color-white);
+	--color-surface: var(--color-zinc-100);
+	--color-surface-bright: var(--color-white);
+
+	--color-surface-container-low: var(--color-white);
+	--color-inverse-surface-container-low: var(--color-zinc-950);
+	--color-surface-container: var(--color-white);
+	--color-sc-hover: var(--color-zinc-100); /* surface container hover */
+	--color-surface-container-high: var(--color-zinc-50);
+	--color-sch-hover: var(--color-zinc-100); /* surface container high hover */
+	--color-inverse-surface-container-high: var(--color-zinc-900);
+
+	--color-on-surface: var(--color-zinc-800);
+	--color-inverse-on-surface: var(--color-zinc-100);
+	--color-on-surface-variant: var(--color-zinc-600);
+
+	--color-outline: var(--color-zinc-950); /* borders */
+	--color-outline-variant: var(--color-zinc-400);
+	--color-shadow: var(--color-zinc-700);
 	--color-dot: rgba(0, 0, 0, 0.3);
-	--color-muted-border: var(--color-zinc-400);
-	--color-shadow: var(--color-zinc-800);
 }
 
 @layer theme {
@@ -117,45 +76,58 @@
 
 	.dark {
 		--color: 0deg 0% 0%;
-		--color-background: var(--color-zinc-900);
-		--color-background-secondary: var(--color-zinc-900);
-		--color-background-focused: #27272a;
-		--color-headers: var(--color-zinc-950);
-		--color-foreground: var(--color-white);
-		--color-muted-foreground: var(--color-zinc-300);
-		--color-dot: rgba(255, 255, 255, 0.15);
-		--color-muted-border: var(--color-zinc-500);
+		--color-surface-field-focus: #1d1d1e;
+
+		--color-surface-dim: var(--color-zinc-950);
+		--color-surface: var(--color-zinc-900);
+		--color-surface-bright: var(--color-zinc-900);
+
+		--color-surface-container-low: var(--color-zinc-950);
+		--color-inverse-surface-container-low: var(--color-white);
+		--color-surface-container: #101013;
+		--color-sc-hover: var(--color-zinc-900);
+		--color-surface-container-high: var(--color-zinc-900);
+		--color-sch-hover: var(--color-zinc-800);
+		--color-inverse-surface-container-high: var(--color-zinc-50);
+
+		--color-on-surface: var(--color-zinc-100);
+		--color-inverse-on-surface: var(--color-zinc-800);
+		--color-on-surface-variant: var(--color-zinc-300);
+
+		--color-outline: var(--color-zinc-50);
+		--color-outline-variant: var(--color-zinc-500);
 		--color-shadow: var(--color-zinc-300);
+		--color-dot: rgba(255, 255, 255, 0.15);
 	}
 }
 
 @layer base {
 	body {
-		@apply bg-background font-sans text-base text-foreground;
+		@apply bg-surface-bright font-sans text-base text-on-surface;
 	}
 
 	h1 {
-		@apply font-display text-3xl leading-snug font-bold text-foreground md:text-4xl lg:text-5xl;
+		@apply font-super text-3xl leading-snug font-extrabold text-on-surface md:text-4xl lg:text-5xl;
 	}
 	h2 {
-		@apply font-display text-xl leading-snug font-bold text-foreground md:text-2xl;
+		@apply font-display text-xl leading-snug font-bold text-on-surface md:text-2xl;
 	}
 	h3 {
-		@apply font-display text-lg leading-snug font-bold text-foreground md:text-xl;
+		@apply font-display text-lg leading-snug font-bold text-on-surface md:text-xl;
 	}
 
 	select {
-		@apply rounded-xl border-2 border-foreground bg-background p-3 text-base shadow-[2px_2px_0px_0px_var(--color-shadow)] outline-0;
+		@apply rounded-xl border-2 border-outline bg-surface-container-high p-3 text-base shadow-[2px_2px_0px_0px_var(--color-shadow)] outline-0;
 	}
 
 	input[type='date'] {
-		@apply cursor-pointer rounded-3xl border-2 bg-background px-4 py-3 font-sans text-xs font-medium text-foreground shadow-[2px_2px_0px_0px_var(--color-shadow)] outline-0 transition-all duration-100 ease-out select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
+		@apply cursor-pointer rounded-3xl border-2 bg-surface-container-high px-4 py-3 font-sans text-xs font-medium text-on-surface shadow-[2px_2px_0px_0px_var(--color-shadow)] outline-0 transition-all duration-100 ease-out select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
 	}
 }
 
 /* Clases de variante tipográfica */
 /* Úsalas cuando el elemento HTML no coincide con la variante visual deseada  */
-/* Ej: <span class="text-h1"> o <p class="text-label text-muted-foreground">  */
+/* Ej: <span class="text-h1"> o <p class="text-label text-on-surface-variant">  */
 @layer components {
 	.shadow-elevation-low,
 	.shadow-low {
@@ -173,7 +145,7 @@
 	}
 
 	.text-h1 {
-		@apply font-display text-3xl leading-snug font-bold text-foreground md:text-4xl lg:text-5xl;
+		@apply font-display text-3xl leading-snug font-bold text-on-surface md:text-4xl lg:text-5xl;
 	}
 	.text-h2 {
 		@apply font-display text-xl leading-snug font-bold md:text-2xl;
@@ -211,24 +183,24 @@
 		}
 	}
 	.input-box {
-		@apply flex flex-row items-center rounded-xl border-2 border-foreground bg-background py-1 transition-colors duration-150;
+		@apply flex flex-row items-center rounded-xl border-2 border-outline bg-surface-container-high py-1 transition-colors duration-150;
 		box-shadow: 2px 2px 0 0 var(--color-shadow);
 
 		&:focus-within {
-			@apply bg-background-focused;
+			@apply bg-surface-field-focus;
 		}
 		&.input-box--error {
 			@apply border-danger;
 		}
 	}
 	.input-field {
-		@apply w-full flex-1 bg-transparent p-2 font-sans text-base font-medium text-foreground outline-none placeholder:text-muted-foreground;
+		@apply w-full flex-1 bg-transparent p-2 font-sans text-base font-medium text-on-surface outline-none placeholder:text-on-surface-variant;
 	}
 	.input-icon {
-		@apply flex items-center pl-4 text-foreground;
+		@apply flex items-center pl-4 text-on-surface;
 	}
 	.input-toggle {
-		@apply flex items-center pr-4 text-foreground;
+		@apply flex items-center pr-4 text-on-surface;
 	}
 	.input-error {
 		@apply mt-1 block text-sm font-bold text-danger;
@@ -236,11 +208,11 @@
 
 	/* Textarea */
 	.textarea {
-		@apply w-full rounded-xl border-2 border-foreground bg-background p-4 font-sans text-base font-medium text-foreground outline-2 outline-primary transition-colors duration-150 outline-none placeholder:text-muted-foreground;
+		@apply w-full rounded-xl border-2 border-outline bg-surface-container-high p-4 font-sans text-base font-medium text-on-surface outline-2 outline-primary transition-colors duration-150 outline-none placeholder:text-on-surface-variant;
 		box-shadow: 2px 2px 0 0 var(--color-shadow);
 
 		&:focus-within {
-			@apply bg-background-focused;
+			@apply bg-surface-field-focus;
 		}
 		&.input-box--error {
 			@apply border-danger;
@@ -250,15 +222,15 @@
 	/* Select */
 	.select {
 		appearance: base-select;
-		@apply cursor-pointer rounded-xl border-2 border-foreground bg-background p-3 font-sans text-base font-medium text-foreground transition-colors duration-150 outline-none;
+		@apply cursor-pointer rounded-xl border-2 border-outline bg-surface-container-high p-3 font-sans text-base font-medium text-on-surface transition-colors duration-150 outline-none;
 		box-shadow: 2px 2px 0 0 var(--color-shadow);
 
 		&:focus {
-			@apply bg-background-focused;
+			@apply bg-surface-field-focus;
 		}
 		&::picker(select) {
 			appearance: base-select;
-			@apply rounded-xl border-2 border-foreground bg-background font-sans text-base text-foreground;
+			@apply rounded-xl border-2 border-outline bg-surface-container-high font-sans text-base text-on-surface;
 			box-shadow: 2px 2px 0 0 var(--color-shadow);
 		}
 		option {
@@ -266,10 +238,10 @@
 
 			&:hover,
 			&:focus {
-				@apply bg-background-focused;
+				@apply bg-surface-field-focus;
 			}
 			&:checked {
-				@apply bg-muted-foreground font-bold text-background;
+				@apply bg-on-surface-variant font-bold text-inverse-on-surface;
 			}
 		}
 	}
@@ -279,7 +251,7 @@
 
 	/* Box */
 	.box {
-		@apply rounded-xl border-2 border-foreground bg-primary p-3 text-white;
+		@apply rounded-xl border-2 border-outline bg-primary p-3 text-white;
 		box-shadow: 2px 2px 0px 0px var(--color-shadow);
 	}
 	.box--clickable {
@@ -288,7 +260,7 @@
 
 	/* Button */
 	.btn {
-		@apply inline-flex w-fit cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-foreground bg-primary px-6 py-2 font-display font-bold tracking-wide text-white transition-all duration-100 ease-out select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
+		@apply inline-flex w-fit cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-outline bg-primary px-6 py-2 font-display font-bold tracking-wide text-white transition-all duration-100 ease-out select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
 		box-shadow: 4px 4px 0px 0px var(--color-shadow);
 	}
 	.btn--primary {
@@ -298,7 +270,7 @@
 		@apply bg-secondary;
 	}
 	.btn--nothing {
-		@apply bg-background text-foreground;
+		@apply bg-surface-container-high text-on-surface;
 	}
 	.btn--danger {
 		@apply bg-danger;
@@ -312,12 +284,12 @@
 
 	/* Tag */
 	.tag {
-		@apply inline-flex items-center gap-1.5 rounded-lg border-2 border-foreground px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)];
+		@apply inline-flex items-center gap-1.5 rounded-lg border-2 border-outline px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)];
 	}
 
 	/* Pill */
 	.pill {
-		@apply cursor-pointer rounded-3xl border-2 border-foreground bg-background px-4 py-1 font-sans text-xs font-medium text-foreground shadow-[2px_2px_0px_0px_var(--color-shadow)] transition-all duration-100 ease-out select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
+		@apply cursor-pointer rounded-3xl border-2 border-outline bg-surface-container-high px-4 py-1 font-sans text-xs font-medium text-on-surface shadow-[2px_2px_0px_0px_var(--color-shadow)] transition-all duration-100 ease-out select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
 	}
 	.pill--disabled {
 		@apply cursor-not-allowed opacity-50 shadow-none active:translate-x-0 active:translate-y-0;
@@ -325,41 +297,41 @@
 
 	/* Table */
 	.table-wrapper {
-		@apply overflow-x-auto rounded-xl border-2 border-foreground bg-background-secondary;
+		@apply overflow-x-auto rounded-xl border-2 border-outline bg-surface;
 		box-shadow: 2px 2px 0px 0px var(--color-shadow);
 	}
 	.table {
-		@apply min-h-[340px] w-full border-collapse bg-background font-sans text-sm;
+		@apply min-h-85 w-full border-collapse bg-surface-container-high font-sans text-sm;
 	}
 	.table thead {
-		@apply bg-background-secondary;
+		@apply bg-surface;
 	}
 	.table thead tr {
-		@apply border-b-2 border-foreground;
+		@apply border-b-2 border-outline;
 	}
 	.table th {
-		@apply px-4 py-3 text-left font-display text-xs font-bold tracking-wide text-foreground uppercase;
+		@apply px-4 py-3 text-left font-display text-xs font-bold tracking-wide text-on-surface uppercase;
 	}
 	.table tbody tr {
-		@apply border border-t border-foreground/10 transition-colors duration-100;
+		@apply border border-t border-on-surface/10 transition-colors duration-100;
 
 		&:hover {
-			@apply bg-background-secondary;
+			@apply bg-surface;
 		}
 	}
 	.table td {
-		@apply px-4 py-3 font-sans text-sm text-foreground;
+		@apply px-4 py-3 font-sans text-sm text-on-surface;
 	}
 	.table tfoot tr {
-		@apply border-t-2 border-foreground bg-background-secondary;
+		@apply border-t-2 border-outline bg-surface;
 	}
 	.table tfoot td {
-		@apply px-4 py-3 font-sans text-sm font-semibold text-foreground;
+		@apply px-4 py-3 font-sans text-sm font-semibold text-on-surface;
 	}
 
 	/* Table variants */
 	.table--striped tbody tr:nth-child(even) {
-		@apply bg-background-secondary;
+		@apply bg-surface;
 	}
 	.table--compact th,
 	.table--compact td,
@@ -369,7 +341,7 @@
 
 	/* Section */
 	.brutalist-section {
-		@apply mr-[6px] rounded-2xl border-2 border-foreground bg-background p-6 transition-all duration-300;
+		@apply mr-1.5 rounded-2xl border-2 border-outline bg-surface-container-high p-6 transition-all duration-300;
 		box-shadow: 6px 6px 0px 0px var(--color-shadow);
 	}
 	.brutalist-section.border-b-brutalist-cyan {
@@ -418,12 +390,12 @@ option,
 /* --- Badge Block --- */
 .report-status-badge,
 .user-status-badge {
-	@apply inline-flex items-center gap-1.5 leading-none text-foreground;
+	@apply inline-flex items-center gap-1.5 leading-none text-on-surface;
 }
 .report-status-badge::before,
 .user-status-badge::before {
 	content: '';
-	@apply h-2 w-2 rounded-full border border-foreground/30 bg-zinc-400;
+	@apply h-2 w-2 rounded-full border border-outline/30 bg-zinc-400;
 }
 /* Badge Modifiers */
 .report-status-badge--pending-approval::before {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-	import { ref, computed, watch } from 'vue';
 	import { Icon } from '@iconify/vue';
+	import { computed, ref, watch } from 'vue';
 	import {
 		type AvatarConfig,
 		AVATAR_CATALOG,
@@ -8,7 +8,6 @@
 		DEFAULT_AVATAR,
 	} from '~/constants/avatarConfig';
 	import HumationAvatar from './HumationAvatar.vue';
-	import BaseModal from '../BaseModal.vue';
 
 	const isOpen = defineModel<boolean>({ default: false });
 
@@ -121,7 +120,7 @@
 </script>
 
 <template>
-	<BaseModal v-model="isOpen" title="¡Personaliza tu Avatar!" size="5xl">
+	<Modal v-model="isOpen" title="¡Personaliza tu Avatar!" size="5xl">
 		<div class="grid grid-cols-1 gap-8 py-4 md:grid-cols-12">
 			<!-- Columna Izquierda: Vista Previa y Botón Aleatorio -->
 			<div class="flex flex-col items-center justify-start gap-4 md:col-span-4">
@@ -157,11 +156,11 @@
 							v-for="optId in AVATAR_CATALOG.slots[activeSlot]"
 							:key="optId"
 							type="button"
-							class="flex items-center overflow-hidden rounded-2xl border-3 text-left shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-transform duration-300 ease-in-out hover:-translate-y-0.5"
+							class="flex items-center overflow-hidden rounded-2xl border-3 border-outline text-left shadow-[2px_2px_0px_0px_var(--color-shadow)] transition-transform duration-300 ease-in-out hover:-translate-y-0.5"
 							:class="
 								localConfig[activeSlot] === optId
-									? 'border-black bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-black'
-									: 'border-black bg-white text-black dark:bg-zinc-950 dark:text-white'
+									? 'bg-inverse-surface-container-low text-inverse-on-surface dark:border-white'
+									: 'bg-surface-container-low text-on-surface'
 							"
 							@click="localConfig[activeSlot] = optId"
 						>
@@ -198,9 +197,7 @@
 							<Icon :icon="colorAttr.icon" />
 							Color de {{ colorAttr.name }}
 						</span>
-						<div
-							class="rounded-2xl border-3 border-black bg-zinc-50 p-4 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:bg-zinc-900"
-						>
+						<div class="box border-3 bg-surface-container-high p-4">
 							<div class="flex flex-wrap items-center justify-start gap-3">
 								<button
 									v-for="color in AVATAR_CATALOG.colors[colorAttr.id]"
@@ -233,5 +230,5 @@
 			</button>
 			<button type="button" class="btn uppercase" @click="handleSave">Guardar</button>
 		</template>
-	</BaseModal>
+	</Modal>
 </template>

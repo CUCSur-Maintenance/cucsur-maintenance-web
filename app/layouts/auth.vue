@@ -46,13 +46,13 @@
 	@reference "@/assets/css/main.css";
 
 	.settings-button-container {
-		@apply fixed top-2 right-2 z-200 flex h-fit w-fit gap-2 self-end rounded-xl bg-white pt-2 pr-3 pb-3 pl-2 dark:bg-zinc-950;
+		@apply fixed top-2 right-2 z-200 flex h-fit w-fit gap-2 self-end rounded-xl bg-surface-container pt-2 pr-3 pb-3 pl-2;
 	}
 	.settings-menu {
-		@apply absolute top-[130%] -right-3 mt-2 flex w-48 flex-col overflow-hidden rounded-xl bg-white py-1 dark:bg-black;
+		@apply absolute top-[130%] -right-3 mt-2 flex w-48 flex-col overflow-hidden rounded-xl bg-surface-container py-1;
 	}
 	.settings-menu__item {
-		@apply flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium text-foreground transition-colors duration-100 hover:bg-background-focused;
+		@apply flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium text-on-surface transition-colors duration-100 hover:bg-sc-hover;
 	}
 	.settings-menu__item--no-hover {
 		@apply cursor-default hover:bg-transparent;

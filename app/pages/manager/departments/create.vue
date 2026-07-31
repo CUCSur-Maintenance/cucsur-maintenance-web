@@ -1,10 +1,10 @@
 <script setup lang="ts">
-	import { ref, computed, watch } from 'vue';
-	import { Icon } from '@iconify/vue';
-	import z from 'zod';
 	import { ROLE_CONFIG } from '#imports';
-	import { Role } from '~/types/prisma-enums';
+	import { Icon } from '@iconify/vue';
+	import { computed, ref, watch } from 'vue';
+	import z from 'zod';
 	import type { ApiResponse } from '~/types/api';
+	import { Role } from '~/types/domain.types';
 
 	definePageMeta({ layout: 'manager' });
 	useHead({ title: 'Crear Área' });
@@ -176,13 +176,13 @@
 </script>
 
 <template>
-	<div class="mx-auto max-w-125 space-y-4 rounded-3xl bg-white p-6 dark:bg-zinc-950">
+	<div class="mx-auto max-w-125 space-y-4 rounded-3xl bg-surface-container p-6">
 		<header class="mb-6 space-y-2">
 			<div class="box mx-auto w-fit bg-brutalist-green text-white">
 				<Icon icon="ion:business" width="42" height="42" />
 			</div>
 			<h1>Crear Área</h1>
-			<p class="text-label text-center font-bold text-muted-foreground">
+			<p class="text-label text-center font-bold text-on-surface-variant">
 				Agrega una nueva área del CUCSur.
 			</p>
 		</header>
@@ -275,11 +275,11 @@
 
 				<div
 					v-if="selectedHead"
-					class="flex items-center justify-between rounded-xl border-2 border-foreground bg-zinc-50 p-3 shadow-[2px_2px_0px_0px_var(--color-shadow)] dark:bg-zinc-900"
+					class="flex items-center justify-between rounded-xl border-2 border-outline bg-zinc-50 p-3 shadow-[2px_2px_0px_0px_var(--color-shadow)] dark:bg-zinc-900"
 				>
 					<div>
-						<p class="font-sans font-bold text-foreground">{{ selectedHead.name }}</p>
-						<p class="text-xs text-muted-foreground">{{ selectedHead.email }}</p>
+						<p class="font-sans font-bold text-on-surface">{{ selectedHead.name }}</p>
+						<p class="text-xs text-on-surface-variant">{{ selectedHead.email }}</p>
 						<p
 							v-if="selectedHead.department"
 							class="mt-1 text-xs font-semibold text-primary"
@@ -328,7 +328,7 @@
 	</div>
 
 	<!-- Selector Modal -->
-	<BaseModal v-model="isSelectHeadModalOpen" size="xl" title="Seleccionar Jefe de Área">
+	<Modal v-model="isSelectHeadModalOpen" size="xl" title="Seleccionar Jefe de Área">
 		<div class="space-y-4">
 			<!-- Search bar -->
 			<div class="input-group mb-2">
@@ -348,13 +348,13 @@
 			<!-- List -->
 			<div
 				v-if="headsPending && departmentHeads.length === 0"
-				class="py-8 text-center text-muted-foreground"
+				class="py-8 text-center text-on-surface-variant"
 			>
 				Cargando usuarios...
 			</div>
 			<div
 				v-else-if="departmentHeads.length === 0"
-				class="py-8 text-center text-muted-foreground"
+				class="py-8 text-center text-on-surface-variant"
 			>
 				No se encontraron usuarios.
 			</div>
@@ -362,7 +362,7 @@
 				<div
 					v-for="head in departmentHeads"
 					:key="head.id"
-					class="box mb-2 flex cursor-pointer items-center justify-between rounded-xl bg-background p-3 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+					class="box mb-2 flex cursor-pointer items-center justify-between rounded-xl bg-surface-container p-3 transition-colors hover:bg-sc-hover"
 					:class="{
 						'border-primary bg-zinc-100! dark:bg-zinc-800!':
 							tempSelectedHead?.id === head.id,
@@ -372,11 +372,14 @@
 					<div class="flex items-center gap-3">
 						<UserAvatar :avatar="head.avatar" size="md" class="shadow-none" />
 						<div>
-							<p class="font-sans font-bold text-foreground">
+							<p class="font-sans font-bold text-on-surface">
 								{{ head.name }}
 							</p>
-							<p class="text-xs text-muted-foreground">{{ head.email }}</p>
-							<p v-if="head.department" class="mt-1 text-[10px] font-semibold text-primary">
+							<p class="text-xs text-on-surface-variant">{{ head.email }}</p>
+							<p
+								v-if="head.department"
+								class="mt-1 text-[10px] font-semibold text-primary"
+							>
 								Actualmente en: {{ head.department.name }}
 							</p>
 						</div>
@@ -384,16 +387,13 @@
 					<div class="flex items-center gap-2">
 						<span
 							v-if="ROLE_CONFIG[head.role as Role]"
-							class="inline-flex items-center gap-1 rounded-lg border-2 border-foreground px-2 py-0.5 text-[10px] font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
+							class="inline-flex items-center gap-1 rounded-lg border-2 border-outline px-2 py-0.5 text-[10px] font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
 							:style="{
 								backgroundColor: ROLE_CONFIG[head.role as Role].color,
 								color: ROLE_CONFIG[head.role as Role].textColor,
 							}"
 						>
-							<Icon
-								:icon="ROLE_CONFIG[head.role as Role].icon"
-								class="text-xs"
-							/>
+							<Icon :icon="ROLE_CONFIG[head.role as Role].icon" class="text-xs" />
 							{{ ROLE_CONFIG[head.role as Role].label }}
 						</span>
 						<Icon
@@ -406,7 +406,7 @@
 			</div>
 
 			<!-- Pagination component inside the modal -->
-			<BasePagination
+			<Pagination
 				v-if="modalMeta && modalMeta.lastPage > 1"
 				v-model="modalPage"
 				:has-next-page="modalMeta.hasNextPage"
@@ -432,7 +432,7 @@
 				</button>
 			</div>
 		</template>
-	</BaseModal>
+	</Modal>
 </template>
 
 <style scoped>

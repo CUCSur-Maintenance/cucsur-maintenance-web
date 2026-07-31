@@ -35,7 +35,7 @@
 	<DotBackground class="min-h-dvh w-full">
 		<AppNavbar
 			home-href="/technician"
-			notifications-href="/shared/notifications"
+			notifications-href="/technician/notifications"
 			profile-href="/technician/profile"
 		>
 			<li v-for="link in links" :key="link.href">
@@ -78,7 +78,7 @@
 		@apply font-bold;
 	}
 	.navbar__link--inactive {
-		@apply font-medium text-muted-foreground;
+		@apply font-medium text-on-surface-variant;
 	}
 	.navbar__position-indicator {
 		@apply h-1 w-1 rounded-full bg-zinc-700 dark:bg-zinc-200;

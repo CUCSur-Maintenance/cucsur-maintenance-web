@@ -8,7 +8,7 @@
 
 <template>
 	<h1 class="text-center">¿Qué tipo de atención necesitas?</h1>
-	<p class="mt-2 text-center font-medium text-muted-foreground">
+	<p class="mt-2 text-center font-medium text-on-surface-variant">
 		Selecciona la opción que mejor describa tu situación.
 	</p>
 	<div class="options">
@@ -60,7 +60,7 @@
 		@apply mt-8 flex flex-wrap justify-center gap-6;
 	}
 	.card {
-		@apply w-100 space-y-3 rounded-xl bg-white p-6 transition-transform dark:bg-zinc-950;
+		@apply w-100 space-y-3 rounded-xl bg-surface-container p-6 transition-transform;
 	}
 
 	@media (width > 768px) {
@@ -82,14 +82,14 @@
 	}
 
 	.card__description {
-		@apply -mt-2 text-sm text-muted-foreground;
+		@apply -mt-2 text-sm text-on-surface-variant;
 	}
 
 	.card__list {
 		@apply flex flex-col gap-2;
 
 		li {
-			@apply flex items-center gap-2 text-sm text-foreground;
+			@apply flex items-center gap-2 text-sm text-on-surface;
 
 			&::before {
 				content: '✓';

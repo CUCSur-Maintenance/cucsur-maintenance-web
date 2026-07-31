@@ -52,7 +52,7 @@
 				<span class="sr-only">{{ mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú' }}</span>
 			</button>
 		</div>
-		<nav class="navbar__links text-label shadow-low">
+		<nav class="navbar__links text-caption shadow-low">
 			<ul class="flex gap-2">
 				<slot />
 			</ul>
@@ -75,7 +75,7 @@
 				>
 					<div v-if="settingsOpen" class="settings-menu shadow-low">
 						<a :href="profileHref" class="settings-menu__item">
-							<Icon icon="ion:person-outline" :width="18" :height="18" />
+							<Icon icon="ion:person-circle-outline" :width="18" :height="18" />
 							Mi perfil
 						</a>
 						<div class="settings-menu__divider" />
@@ -128,36 +128,36 @@
 		@apply block cursor-pointer lg:hidden;
 	}
 	.navbar__mobile-menu-button-icon {
-		@apply size-8 text-muted-foreground;
+		@apply size-8 text-on-surface-variant;
 	}
 	.navbar__logo-container {
-		@apply flex w-fit cursor-pointer items-center gap-2 rounded-[20px] bg-white p-2 dark:bg-zinc-950;
+		@apply flex w-fit cursor-pointer items-center gap-2 rounded-[20px] bg-surface-container p-2;
 	}
 	.navbar__logo {
 		@apply aspect-square rounded-xl;
 	}
 	.navbar__links {
-		@apply absolute top-2 left-1/2 hidden h-fit -translate-x-1/2 rounded-[20px] bg-white px-2 py-2 lg:block dark:bg-black;
+		@apply absolute top-2 left-1/2 hidden h-fit -translate-x-1/2 rounded-[20px] bg-surface-container px-2 py-2 lg:block;
 	}
 	.navbar__buttons-group {
-		@apply flex h-fit w-fit gap-2 rounded-xl bg-white pt-2 pr-3 pb-3 pl-2 dark:bg-zinc-950;
+		@apply flex h-fit w-fit gap-2 rounded-xl bg-surface-container pt-2 pr-3 pb-3 pl-2;
 	}
 
 	.settings-menu {
-		@apply absolute top-[130%] -right-3 mt-2 flex w-52 flex-col overflow-hidden rounded-xl bg-white py-1 dark:bg-black;
+		@apply absolute top-[130%] -right-3 mt-2 flex w-52 flex-col overflow-hidden rounded-xl bg-surface-container py-1;
 	}
 	.settings-menu__item {
-		@apply flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium text-foreground transition-colors duration-100 hover:bg-background-focused;
+		@apply flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium text-on-surface transition-colors duration-100 hover:bg-sc-hover;
 	}
 	.settings-menu__item--no-hover {
 		@apply cursor-default hover:bg-transparent;
 	}
 	.settings-menu__divider {
-		@apply my-1 border-t border-muted-border;
+		@apply my-1 border-t border-outline-variant;
 	}
 
 	.mobile-menu {
-		@apply fixed inset-0 z-190 flex flex-col items-center justify-center bg-background lg:hidden;
+		@apply fixed inset-0 z-190 flex flex-col items-center justify-center bg-surface-bright lg:hidden;
 	}
 	.mobile-menu nav {
 		@apply w-full max-w-xs px-10;

@@ -1,23 +1,23 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
 	import { formatDateShort } from '~/lib/utils';
+	import type { ApiReportsResponse } from '~/types/api';
 	import {
-		ReportStatus,
-		ImpactLevel,
-		FaultType,
-		ReportType,
 		Campus,
+		FaultType,
+		ImpactLevel,
 		Priority,
-	} from '~/types/prisma-enums';
+		ReportStatus,
+		ReportType,
+	} from '~/types/domain.types';
 	import {
 		CAMPUS_LABELS,
-		IMPACT_LABELS,
+		FAULT_TYPE_CONFIG,
 		FAULT_TYPE_LABELS,
+		IMPACT_LABELS,
 		PRIORITY_LABELS,
 		STATUS_CONFIG,
-		FAULT_TYPE_CONFIG,
 	} from '~/utils/labels';
-	import type { ApiReportsResponse } from '~/types/api';
 
 	definePageMeta({
 		layout: 'manager',
@@ -142,15 +142,15 @@
 			<div class="flex items-center gap-2 px-1">
 				<NuxtLink
 					to="/manager/reports/faults"
-					class="text-sm font-medium text-muted-foreground underline hover:text-foreground"
+					class="text-sm font-medium text-on-surface-variant underline hover:text-on-surface"
 				>
 					Fallas
 				</NuxtLink>
-				<span class="text-sm text-muted-foreground">/</span>
-				<span class="text-sm font-medium text-muted-foreground">Historial</span>
+				<span class="text-sm text-on-surface-variant">/</span>
+				<span class="text-sm font-medium text-on-surface-variant">Historial</span>
 			</div>
 			<h1>Historial de Fallas</h1>
-			<p class="text-label font-bold text-muted-foreground">
+			<p class="text-label font-bold text-on-surface-variant">
 				Historial completo de fallas cerradas, rechazadas o canceladas.
 			</p>
 		</header>
@@ -180,7 +180,7 @@
 				v-if="hasActiveFilters"
 				class="flex w-fit flex-wrap items-center gap-1 rounded-2xl bg-zinc-50 font-display text-sm dark:bg-zinc-900"
 			>
-				<span class="font-bold text-muted-foreground">Filtros:</span>
+				<span class="font-bold text-on-surface-variant">Filtros:</span>
 				<span>Mostrando</span>
 
 				<!-- Category description -->
@@ -289,7 +289,36 @@
 				Limpiar
 			</button>
 
-			<div class="reports__table-wrapper table-wrapper">
+			<!-- Mobile Fault Reports Cards View -->
+			<div
+				class="grid grid-cols-1 gap-4 sm:hidden"
+				:class="{ 'pointer-events-none opacity-50': pending }"
+			>
+				<div
+					v-if="pending && reports.length === 0"
+					class="box bg-surface-container-high p-8 text-center text-on-surface-variant"
+				>
+					Cargando fallas...
+				</div>
+				<div
+					v-else-if="error"
+					class="box bg-surface-container-high p-8 text-center font-bold text-on-surface-variant"
+				>
+					¡Algo salió mal!
+				</div>
+				<div
+					v-else-if="reports.length === 0 && !pending"
+					class="box bg-surface-container-high p-8"
+				>
+					<div class="reports__empty-state">
+						<p class="text-body-semibold">Sin fallas reportadas por ahora.</p>
+						<p class="text-label text-on-surface-variant">Crea tu primer reporte.</p>
+					</div>
+				</div>
+				<ReportCard v-for="reporte in reports" :key="reporte.id" :reporte="reporte" />
+			</div>
+
+			<div class="reports__table-wrapper table-wrapper hidden sm:block">
 				<table class="reports__table table">
 					<thead>
 						<tr>
@@ -384,14 +413,14 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': pending }">
 						<tr v-if="pending && reports.length === 0">
-							<td colspan="12" class="py-8 text-center text-muted-foreground">
+							<td colspan="12" class="py-8 text-center text-on-surface-variant">
 								Cargando historial...
 							</td>
 						</tr>
 						<tr v-else-if="error">
 							<td
 								colspan="12"
-								class="py-8 text-center font-bold text-muted-foreground"
+								class="py-8 text-center font-bold text-on-surface-variant"
 							>
 								¡Algo salió mal al cargar el historial!
 							</td>
@@ -403,7 +432,7 @@
 										<Icon icon="ion:archive-outline" />
 									</div>
 									<p class="text-h3 mt-4">Sin registros archivados</p>
-									<p class="text-sm text-muted-foreground">
+									<p class="text-sm text-on-surface-variant">
 										Las fallas resueltas, canceladas o rechazadas aparecerán en
 										esta sección.
 									</p>
@@ -451,7 +480,7 @@
 							</td>
 							<td>
 								<span
-									class="inline-block rounded-lg border-2 border-foreground px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
+									class="inline-block rounded-lg border-2 border-outline px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
 									:class="{
 										'bg-brutalist-green text-zinc-900':
 											reporte.impact === ImpactLevel.LOW,
@@ -483,7 +512,7 @@
 								>
 									{{ reporte.department?.name }}
 								</NuxtLink>
-								<span v-else class="text-muted-foreground italic">Sin área</span>
+								<span v-else class="text-on-surface-variant italic">Sin área</span>
 							</td>
 							<td>
 								<NuxtLink
@@ -494,7 +523,9 @@
 								>
 									{{ reporte.assignedTo?.name }}
 								</NuxtLink>
-								<span v-else class="text-muted-foreground italic">Sin asignar</span>
+								<span v-else class="text-on-surface-variant italic"
+									>Sin asignar</span
+								>
 							</td>
 							<td>{{ formatDateShort(reporte.createdAt) }}</td>
 							<td @click.stop>
@@ -517,7 +548,7 @@
 				</table>
 			</div>
 
-			<BasePagination
+			<Pagination
 				v-model="page"
 				:has-next-page="meta?.hasNextPage"
 				:has-previous-page="meta?.hasPreviousPage"
@@ -533,7 +564,7 @@
 
 	/* --- Reports Block --- */
 	.reports {
-		@apply flex flex-col gap-4 rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950;
+		@apply flex flex-col gap-4 rounded-3xl bg-surface-container p-4 shadow-sm;
 	}
 
 	.reports__empty-state {

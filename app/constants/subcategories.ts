@@ -1,4 +1,4 @@
-import { FaultType, ServiceType } from '~/types/prisma-enums';
+import { FaultType, ServiceType } from '~/types/domain.types';
 
 export const FAULT_SUBCATEGORIES: Record<FaultType, string[]> = {
 	ELECTRICAL: ['Apagón parcial', 'Corto circuito', 'Contacto dañado', 'Lámpara quemada'],

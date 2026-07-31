@@ -1,25 +1,25 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
 	import { useRoute } from 'vue-router';
-	import { useAuthStore } from '~/stores/auth';
-	import {
-		STATUS_LABELS,
-		CAMPUS_LABELS,
-		IMPACT_LABELS,
-		FAULT_TYPE_LABELS,
-		SERVICE_TYPE_LABELS,
-		FAULT_TYPE_CONFIG,
-		SERVICE_TYPE_CONFIG,
-	} from '~/utils/labels';
 	import { formatDateShort } from '~/lib/utils';
+	import { useAuthStore } from '~/stores/auth';
+	import type { ApiReport } from '~/types/api';
 	import {
+		ImpactLevel,
 		ReportStatus,
 		ReportType,
-		ImpactLevel,
 		Role,
 		TechnicianSpecialty,
-	} from '~/types/prisma-enums';
-	import type { ApiReport } from '~/types/api';
+	} from '~/types/domain.types';
+	import {
+		CAMPUS_LABELS,
+		FAULT_TYPE_CONFIG,
+		FAULT_TYPE_LABELS,
+		IMPACT_LABELS,
+		SERVICE_TYPE_CONFIG,
+		SERVICE_TYPE_LABELS,
+		STATUS_LABELS,
+	} from '~/utils/labels';
 
 	useHead({ title: 'Detalles del Reporte' });
 
@@ -531,18 +531,18 @@
 		<div class="flex items-center gap-2 px-1">
 			<NuxtLink
 				:to="homePath"
-				class="text-sm font-medium text-muted-foreground underline hover:text-foreground"
+				class="text-sm font-medium text-on-surface-variant underline hover:text-on-surface"
 			>
 				Inicio
 			</NuxtLink>
-			<span class="text-sm text-muted-foreground">/</span>
-			<span class="text-sm font-medium text-muted-foreground"
+			<span class="text-sm text-on-surface-variant">/</span>
+			<span class="text-sm font-medium text-on-surface-variant"
 				>Reporte #{{ id?.toString().slice(-8) }}</span
 			>
 		</div>
 
 		<section v-if="pending" class="flex justify-center py-12">
-			<span class="animate-pulse font-bold text-muted-foreground"
+			<span class="animate-pulse font-bold text-on-surface-variant"
 				>Cargando detalles del reporte...</span
 			>
 		</section>
@@ -576,7 +576,7 @@
 				</div>
 
 				<!-- Stacked images state (2 or more) -->
-				<div v-else-if="report.evidenceUrls.length >= 2" class="relative h-32 w-[180px]">
+				<div v-else-if="report.evidenceUrls.length >= 2" class="relative h-32 w-45">
 					<!-- First image -->
 					<div
 						v-if="!hasImageError(report.evidenceUrls[0])"
@@ -646,7 +646,7 @@
 								Reporte No.
 							</span>
 							<span
-								class="font-mono text-sm font-bold break-all text-muted-foreground"
+								class="font-mono text-sm font-bold break-all text-on-surface-variant"
 							>
 								#{{ report.id }}
 							</span>
@@ -662,7 +662,7 @@
 								{{ statusConfig[report.status]?.label }}
 							</span>
 							<span
-								class="text-xs font-bold tracking-wider text-muted-foreground uppercase"
+								class="text-xs font-bold tracking-wider text-on-surface-variant uppercase"
 							>
 								Última actualización: {{ formatDateShort(report.updatedAt) }}
 							</span>
@@ -718,12 +718,12 @@
 						</h3>
 
 						<div
-							class="space-y-4 rounded-2xl border-2 border-dashed border-foreground/20 bg-background p-6 text-sm"
+							class="space-y-4 rounded-2xl border-2 border-dashed border-outline/20 bg-surface-container-high p-6 text-sm"
 						>
 							<div
 								class="flex justify-between border-b border-zinc-100 py-1 dark:border-zinc-800"
 							>
-								<span class="font-bold text-muted-foreground">Tipo</span>
+								<span class="font-bold text-on-surface-variant">Tipo</span>
 								<span class="font-medium">{{
 									report.type === ReportType.FAULT ? 'Falla' : 'Servicio'
 								}}</span>
@@ -731,7 +731,7 @@
 							<div
 								class="flex justify-between border-b border-zinc-100 py-1 dark:border-zinc-800"
 							>
-								<span class="font-bold text-muted-foreground">Categoría</span>
+								<span class="font-bold text-on-surface-variant">Categoría</span>
 
 								<span
 									v-if="
@@ -775,13 +775,15 @@
 							<div
 								class="flex justify-between border-b border-zinc-100 py-1 dark:border-zinc-800"
 							>
-								<span class="font-bold text-muted-foreground">¿Qué salió mal?</span>
+								<span class="font-bold text-on-surface-variant"
+									>¿Qué salió mal?</span
+								>
 								<span class="font-medium">{{ report.subcategory }}</span>
 							</div>
 							<div
 								class="flex justify-between border-b border-zinc-100 py-1 dark:border-zinc-800"
 							>
-								<span class="font-bold text-muted-foreground">Sede</span>
+								<span class="font-bold text-on-surface-variant">Sede</span>
 								<span class="font-medium">{{
 									CAMPUS_LABELS[report.sede] || report.sede
 								}}</span>
@@ -789,14 +791,14 @@
 							<div
 								class="flex justify-between border-b border-zinc-100 py-1 dark:border-zinc-800"
 							>
-								<span class="font-bold text-muted-foreground">¿Dónde?</span>
+								<span class="font-bold text-on-surface-variant">¿Dónde?</span>
 								<span class="font-medium">{{ report.location }}</span>
 							</div>
 							<div
 								v-if="report.type === ReportType.FAULT"
 								class="flex justify-between border-b border-zinc-100 py-1 dark:border-zinc-800"
 							>
-								<span class="font-bold text-muted-foreground"
+								<span class="font-bold text-on-surface-variant"
 									>Impacto considerado</span
 								>
 								<span
@@ -815,7 +817,7 @@
 							<div
 								class="flex justify-between border-b border-zinc-100 py-1 dark:border-zinc-800"
 							>
-								<span class="font-bold text-muted-foreground">Prioridad</span>
+								<span class="font-bold text-on-surface-variant">Prioridad</span>
 								<select
 									v-if="authStore.user?.role === Role.MANAGER"
 									v-model="report.priority"
@@ -839,7 +841,7 @@
 							<div
 								class="flex justify-between border-b border-zinc-100 py-1 dark:border-zinc-800"
 							>
-								<span class="font-bold text-muted-foreground"
+								<span class="font-bold text-on-surface-variant"
 									>Fecha de creación</span
 								>
 								<span class="text-xs font-medium">{{
@@ -850,7 +852,7 @@
 								v-if="report.slaDeadline"
 								class="flex justify-between border-b border-zinc-100 py-1 dark:border-zinc-800"
 							>
-								<span class="font-bold text-muted-foreground">Plazo SLA</span>
+								<span class="font-bold text-on-surface-variant">Plazo SLA</span>
 								<span class="text-xs font-medium text-danger">{{
 									formattedDate(report.slaDeadline)
 								}}</span>
@@ -868,7 +870,7 @@
 							Descripción
 						</h3>
 						<div
-							class="rounded-2xl border border-foreground/10 bg-zinc-50 p-6 font-sans text-sm leading-relaxed whitespace-pre-line text-foreground dark:bg-zinc-900"
+							class="rounded-2xl border border-outline/10 bg-zinc-50 p-6 font-sans text-sm leading-relaxed whitespace-pre-line text-on-surface dark:bg-zinc-900"
 						>
 							{{ report.description || 'Sin descripción adicional.' }}
 						</div>
@@ -877,12 +879,12 @@
 							<!-- Creado Por -->
 							<div class="flex flex-col gap-2">
 								<span
-									class="text-xs font-bold tracking-wider text-muted-foreground uppercase"
+									class="text-xs font-bold tracking-wider text-on-surface-variant uppercase"
 								>
 									Creado por
 								</span>
 								<div
-									class="flex items-center gap-3 overflow-hidden rounded-2xl border border-foreground/10 bg-background"
+									class="flex items-center gap-3 overflow-hidden rounded-2xl border border-outline/10 bg-surface-container-high"
 								>
 									<UserAvatar
 										:avatar="report.createdBy.avatar"
@@ -893,7 +895,7 @@
 										<NuxtLink
 											v-if="authStore.user?.role === Role.MANAGER"
 											:to="`/manager/users/${report.createdBy.id}`"
-											class="text-sm font-bold text-foreground underline"
+											class="text-sm font-bold text-on-surface underline"
 										>
 											{{ report.createdBy.name }}
 										</NuxtLink>
@@ -902,14 +904,14 @@
 												authStore.user?.role === Role.DEPARTMENT_HEAD
 											"
 											:to="`/head/users/${report.createdBy.id}`"
-											class="text-sm font-bold text-foreground underline"
+											class="text-sm font-bold text-on-surface underline"
 										>
 											{{ report.createdBy.name }}
 										</NuxtLink>
-										<span v-else class="text-sm font-bold text-foreground">
+										<span v-else class="text-sm font-bold text-on-surface">
 											{{ report.createdBy.name }}
 										</span>
-										<span class="mt-1 text-xs text-muted-foreground">{{
+										<span class="mt-1 text-xs text-on-surface-variant">{{
 											report.createdBy.email
 										}}</span>
 									</div>
@@ -919,13 +921,13 @@
 							<!-- Asignado A -->
 							<div class="flex flex-col gap-2">
 								<span
-									class="text-xs font-bold tracking-wider text-muted-foreground uppercase"
+									class="text-xs font-bold tracking-wider text-on-surface-variant uppercase"
 								>
 									Asignado a
 								</span>
 								<div
 									v-if="report.assignedTo"
-									class="flex items-center gap-3 overflow-hidden rounded-2xl border border-foreground/10 bg-background"
+									class="flex items-center gap-3 overflow-hidden rounded-2xl border border-outline/10 bg-surface-container-high"
 								>
 									<UserAvatar
 										:avatar="report.assignedTo.avatar"
@@ -937,16 +939,16 @@
 											<NuxtLink
 												v-if="authStore.user?.role === Role.MANAGER"
 												:to="`/manager/users/${report.assignedTo.id}`"
-												class="text-sm font-bold text-foreground underline"
+												class="text-sm font-bold text-on-surface underline"
 											>
 												{{ report.assignedTo.name }}
 											</NuxtLink>
 											<span
 												v-else
-												class="text-sm font-bold text-foreground"
+												class="text-sm font-bold text-on-surface"
 												>{{ report.assignedTo.name }}</span
 											>
-											<span class="mt-1 text-xs text-muted-foreground">{{
+											<span class="mt-1 text-xs text-on-surface-variant">{{
 												report.assignedTo.email
 											}}</span>
 										</div>
@@ -963,7 +965,7 @@
 								</div>
 								<div
 									v-else
-									class="flex flex-col justify-center gap-3 rounded-2xl border border-dashed border-muted-border bg-background p-5 text-sm font-medium text-muted-foreground"
+									class="flex flex-col justify-center gap-3 rounded-2xl border border-dashed border-outline-variant bg-surface-container-high p-5 text-sm font-medium text-on-surface-variant"
 								>
 									<div class="flex gap-2">
 										<Icon icon="ion:person-outline" class="text-lg" />
@@ -983,29 +985,29 @@
 							<!-- Desde -->
 							<div class="flex flex-col gap-2">
 								<span
-									class="text-xs font-bold tracking-wider text-muted-foreground uppercase"
+									class="text-xs font-bold tracking-wider text-on-surface-variant uppercase"
 								>
 									Desde
 								</span>
 								<div
 									v-if="report.department"
-									class="flex items-center gap-2 rounded-2xl border border-foreground/10 bg-background p-4"
+									class="flex items-center gap-2 rounded-2xl border border-outline/10 bg-surface-container-high p-4"
 								>
 									<Icon icon="ion:business-outline" />
 									<NuxtLink
 										v-if="authStore.user?.role === Role.MANAGER"
 										:to="`/manager/departments/${report.department.id}`"
-										class="text-sm font-bold text-foreground underline"
+										class="text-sm font-bold text-on-surface underline"
 									>
 										{{ report.department.name }}
 									</NuxtLink>
-									<span v-else class="text-sm font-bold text-foreground">{{
+									<span v-else class="text-sm font-bold text-on-surface">{{
 										report.department.name
 									}}</span>
 								</div>
 								<div
 									v-else
-									class="flex items-center gap-2 rounded-2xl border border-dashed border-muted-border bg-background p-4"
+									class="flex items-center gap-2 rounded-2xl border border-dashed border-outline-variant bg-surface-container-high p-4"
 								>
 									<Icon icon="ion:business-outline" />
 									<span>Este reporte no pertenece a ningún departamento.</span>
@@ -1017,15 +1019,15 @@
 					<!-- Tab switcher (only for managers and technicians) -->
 					<div
 						v-if="isManagerOrTechnician"
-						class="flex w-fit gap-2 rounded-3xl border border-foreground/10 bg-zinc-50 p-2 dark:bg-zinc-950"
+						class="flex w-fit gap-2 rounded-3xl border border-outline/10 bg-surface-container p-2"
 					>
 						<button
 							type="button"
-							class="pill mb-[2px] px-4 py-1.5 text-xs font-bold uppercase"
+							class="pill mb-0.5 px-4 py-1.5 text-xs font-bold uppercase"
 							:class="
 								activeTab === 'history'
 									? 'bg-primary text-white'
-									: 'text-muted-foreground hover:text-foreground'
+									: 'text-on-surface-variant hover:text-on-surface'
 							"
 							@click="activeTab = 'history'"
 						>
@@ -1037,11 +1039,11 @@
 						</button>
 						<button
 							type="button"
-							class="pill mr-[2px] mb-[2px] px-4 py-1.5 text-xs font-bold uppercase"
+							class="pill mr-0.5 mb-0.5 px-4 py-1.5 text-xs font-bold uppercase"
 							:class="
 								activeTab === 'worklogs'
 									? 'bg-primary text-white'
-									: 'text-muted-foreground hover:text-foreground'
+									: 'text-on-surface-variant hover:text-on-surface'
 							"
 							@click="activeTab = 'worklogs'"
 						>
@@ -1068,17 +1070,17 @@
 						</h3>
 
 						<div
-							class="relative ml-4 space-y-4 border-l-2 border-dashed border-foreground/20 py-2 pl-8"
+							class="relative ml-4 space-y-4 border-l-2 border-dashed border-outline/20 py-2 pl-8"
 						>
 							<div
 								v-if="report.statusHistory"
 								v-for="history in report.statusHistory"
 								:key="history.id"
-								class="box mr-[2px] bg-background"
+								class="box mr-0.5 bg-surface-container-high"
 							>
 								<!-- Timeline Bullet -->
 								<div
-									class="absolute top-1.5 -left-3 flex h-5 w-5 items-center justify-center rounded-full border-2 border-foreground shadow-[1px_1px_0px_0px_var(--color-shadow)]"
+									class="absolute top-1.5 -left-3 flex h-5 w-5 items-center justify-center rounded-full border-2 border-outline shadow-[1px_1px_0px_0px_var(--color-shadow)]"
 									:class="statusConfig[history.status]?.class"
 								>
 									<div class="h-1.5 w-1.5 rounded-full bg-zinc-950"></div>
@@ -1093,17 +1095,17 @@
 										>
 											{{ statusConfig[history.status]?.label }}
 										</span>
-										<span class="text-xs font-medium text-muted-foreground">
+										<span class="text-xs font-medium text-on-surface-variant">
 											{{ formattedDate(history.createdAt) }}
 										</span>
 									</div>
 
-									<p class="pl-0.5 text-sm font-medium text-foreground">
+									<p class="pl-0.5 text-sm font-medium text-on-surface">
 										{{ history.comment || 'Sin comentarios.' }}
 									</p>
 
 									<div
-										class="mt-1 flex items-center gap-2 pl-0.5 text-xs text-muted-foreground"
+										class="mt-1 flex items-center gap-2 pl-0.5 text-xs text-on-surface-variant"
 									>
 										<span>Cambio por</span>
 										<UserAvatar
@@ -1114,11 +1116,11 @@
 										<NuxtLink
 											v-if="authStore.user?.role === Role.MANAGER"
 											:to="`/manager/users/${history.changedBy.id}`"
-											class="font-bold text-foreground underline"
+											class="font-bold text-on-surface underline"
 										>
 											{{ history.changedBy.name }}
 										</NuxtLink>
-										<span v-else class="font-bold text-foreground">
+										<span v-else class="font-bold text-on-surface">
 											{{ history.changedBy.name }}
 										</span>
 									</div>
@@ -1150,16 +1152,12 @@
 
 						<div
 							v-if="report.workLogs && report.workLogs.length > 0"
-							class="relative ml-4 space-y-4 border-l-2 border-dashed border-foreground/20 py-2 pl-8"
+							class="relative ml-4 space-y-4 border-l-2 border-dashed border-outline/20 py-2 pl-8"
 						>
-							<div
-								v-for="log in report.workLogs"
-								:key="log.id"
-								class="box mr-[2px] bg-background"
-							>
+							<div v-for="log in report.workLogs" :key="log.id" class="box mr-0.5">
 								<!-- Timeline Bullet -->
 								<div
-									class="absolute top-1.5 -left-3 flex h-5 w-5 items-center justify-center rounded-full border-2 border-foreground bg-primary shadow-[1px_1px_0px_0px_var(--color-shadow)]"
+									class="absolute top-1.5 -left-3 flex h-5 w-5 items-center justify-center rounded-full border-2 border-outline bg-primary shadow-[1px_1px_0px_0px_var(--color-shadow)]"
 								>
 									<Icon
 										icon="ion:document-text-outline"
@@ -1170,18 +1168,18 @@
 								<!-- Timeline Content -->
 								<div class="flex flex-col gap-1.5">
 									<div class="flex flex-wrap items-center gap-2.5">
-										<span class="text-xs font-medium text-muted-foreground">
+										<span class="text-xs font-medium text-on-surface-variant">
 											{{ formattedDate(log.createdAt) }}
 										</span>
 									</div>
 
 									<MarkdownViewer
 										:content="log.comment"
-										class="pl-0.5 text-sm font-medium text-foreground"
+										class="pl-0.5 text-sm font-medium text-on-surface"
 									/>
 
 									<div
-										class="mt-1 flex items-center gap-2 pl-0.5 text-xs text-muted-foreground"
+										class="mt-1 flex items-center gap-2 pl-0.5 text-xs text-on-surface-variant"
 									>
 										<span>Comentario de</span>
 										<UserAvatar
@@ -1192,11 +1190,11 @@
 										<NuxtLink
 											v-if="authStore.user?.role === Role.MANAGER"
 											:to="`/manager/users/${log.technician.id}`"
-											class="font-bold text-foreground underline"
+											class="font-bold text-on-surface underline"
 										>
 											{{ log.technician.name }}
 										</NuxtLink>
-										<span v-else class="font-bold text-foreground">
+										<span v-else class="font-bold text-on-surface">
 											{{ log.technician.name }}
 										</span>
 									</div>
@@ -1205,11 +1203,11 @@
 						</div>
 						<div
 							v-else
-							class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-muted-border bg-background p-8 text-center text-sm font-medium text-muted-foreground"
+							class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-outline-variant p-8 text-center text-sm font-medium text-on-surface-variant"
 						>
 							<Icon
 								icon="ion:journal-outline"
-								class="animate-none text-3xl text-muted-foreground/50"
+								class="animate-none text-3xl text-on-surface-variant/50"
 							/>
 							<span>No hay registros de trabajo en la bitácora de este reporte.</span>
 						</div>
@@ -1220,8 +1218,8 @@
 	</div>
 
 	<!-- Modal de Transición de Estado -->
-	<BaseModal v-model="isTransitionModalOpen" :title="transitionModalTitle" size="xl">
-		<p class="mb-6 text-muted-foreground">
+	<Modal v-model="isTransitionModalOpen" :title="transitionModalTitle" size="xl">
+		<p class="mb-6 text-on-surface-variant">
 			{{ transitionModalDescription }}
 		</p>
 
@@ -1279,12 +1277,12 @@
 				{{ transitionLoading ? 'Confirmando...' : 'Confirmar' }}
 			</button>
 		</template>
-	</BaseModal>
+	</Modal>
 
 	<!-- Modal de Asignación de Técnico -->
-	<BaseModal v-model="isAssignModalOpen" title="Asignar Técnico" size="xl">
+	<Modal v-model="isAssignModalOpen" title="Asignar Técnico" size="xl">
 		<div class="space-y-4">
-			<p class="text-sm text-muted-foreground">
+			<p class="text-sm text-on-surface-variant">
 				Selecciona al técnico que se encargará de resolver el reporte. Puedes buscar por
 				nombre o filtrar por especialidad.
 			</p>
@@ -1296,8 +1294,8 @@
 					class="pill animate-none font-bold"
 					:class="[
 						!assignSpecialty
-							? 'border-background bg-foreground text-white dark:text-zinc-900'
-							: 'border-foreground bg-background',
+							? 'bg-inverse-surface-container-high text-inverse-on-surface'
+							: 'border-outline bg-surface-container-high',
 					]"
 					@click="
 						assignSpecialty = '';
@@ -1310,7 +1308,7 @@
 					v-for="(config, key) in SPECIALTY_CONFIG"
 					:key="key"
 					type="button"
-					class="pill inline-flex items-center gap-1 border-2 border-foreground font-bold"
+					class="pill inline-flex items-center gap-1 border-2 border-outline font-bold"
 					:style="{
 						backgroundColor: assignSpecialty === key ? config.color : 'var(--color-bg)',
 						color: assignSpecialty === key ? config.textColor : 'var(--color-text)',
@@ -1347,13 +1345,13 @@
 			<!-- List -->
 			<div
 				v-if="techniciansPending && technicians.length === 0"
-				class="animate-pulse py-8 text-center font-medium text-muted-foreground"
+				class="animate-pulse py-8 text-center font-medium text-on-surface-variant"
 			>
 				Cargando técnicos...
 			</div>
 			<div
 				v-else-if="technicians.length === 0"
-				class="py-8 text-center font-medium text-muted-foreground"
+				class="py-8 text-center font-medium text-on-surface-variant"
 			>
 				No se encontraron técnicos con los filtros aplicados.
 			</div>
@@ -1361,7 +1359,7 @@
 				<div
 					v-for="tech in technicians"
 					:key="tech.id"
-					class="box mb-2 flex cursor-pointer items-center justify-between rounded-xl bg-background p-3 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+					class="box mb-2 flex cursor-pointer items-center justify-between rounded-xl p-3 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
 					:class="{
 						'border-primary bg-zinc-100! dark:bg-zinc-800!':
 							selectedTechnician?.id === tech.id,
@@ -1371,10 +1369,10 @@
 					<div class="flex items-center gap-3">
 						<UserAvatar :avatar="tech.avatar" size="md" class="shadow-none" />
 						<div>
-							<p class="font-sans font-bold text-foreground">
+							<p class="font-sans font-bold text-on-surface">
 								{{ tech.name }}
 							</p>
-							<p class="text-xs text-muted-foreground">{{ tech.email }}</p>
+							<p class="text-xs text-on-surface-variant">{{ tech.email }}</p>
 						</div>
 					</div>
 					<div class="flex items-center gap-2">
@@ -1383,7 +1381,7 @@
 								tech.specialty &&
 								SPECIALTY_CONFIG[tech.specialty as TechnicianSpecialty]
 							"
-							class="inline-flex items-center gap-1 rounded-lg border-2 border-foreground px-2 py-0.5 text-[10px] font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
+							class="inline-flex items-center gap-1 rounded-lg border-2 border-outline px-2 py-0.5 text-[10px] font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
 							:style="{
 								backgroundColor:
 									SPECIALTY_CONFIG[tech.specialty as TechnicianSpecialty].color,
@@ -1407,7 +1405,7 @@
 			</div>
 
 			<!-- Pagination -->
-			<BasePagination
+			<Pagination
 				v-if="assignMeta && assignMeta.lastPage > 1"
 				v-model="assignPage"
 				:has-next-page="assignPage < assignMeta.lastPage"
@@ -1473,11 +1471,11 @@
 				{{ assignLoading ? 'Asignando...' : 'Asignar' }}
 			</button>
 		</template>
-	</BaseModal>
+	</Modal>
 
-	<BaseModal v-model="isWorkLogModalOpen" title="Agregar Registro de Trabajo" size="xl">
+	<Modal v-model="isWorkLogModalOpen" title="Agregar Registro de Trabajo" size="xl">
 		<div class="space-y-4">
-			<p class="text-sm text-muted-foreground">
+			<p class="text-sm text-on-surface-variant">
 				Describe el avance, trabajo realizado o pendiente en este reporte.
 			</p>
 
@@ -1497,18 +1495,18 @@
 			<div class="mb-2 flex items-center">
 				<label class="flex cursor-pointer items-center gap-2 select-none">
 					<div
-						class="relative flex h-5 w-5 items-center justify-center rounded-md border-2 border-foreground bg-background shadow-[2px_2px_0_0_var(--color-shadow)] transition-all duration-100 active:translate-x-[0.5px] active:translate-y-[0.5px] active:shadow-none"
+						class="relative flex h-5 w-5 items-center justify-center rounded-md border-2 border-outline shadow-[2px_2px_0_0_var(--color-shadow)] transition-all duration-100 active:translate-x-[0.5px] active:translate-y-[0.5px] active:shadow-none"
 					>
 						<input type="checkbox" v-model="workLogRequiresAttention" class="sr-only" />
 						<Icon
 							v-if="workLogRequiresAttention"
 							icon="ion:checkmark-sharp"
-							class="font-bold text-foreground"
+							class="font-bold text-on-surface"
 							:width="14"
 							:height="14"
 						/>
 					</div>
-					<span class="text-sm font-semibold text-muted-foreground"
+					<span class="text-sm font-semibold text-on-surface-variant"
 						>Asunto de atención prioritaria para el Administrador.</span
 					>
 				</label>
@@ -1547,7 +1545,7 @@
 				{{ workLogLoading ? 'Guardando...' : 'Guardar' }}
 			</button>
 		</template>
-	</BaseModal>
+	</Modal>
 
 	<Teleport to="body">
 		<Transition name="fade">
@@ -1574,7 +1572,7 @@
 		@apply flex flex-col items-center gap-8;
 	}
 	.images__card {
-		@apply flex flex-col items-center gap-2 rounded-xl border-2 border-dashed bg-background;
+		@apply flex flex-col items-center gap-2 rounded-xl border-2 border-dashed;
 		box-shadow: 2px 2px 0px 0px var(--color-shadow);
 	}
 	.images__card--nothing {
@@ -1584,7 +1582,7 @@
 		@apply absolute top-0 size-32 justify-center p-4 text-center;
 	}
 	.images__card--ok {
-		@apply absolute top-0 size-32 cursor-pointer overflow-hidden border-solid border-foreground transition-transform duration-200 ease-in-out;
+		@apply absolute top-0 size-32 cursor-pointer overflow-hidden border-solid border-outline transition-transform duration-200 ease-in-out;
 
 		&:first-child {
 			@apply z-10;
@@ -1604,14 +1602,14 @@
 
 	/* preview modal */
 	.preview-overlay {
-		@apply fixed inset-0 z-300 flex items-center justify-center bg-background/30 p-4 backdrop-blur-sm;
+		@apply fixed inset-0 z-300 flex items-center justify-center bg-surface-container-high/30 p-4 backdrop-blur-sm;
 	}
 	.preview-img {
-		@apply max-h-full max-w-full rounded-xl border-2 border-foreground object-contain shadow-[4px_4px_0px_0px_var(--color-shadow)];
+		@apply max-h-full max-w-full rounded-xl border-2 border-outline object-contain shadow-[4px_4px_0px_0px_var(--color-shadow)];
 		max-height: 90dvh;
 	}
 	.preview-close {
-		@apply absolute top-4 right-4 bg-background text-foreground;
+		@apply absolute top-4 right-4 text-on-surface;
 	}
 
 	.fade-enter-active,
@@ -1625,9 +1623,9 @@
 
 	/* error */
 	.chispas {
-		@apply text-7xl font-black text-muted-foreground;
+		@apply font-super text-7xl font-black text-on-surface-variant;
 	}
 	.error-description {
-		@apply max-w-xs text-muted-foreground;
+		@apply max-w-xs text-on-surface-variant;
 	}
 </style>

@@ -1,33 +1,35 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
-	import { useForm } from 'vee-validate';
 	import { toTypedSchema } from '@vee-validate/zod';
-	import * as z from 'zod';
+	import { useForm } from 'vee-validate';
 	import { computed, ref, watch } from 'vue';
-	import {
-		Role,
-		ReportType,
-		FaultType,
-		ServiceType,
-		ReportStatus,
-		Campus,
-		Priority,
-		ImpactLevel,
-	} from '~/types/prisma-enums';
-	import {
-		ROLE_CONFIG,
-		FAULT_TYPE_LABELS,
-		SERVICE_TYPE_LABELS,
-		STATUS_CONFIG,
-		FAULT_TYPE_CONFIG,
-		SERVICE_TYPE_CONFIG,
-		CAMPUS_LABELS,
-		PRIORITY_LABELS,
-		IMPACT_LABELS,
-	} from '~/utils/labels';
+	import * as z from 'zod';
+	import ReportCard from '~/components/reports/ReportCard.vue';
+	import UserCard from '~/components/user/UserCard.vue';
 	import { formatDateShort } from '~/lib/utils';
 	import { useAuthStore } from '~/stores/auth';
 	import type { ApiResponse } from '~/types/api';
+	import {
+		Campus,
+		FaultType,
+		ImpactLevel,
+		Priority,
+		ReportStatus,
+		ReportType,
+		Role,
+		ServiceType,
+	} from '~/types/domain.types';
+	import {
+		CAMPUS_LABELS,
+		FAULT_TYPE_CONFIG,
+		FAULT_TYPE_LABELS,
+		IMPACT_LABELS,
+		PRIORITY_LABELS,
+		ROLE_CONFIG,
+		SERVICE_TYPE_CONFIG,
+		SERVICE_TYPE_LABELS,
+		STATUS_CONFIG,
+	} from '~/utils/labels';
 
 	const props = defineProps({
 		departmentId: {
@@ -358,9 +360,9 @@
 		return `Creado en ${formatted.charAt(0).toUpperCase() + formatted.slice(1)}`;
 	});
 
-	async function activateUser(user: ApiUser) {
+	async function activateUser(userId: string) {
 		try {
-			await $api(`/users/activate/${user.id}`, { method: 'PATCH' });
+			await $api(`/users/activate/${userId}`, { method: 'PATCH' });
 			await refreshMembers();
 			await refresh();
 		} catch (e) {
@@ -368,26 +370,55 @@
 		}
 	}
 
-	// Deactivate Modal State
-	const isDeactivateModalOpen = ref(false);
-	const userToDeactivate = ref<ApiUser | null>(null);
-
-	function openDeactivateModal(user: ApiUser) {
-		userToDeactivate.value = user;
-		isDeactivateModalOpen.value = true;
-	}
-
-	async function confirmDeactivate() {
-		if (!userToDeactivate.value) return;
+	async function confirmDeactivate(userId: string) {
 		try {
-			await $api(`/users/deactivate/${userToDeactivate.value.id}`, { method: 'PATCH' });
-			isDeactivateModalOpen.value = false;
+			await $api(`/users/deactivate/${userId}`, { method: 'PATCH' });
 			await refreshMembers();
 			await refresh();
+
+			showToast(async () => {
+				await $api(`/users/activate/${userId}`, { method: 'PATCH' });
+				await refreshMembers();
+				await refresh();
+			});
 		} catch (e) {
 			console.error(e);
 		}
 	}
+
+	const toast = ref({
+		visible: false,
+		onUndo: null as (() => Promise<void>) | null,
+	});
+	const countdown = ref(5);
+	let countdownInterval: ReturnType<typeof setInterval>;
+
+	function showToast(onUndo?: () => Promise<void>) {
+		clearInterval(countdownInterval);
+		toast.value = { visible: true, onUndo: onUndo || null };
+		countdown.value = 5;
+
+		countdownInterval = setInterval(() => {
+			if (countdown.value > 1) {
+				countdown.value--;
+			} else {
+				clearInterval(countdownInterval);
+				toast.value.visible = false;
+			}
+		}, 1000);
+	}
+
+	async function handleUndo() {
+		if (toast.value.onUndo) {
+			clearInterval(countdownInterval);
+			await toast.value.onUndo();
+			toast.value.visible = false;
+		}
+	}
+
+	onUnmounted(() => {
+		clearInterval(countdownInterval);
+	});
 
 	const priorityLoading = ref(false);
 	async function updateReportPriority(reportId: string, priority: string) {
@@ -416,7 +447,7 @@
 	<div class="space-y-8 pb-12">
 		<header class="section shadow-low gap-4">
 			<div class="flex items-end justify-between px-1 pb-4">
-				<span class="text-sm font-medium text-muted-foreground">
+				<span class="text-sm font-medium text-on-surface-variant">
 					<template v-if="role === Role.MANAGER">
 						<NuxtLink to="/manager/departments" class="underline">Áreas</NuxtLink>
 						/ {{ department?.name || 'Área' }}
@@ -444,7 +475,7 @@
 						{{ department?.isPublic ? 'Público' : 'Privado' }}
 					</span>
 				</div>
-				<div class="mt-4 space-y-3 text-muted-foreground">
+				<div class="mt-4 space-y-3 text-on-surface-variant">
 					<div class="flex items-center">
 						<Icon icon="ion:person-outline" width="24" class="mr-3" />
 						<span class="mr-1 font-bold">Jefe:</span>
@@ -475,11 +506,11 @@
 		</header>
 
 		<!-- Section 1: Department Info -->
-		<section class="brutalist-card border-b-brutalist-cyan">
+		<section class="brutalist-section border-b-brutalist-cyan">
 			<div v-if="department">
 				<div class="mb-6 flex items-center justify-between">
 					<div class="flex items-center gap-2">
-						<Icon icon="ion:business-outline" class="text-2xl text-foreground" />
+						<Icon icon="ion:business-outline" class="text-2xl text-on-surface" />
 						<h2 class="text-xl font-bold">Información del Área</h2>
 					</div>
 					<button
@@ -494,17 +525,17 @@
 
 				<div v-if="!isEditing" class="grid grid-cols-1 gap-6 text-sm md:grid-cols-2">
 					<div class="flex flex-col gap-1">
-						<span class="font-bold text-muted-foreground">Nombre del Área</span>
+						<span class="font-bold text-on-surface-variant">Nombre del Área</span>
 						<span class="text-base font-medium">{{ department?.name }}</span>
 					</div>
 					<div class="flex flex-col gap-1">
-						<span class="font-bold text-muted-foreground">Visibilidad</span>
+						<span class="font-bold text-on-surface-variant">Visibilidad</span>
 						<span class="text-base font-medium">{{
 							department?.isPublic ? 'Público' : 'Privado'
 						}}</span>
 					</div>
 					<div v-if="!department?.isPublic" class="flex flex-col gap-1">
-						<span class="font-bold text-muted-foreground">Código de Inscripción</span>
+						<span class="font-bold text-on-surface-variant">Código de Inscripción</span>
 						<span class="text-base font-medium">{{
 							department?.enrollmentCode || 'Sin código'
 						}}</span>
@@ -564,7 +595,7 @@
 							<span v-if="errors.enrollmentCode" class="input-error">{{
 								errors.enrollmentCode
 							}}</span>
-							<p class="mt-1 text-xs text-muted-foreground">
+							<p class="mt-1 text-xs text-on-surface-variant">
 								Código necesario si la cuenta se registrará por sí misma
 								(auto-registro).
 							</p>
@@ -593,20 +624,20 @@
 			<div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
 				<div class="flex items-center gap-4">
 					<div class="flex items-center gap-2">
-						<Icon icon="ion:document-text-outline" class="text-2xl text-foreground" />
+						<Icon icon="ion:document-text-outline" class="text-2xl text-on-surface" />
 						<h2 class="text-xl font-bold">Reportes</h2>
 					</div>
 					<!-- switcher -->
 					<div
-						class="flex gap-2 rounded-4xl border border-foreground/10 bg-zinc-50 p-2 dark:bg-zinc-900"
+						class="flex gap-2 rounded-4xl border border-outline/10 bg-zinc-50 p-2 dark:bg-zinc-900"
 					>
 						<button
 							type="button"
-							class="pill border-foreground px-4 py-1.5 text-xs font-bold uppercase"
+							class="pill border-outline px-4 py-1.5 text-xs font-bold uppercase"
 							:class="
 								activeTab === ReportType.FAULT
 									? 'bg-primary text-white'
-									: 'text-muted-foreground hover:text-foreground'
+									: 'text-on-surface-variant hover:text-on-surface'
 							"
 							@click="activeTab = ReportType.FAULT"
 						>
@@ -614,11 +645,11 @@
 						</button>
 						<button
 							type="button"
-							class="pill border-foreground px-4 py-1.5 text-xs font-bold uppercase"
+							class="pill border-outline px-4 py-1.5 text-xs font-bold uppercase"
 							:class="
 								activeTab === ReportType.SERVICE_REQUEST
 									? 'bg-primary text-white'
-									: 'text-muted-foreground hover:text-foreground'
+									: 'text-on-surface-variant hover:text-on-surface'
 							"
 							@click="activeTab = ReportType.SERVICE_REQUEST"
 						>
@@ -647,7 +678,7 @@
 				v-if="hasActiveReportsFilters"
 				class="mb-4 flex w-fit flex-wrap items-center gap-1 rounded-2xl bg-zinc-50 font-display text-sm dark:bg-zinc-900"
 			>
-				<span class="font-bold text-muted-foreground">Filtros:</span>
+				<span class="font-bold text-on-surface-variant">Filtros:</span>
 				<span>Mostrando</span>
 
 				<!-- Category Filter -->
@@ -805,7 +836,33 @@
 				Limpiar
 			</button>
 
-			<div class="table-wrapper">
+			<!-- Mobile Reports Cards View -->
+			<div
+				class="grid grid-cols-1 gap-4 sm:hidden"
+				:class="{ 'pointer-events-none opacity-50': reportsPending }"
+			>
+				<div
+					v-if="reportsPending && reports.length === 0"
+					class="box bg-surface-container-high p-8 text-center text-on-surface-variant"
+				>
+					Cargando reportes...
+				</div>
+				<div
+					v-else-if="reportsError"
+					class="box bg-surface-container-high p-8 text-center font-bold text-on-surface-variant"
+				>
+					¡Algo salió mal!
+				</div>
+				<div
+					v-else-if="reports.length === 0 && !reportsPending"
+					class="box bg-surface-container-high p-8 text-center text-on-surface-variant"
+				>
+					No hay reportes en esta área.
+				</div>
+				<ReportCard v-for="reporte in reports" :key="reporte.id" :reporte="reporte" />
+			</div>
+
+			<div class="table-wrapper hidden sm:block">
 				<!-- FALLAS TABLE -->
 				<table v-if="activeTab === ReportType.FAULT" class="table">
 					<thead>
@@ -906,7 +963,7 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': reportsPending }">
 						<tr v-if="reportsPending && reports.length === 0">
-							<td colspan="11" class="py-8 text-center text-muted-foreground">
+							<td colspan="11" class="py-8 text-center text-on-surface-variant">
 								Cargando fallas...
 							</td>
 						</tr>
@@ -916,7 +973,7 @@
 							</td>
 						</tr>
 						<tr v-else-if="reports.length === 0 && !reportsPending">
-							<td colspan="11" class="py-8 text-center text-muted-foreground">
+							<td colspan="11" class="py-8 text-center text-on-surface-variant">
 								No hay fallas reportadas en este área.
 							</td>
 						</tr>
@@ -983,7 +1040,7 @@
 							</td>
 							<td>
 								<span
-									class="inline-block rounded-lg border-2 border-foreground px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
+									class="inline-block rounded-lg border-2 border-outline px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
 									:class="{
 										'bg-brutalist-green text-zinc-900':
 											reporte.impact === ImpactLevel.LOW,
@@ -1021,7 +1078,9 @@
 								<span v-else-if="reporte.assignedTo?.name">{{
 									reporte.assignedTo.name
 								}}</span>
-								<span v-else class="text-muted-foreground italic">Sin asignar</span>
+								<span v-else class="text-on-surface-variant italic"
+									>Sin asignar</span
+								>
 							</td>
 							<td>{{ formatDateShort(reporte.createdAt) }}</td>
 							<td @click.stop>
@@ -1116,7 +1175,7 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': reportsPending }">
 						<tr v-if="reportsPending && reports.length === 0">
-							<td colspan="9" class="py-8 text-center text-muted-foreground">
+							<td colspan="9" class="py-8 text-center text-on-surface-variant">
 								Cargando servicios...
 							</td>
 						</tr>
@@ -1126,7 +1185,7 @@
 							</td>
 						</tr>
 						<tr v-else-if="reports.length === 0 && !reportsPending">
-							<td colspan="9" class="py-8 text-center text-muted-foreground">
+							<td colspan="9" class="py-8 text-center text-on-surface-variant">
 								No hay servicios reportados en esta área.
 							</td>
 						</tr>
@@ -1199,7 +1258,9 @@
 								<span v-else-if="reporte.assignedTo?.name">{{
 									reporte.assignedTo.name
 								}}</span>
-								<span v-else class="text-muted-foreground italic">Sin asignar</span>
+								<span v-else class="text-on-surface-variant italic"
+									>Sin asignar</span
+								>
 							</td>
 							<td>{{ formatDateShort(reporte.createdAt) }}</td>
 							<td @click.stop>
@@ -1222,7 +1283,7 @@
 				</table>
 			</div>
 
-			<BasePagination
+			<Pagination
 				v-model="reportsPage"
 				:has-next-page="reportsMeta?.hasNextPage"
 				:has-previous-page="reportsMeta?.hasPreviousPage"
@@ -1235,7 +1296,7 @@
 		<section v-if="role === Role.MANAGER" class="section">
 			<div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
 				<div class="flex items-center gap-2">
-					<Icon icon="ion:people-outline" class="text-2xl text-foreground" />
+					<Icon icon="ion:people-outline" class="text-2xl text-on-surface" />
 					<h2 class="text-xl font-bold">Miembros</h2>
 				</div>
 				<div class="flex w-full flex-col gap-4 sm:flex-row sm:items-center lg:justify-end">
@@ -1260,7 +1321,7 @@
 				v-if="hasActiveMembersFilters"
 				class="mb-4 flex w-fit flex-wrap items-center gap-1 rounded-2xl bg-zinc-50 font-display text-sm dark:bg-zinc-900"
 			>
-				<span class="font-bold text-muted-foreground">Filtros:</span>
+				<span class="font-bold text-on-surface-variant">Filtros:</span>
 				<span>Mostrando</span>
 
 				<!-- Role Filter -->
@@ -1314,7 +1375,39 @@
 				Limpiar
 			</button>
 
-			<div class="table-wrapper">
+			<!-- Mobile Members Cards View -->
+			<div
+				class="grid grid-cols-1 gap-4 sm:hidden"
+				:class="{ 'pointer-events-none opacity-50': membersPending }"
+			>
+				<div
+					v-if="membersPending && members.length === 0"
+					class="box bg-surface-container-high p-8 text-center text-on-surface-variant"
+				>
+					Cargando usuarios...
+				</div>
+				<div
+					v-else-if="membersError"
+					class="box bg-surface-container-high p-8 text-center font-bold text-on-surface-variant"
+				>
+					¡Algo salió mal!
+				</div>
+				<div
+					v-else-if="members.length === 0 && !membersPending"
+					class="box bg-surface-container-high p-8 text-center text-on-surface-variant"
+				>
+					No hay usuarios registrados en esta área.
+				</div>
+				<UserCard
+					v-for="member in members"
+					:key="member.id"
+					:user="member"
+					@deactivate="confirmDeactivate"
+					@activate="activateUser"
+				/>
+			</div>
+
+			<div class="table-wrapper hidden sm:block">
 				<table class="table">
 					<thead>
 						<tr>
@@ -1372,7 +1465,7 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': membersPending }">
 						<tr v-if="membersPending && members.length === 0">
-							<td colspan="6" class="py-8 text-center text-muted-foreground">
+							<td colspan="6" class="py-8 text-center text-on-surface-variant">
 								Cargando usuarios...
 							</td>
 						</tr>
@@ -1382,7 +1475,7 @@
 							</td>
 						</tr>
 						<tr v-else-if="members.length === 0 && !membersPending">
-							<td colspan="6" class="py-8 text-center text-muted-foreground">
+							<td colspan="6" class="py-8 text-center text-on-surface-variant">
 								No hay usuarios registrados en esta área.
 							</td>
 						</tr>
@@ -1443,7 +1536,7 @@
 								<button
 									v-if="member.isActive"
 									class="btn btn--square bg-danger"
-									@click="openDeactivateModal(member)"
+									@click="confirmDeactivate(member.id)"
 									title="Desactivar usuario"
 								>
 									<Icon icon="ion:close-circle" />
@@ -1451,7 +1544,7 @@
 								<button
 									v-else
 									class="btn btn--square bg-brutalist-green"
-									@click="activateUser(member)"
+									@click="activateUser(member.id)"
 									title="Activar usuario"
 								>
 									<Icon icon="ion:checkmark-circle" />
@@ -1468,7 +1561,7 @@
 				</table>
 			</div>
 
-			<BasePagination
+			<Pagination
 				v-model="membersPage"
 				:has-next-page="membersMeta?.hasNextPage"
 				:has-previous-page="membersMeta?.hasPreviousPage"
@@ -1478,48 +1571,52 @@
 		</section>
 	</div>
 
-	<!-- Deactivate Modal -->
-	<BaseModal v-model="isDeactivateModalOpen" title="Desactivar usuario">
-		<p class="mb-6 font-sans text-muted-foreground">
-			¿Estás seguro de que deseas desactivar a
-			<strong>{{ userToDeactivate?.name }}</strong
-			>? Perderá el acceso temporalmente.
-		</p>
-		<template #footer>
-			<button
-				class="btn bg-background! text-foreground! hover:bg-zinc-100 dark:hover:bg-zinc-800"
-				@click="isDeactivateModalOpen = false"
-			>
-				Cancelar
-			</button>
-			<button class="btn btn--danger" @click="confirmDeactivate">Desactivar</button>
-		</template>
-	</BaseModal>
+	<!-- Toast Notification -->
+	<div
+		class="shadow-medium fixed right-4 bottom-4 z-50 flex items-center gap-4 rounded-xl bg-surface-container-high p-4 transition-all duration-300"
+		:class="
+			toast.visible
+				? 'translate-y-0 opacity-100'
+				: 'pointer-events-none translate-y-10 opacity-0'
+		"
+	>
+		<div v-if="toast.onUndo" class="flex items-center gap-3">
+			<div class="relative h-6 w-3 overflow-hidden text-center text-lg font-bold">
+				<transition name="slide-down">
+					<span
+						:key="countdown"
+						class="absolute inset-0 flex items-center justify-center text-on-surface-variant"
+						>{{ countdown }}</span
+					>
+				</transition>
+			</div>
+			<button class="btn w-auto px-4 py-1 uppercase" @click="handleUndo">Deshacer</button>
+		</div>
+	</div>
 </template>
 
 <style scoped>
 	@reference "@/assets/css/main.css";
 
 	.section {
-		@apply rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950;
+		@apply rounded-3xl bg-surface-container p-4 shadow-sm;
 	}
 	.header__banner {
-		@apply mb-2 h-40 w-full rounded-[8px] bg-zinc-100 bg-cover bg-center bg-no-repeat p-4;
+		@apply mb-2 h-40 w-full rounded-lg bg-zinc-100 bg-cover bg-center bg-no-repeat p-4;
 		background-image: url('/assets/images/banners/banner-2.webp');
 	}
-	.brutalist-card {
-		@apply rounded-2xl border-2 border-foreground bg-background p-6 transition-all duration-300;
-		box-shadow: 6px 6px 0px 0px var(--color-shadow);
+
+	/* Toast Slide Down Transition */
+	.slide-down-enter-active,
+	.slide-down-leave-active {
+		transition: all 0.3s ease;
 	}
-	.brutalist-card.border-b-brutalist-purple {
-		border-bottom-width: 6px;
-		border-bottom-color: var(--color-brutalist-purple);
+	.slide-down-enter-from {
+		transform: translateY(-100%);
+		opacity: 0;
 	}
-	.brutalist-card.border-b-brutalist-cyan {
-		border-bottom-width: 6px;
-		border-bottom-color: var(--color-brutalist-cyan);
-	}
-	.btn--compact {
-		@apply px-4 py-1.5 text-sm;
+	.slide-down-leave-to {
+		transform: translateY(100%);
+		opacity: 0;
 	}
 </style>

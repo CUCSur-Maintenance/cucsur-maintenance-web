@@ -1,13 +1,13 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
+	import { formatDateShort } from '~/lib/utils';
 	import type {
 		ApiAccessCode,
 		ApiAccessCodeResponse,
 		ApiAccessCodeStats,
 	} from '~/types/access-codes';
-	import { Role } from '~/types/prisma-enums';
+	import { Role } from '~/types/domain.types';
 	import { ROLE_CONFIG } from '~/utils/labels';
-	import { formatDateShort } from '~/lib/utils';
 
 	definePageMeta({ layout: 'manager' });
 	useHead({ title: 'Claves de Registro - Gestión' });
@@ -139,7 +139,7 @@
 		<header class="flex flex-wrap items-center justify-between gap-4 px-2">
 			<div>
 				<h1>Claves de Registro</h1>
-				<p class="text-label font-bold text-muted-foreground">
+				<p class="text-label font-bold text-on-surface-variant">
 					Gestiona las claves de registro de nuevos
 					<span class="italic">Jefes de Área</span> y
 					<span class="italic">Personal de Mantenimiento</span>.
@@ -154,25 +154,25 @@
 		<section class="stats">
 			<h2 class="stats__title">Resumen</h2>
 			<div class="stats__grid">
-				<BaseStatCard
+				<StatCard
 					label="Totales"
 					:value="stats?.total ?? 0"
 					icon="ion:key"
 					icon-class="bg-primary"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="Para Jefes de Área"
 					:value="stats?.forDepartmentHeads ?? 0"
 					icon="ion:briefcase"
 					icon-class="bg-brutalist-purple"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="Para Técnicos"
 					:value="stats?.forTechnicians ?? 0"
 					icon="ion:build"
 					icon-class="bg-brutalist-orange"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="Expirados"
 					:value="stats?.expired ?? 0"
 					icon="ion:alert-circle"
@@ -181,7 +181,7 @@
 			</div>
 		</section>
 
-		<section class="rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950">
+		<section class="rounded-3xl bg-surface-container p-4 shadow-sm">
 			<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 				<div class="input-group mb-0 w-full max-w-sm">
 					<label for="search" class="input-label">Buscar</label>
@@ -205,7 +205,7 @@
 				v-if="hasActiveFilters"
 				class="mb-4 flex w-fit flex-wrap items-center gap-1 rounded-2xl bg-zinc-50 font-display text-sm dark:bg-zinc-900"
 			>
-				<span class="font-bold text-muted-foreground">Filtros:</span>
+				<span class="font-bold text-on-surface-variant">Filtros:</span>
 				<span>Mostrando</span>
 
 				<!-- Search query -->
@@ -297,7 +297,157 @@
 				Limpiar
 			</button>
 
-			<div class="table-wrapper">
+			<!-- Mobile Access Code Cards View -->
+			<div
+				class="grid grid-cols-1 gap-4 sm:hidden"
+				:class="{ 'pointer-events-none opacity-50': pending }"
+			>
+				<div
+					v-if="pending && codes.length === 0"
+					class="box p-8 text-center text-on-surface-variant"
+				>
+					Cargando claves de acceso...
+				</div>
+				<div
+					v-else-if="error"
+					class="box p-8 text-center font-bold text-on-surface-variant"
+				>
+					¡Algo salió mal al cargar los datos!
+				</div>
+				<div
+					v-else-if="codes.length === 0 && !pending"
+					class="box p-8 text-center text-on-surface-variant"
+				>
+					No hay claves de registro creadas con los filtros actuales.
+				</div>
+				<div
+					v-for="code in codes"
+					:key="code.id"
+					class="box flex flex-col justify-between rounded-xl bg-surface-container p-4 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+				>
+					<div class="space-y-3">
+						<!-- Code & Role Tag -->
+						<div class="flex items-start justify-between gap-2">
+							<span class="font-mono text-base font-bold text-on-surface select-all">
+								{{ code.code }}
+							</span>
+							<span
+								v-if="ROLE_CONFIG[code.role]"
+								class="tag shrink-0 text-xs"
+								:style="{
+									backgroundColor: ROLE_CONFIG[code.role].color,
+									color: ROLE_CONFIG[code.role].textColor,
+								}"
+							>
+								<Icon
+									:icon="ROLE_CONFIG[code.role].icon"
+									class="shrink-0 text-xs"
+								/>
+								{{ ROLE_CONFIG[code.role].label }}
+							</span>
+						</div>
+
+						<!-- Uses & Department Info -->
+						<div
+							class="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800"
+						>
+							<div class="text-xs">
+								<span
+									class="text-[10px] font-bold tracking-wider text-on-surface-variant uppercase"
+									>Usos:
+								</span>
+								<span
+									class="font-semibold"
+									:class="{
+										'text-danger': code.currentUses >= code.maxUses,
+										'text-green-600 dark:text-brutalist-green':
+											code.currentUses < code.maxUses,
+									}"
+								>
+									{{ code.currentUses }} / {{ code.maxUses }}
+								</span>
+							</div>
+
+							<div class="text-xs">
+								<span
+									class="text-[10px] font-bold tracking-wider text-on-surface-variant uppercase"
+									>Área:
+								</span>
+								<NuxtLink
+									v-if="code.department?.id"
+									:to="`/manager/departments/${code.department?.id}`"
+									class="font-semibold text-on-surface underline"
+									@click.stop
+								>
+									{{ code.department?.name }}
+								</NuxtLink>
+								<span v-else class="text-on-surface-variant italic">No aplica</span>
+							</div>
+						</div>
+
+						<!-- Dates Info -->
+						<div
+							class="grid grid-cols-2 gap-2 border-t border-zinc-200 pt-2 text-xs text-on-surface-variant dark:border-zinc-800"
+						>
+							<div>
+								<span class="block text-[10px] font-bold tracking-wider uppercase"
+									>Creado el</span
+								>
+								<span class="font-medium text-on-surface">{{
+									formatDateShort(code.createdAt)
+								}}</span>
+							</div>
+							<div>
+								<span class="block text-[10px] font-bold tracking-wider uppercase"
+									>Expira el</span
+								>
+								<span
+									:class="{
+										'font-semibold text-danger line-through':
+											new Date(code.expiresAt) < new Date(),
+										'font-medium text-on-surface':
+											new Date(code.expiresAt) >= new Date(),
+									}"
+								>
+									{{ formatDateShort(code.expiresAt) }}
+								</span>
+							</div>
+						</div>
+					</div>
+
+					<!-- Card Actions -->
+					<div
+						class="mt-4 flex items-center justify-between border-t border-zinc-200 pt-3 dark:border-zinc-800"
+					>
+						<span class="text-xs font-semibold text-on-surface-variant">Acciones</span>
+						<div class="flex gap-2">
+							<button
+								class="btn btn--nothing btn--square h-8 w-8 p-1.5 text-xs"
+								@click="copyCode(code)"
+								title="Copiar clave"
+							>
+								<Icon
+									:icon="
+										copiedId === code.id
+											? 'ion:checkmark-outline'
+											: 'ion:copy-outline'
+									"
+								/>
+							</button>
+							<button
+								class="btn btn--square h-8 w-8 bg-danger p-1.5 text-xs"
+								@click="openDeleteModal(code)"
+								title="Eliminar clave de acceso"
+							>
+								<Icon icon="ion:trash" />
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- Desktop Access Code Table View -->
+			<div class="table-wrapper hidden sm:block">
 				<table class="table">
 					<thead>
 						<tr>
@@ -349,20 +499,20 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': pending }">
 						<tr v-if="pending && codes.length === 0">
-							<td colspan="7" class="py-8 text-center text-muted-foreground">
+							<td colspan="7" class="py-8 text-center text-on-surface-variant">
 								Cargando claves de acceso...
 							</td>
 						</tr>
 						<tr v-else-if="error">
 							<td
 								colspan="7"
-								class="py-8 text-center font-bold text-muted-foreground"
+								class="py-8 text-center font-bold text-on-surface-variant"
 							>
 								¡Algo salió mal al cargar los datos!
 							</td>
 						</tr>
 						<tr v-else-if="codes.length === 0 && !pending">
-							<td colspan="7" class="py-8 text-center text-muted-foreground">
+							<td colspan="7" class="py-8 text-center text-on-surface-variant">
 								No hay claves de registro creadas con los filtros actuales.
 							</td>
 						</tr>
@@ -407,7 +557,7 @@
 								>
 									{{ code.department?.name }}
 								</NuxtLink>
-								<span v-else class="text-muted-foreground italic">No aplica</span>
+								<span v-else class="text-on-surface-variant italic">No aplica</span>
 							</td>
 							<td>{{ formatDateShort(code.createdAt) }}</td>
 							<td>
@@ -453,7 +603,7 @@
 				</table>
 			</div>
 
-			<BasePagination
+			<Pagination
 				v-model="page"
 				:has-next-page="meta?.hasNextPage"
 				:has-previous-page="meta?.hasPreviousPage"
@@ -464,8 +614,8 @@
 	</div>
 
 	<!-- Delete Modal -->
-	<BaseModal v-model="isDeleteModalOpen" title="Eliminar clave de acceso">
-		<p class="mb-6 font-sans text-muted-foreground">
+	<Modal v-model="isDeleteModalOpen" title="Eliminar clave de acceso">
+		<p class="mb-6 font-sans text-on-surface-variant">
 			¿Estás seguro de que deseas eliminar la clave
 			<strong class="rounded bg-zinc-100 px-1 font-mono dark:bg-zinc-800">{{
 				codeToDelete?.code
@@ -474,15 +624,10 @@
 			registrarse.
 		</p>
 		<template #footer>
-			<button
-				class="btn bg-background! text-foreground! hover:bg-zinc-100 dark:hover:bg-zinc-800"
-				@click="isDeleteModalOpen = false"
-			>
-				Cancelar
-			</button>
+			<button class="btn btn--nothing" @click="isDeleteModalOpen = false">Cancelar</button>
 			<button class="btn btn--danger" @click="confirmDelete">Eliminar</button>
 		</template>
-	</BaseModal>
+	</Modal>
 </template>
 
 <style scoped>

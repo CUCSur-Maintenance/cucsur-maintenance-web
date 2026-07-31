@@ -1,10 +1,11 @@
 <script setup lang="ts">
-	import { useForm } from 'vee-validate';
-	import { toTypedSchema } from '@vee-validate/zod';
-	import { ServiceType, ReportType } from '~/types/prisma-enums';
-	import { SERVICE_SUBCATEGORIES } from '~/constants/subcategories';
-	import { CreateServiceSchema, CAMPUS_LABELS } from '#imports';
+	import { CAMPUS_LABELS } from '#imports';
 	import { Icon } from '@iconify/vue';
+	import { toTypedSchema } from '@vee-validate/zod';
+	import { useForm } from 'vee-validate';
+	import { SERVICE_SUBCATEGORIES } from '~/constants/subcategories';
+	import { CreateServiceSchema } from '~/schemas/reports.zod';
+	import { ReportType, ServiceType } from '~/types/domain.types';
 
 	const { $api } = useNuxtApp();
 
@@ -189,7 +190,7 @@
 					<span class="input-icon">
 						<Icon
 							icon="ion:location-outline"
-							class="text-muted-foreground"
+							class="text-on-surface-variant"
 							width="24px"
 							height="24px"
 						/>
@@ -249,7 +250,7 @@
 		@apply absolute right-0 bottom-0 left-0 w-full p-5;
 	}
 	.page-header__title {
-		@apply text-center text-3xl font-bold text-white drop-shadow-md;
+		@apply text-center text-3xl text-white drop-shadow-md;
 	}
 
 	form {
@@ -259,14 +260,14 @@
 		@apply ml-auto;
 	}
 	fieldset {
-		@apply w-full rounded-xl bg-white p-4 dark:bg-zinc-950;
+		@apply w-full rounded-xl bg-surface-container p-4;
 	}
 
 	.service-type-grid {
 		@apply mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4;
 	}
 	.service-type-card {
-		@apply flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-foreground bg-background px-2 py-3 text-foreground transition-all duration-100 ease-out select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
+		@apply flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-outline bg-surface-container-high px-2 py-3 text-on-surface transition-all duration-100 ease-out select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
 		box-shadow: 2px 2px 0px 0px var(--color-shadow);
 
 		span {
@@ -286,10 +287,10 @@
 		@apply mt-2 flex flex-col gap-2;
 	}
 	.radio-option {
-		@apply flex cursor-pointer items-center gap-2.5 font-sans text-sm font-medium text-foreground select-none;
+		@apply flex cursor-pointer items-center gap-2.5 font-sans text-sm font-medium text-on-surface select-none;
 	}
 	.radio-dot {
-		@apply size-4 shrink-0 rounded-full border-2 border-foreground transition-all duration-100;
+		@apply size-4 shrink-0 rounded-full border-2 border-outline transition-all duration-100;
 	}
 	.radio-option--active .radio-dot {
 		@apply border-[5px] border-primary;

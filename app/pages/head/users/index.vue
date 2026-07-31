@@ -1,7 +1,8 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
-	import { Role, TechnicianSpecialty } from '~/types/prisma-enums';
-	import { SPECIALTY_LABELS, TECHNICIAN_SPECIALTY_CONFIG, ROLE_CONFIG } from '~/utils/labels';
+	import UserCard from '~/components/user/UserCard.vue';
+	import { Role } from '~/types/domain.types';
+	import { ROLE_CONFIG } from '~/utils/labels';
 
 	definePageMeta({ layout: 'head' });
 	useHead({ title: 'Usuarios - Departamento' });
@@ -140,7 +141,7 @@
 		<header class="flex flex-wrap items-center justify-between gap-4 px-2">
 			<div>
 				<h1>Usuarios</h1>
-				<p class="text-label font-bold text-muted-foreground">
+				<p class="text-label font-bold text-on-surface-variant">
 					Administra los usuarios de tu departamento.
 				</p>
 			</div>
@@ -149,19 +150,19 @@
 		<section class="stats">
 			<h2 class="stats__title mb-4">Estadísticas</h2>
 			<div class="stats__grid">
-				<BaseStatCard
+				<StatCard
 					:value="totalUsers"
 					label="Totales"
 					icon="ion:people"
 					icon-class="bg-primary"
 				/>
-				<BaseStatCard
+				<StatCard
 					:value="totalActive"
 					label="Activos"
 					icon="ion:checkmark-circle"
 					icon-class="bg-brutalist-green"
 				/>
-				<BaseStatCard
+				<StatCard
 					:value="totalInactive"
 					label="Inactivos"
 					icon="ion:close-circle"
@@ -170,7 +171,7 @@
 			</div>
 		</section>
 
-		<section class="rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950">
+		<section class="rounded-3xl bg-surface-container p-4 shadow-sm">
 			<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 				<div class="input-group mb-0 w-full max-w-sm">
 					<label for="search" class="input-label">Buscar</label>
@@ -194,7 +195,7 @@
 				v-if="hasActiveFilters"
 				class="mb-4 flex w-fit flex-wrap items-center gap-1 rounded-2xl bg-zinc-50 font-display text-sm dark:bg-zinc-900"
 			>
-				<span class="font-bold text-muted-foreground">Filtros:</span>
+				<span class="font-bold text-on-surface-variant">Filtros:</span>
 				<span>Mostrando</span>
 
 				<!-- Role Filter -->
@@ -245,7 +246,40 @@
 				Limpiar
 			</button>
 
-			<div class="table-wrapper">
+			<!-- Mobile User Cards View -->
+			<div
+				class="grid grid-cols-1 gap-4 sm:hidden"
+				:class="{ 'pointer-events-none opacity-50': pending }"
+			>
+				<div
+					v-if="pending && users.length === 0"
+					class="box bg-surface-container-high p-8 text-center text-on-surface-variant"
+				>
+					Cargando usuarios...
+				</div>
+				<div
+					v-else-if="error"
+					class="box bg-surface-container-high p-8 text-center font-bold text-on-surface-variant"
+				>
+					¡Algo salió mal!
+				</div>
+				<div
+					v-else-if="users.length === 0 && !pending"
+					class="box bg-surface-container-high p-8 text-center text-on-surface-variant"
+				>
+					No hay usuarios registrados.
+				</div>
+				<UserCard
+					v-for="user in users"
+					:key="user.id"
+					:user="user"
+					@deactivate="confirmDeactivate"
+					@activate="activateUser"
+				/>
+			</div>
+
+			<!-- Desktop Table View -->
+			<div class="table-wrapper hidden sm:block">
 				<table class="table">
 					<thead>
 						<tr>
@@ -303,20 +337,20 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': pending }">
 						<tr v-if="pending && users.length === 0">
-							<td colspan="6" class="py-8 text-center text-muted-foreground">
+							<td colspan="6" class="py-8 text-center text-on-surface-variant">
 								Cargando usuarios...
 							</td>
 						</tr>
 						<tr v-else-if="error">
 							<td
 								colspan="6"
-								class="py-8 text-center font-bold text-muted-foreground"
+								class="py-8 text-center font-bold text-on-surface-variant"
 							>
 								¡Algo salió mal!
 							</td>
 						</tr>
 						<tr v-else-if="users.length === 0 && !pending">
-							<td colspan="6" class="py-8 text-center text-muted-foreground">
+							<td colspan="6" class="py-8 text-center text-on-surface-variant">
 								No hay usuarios registrados.
 							</td>
 						</tr>
@@ -345,7 +379,7 @@
 									/>
 									{{ ROLE_CONFIG[user.role as Role].label }}
 								</span>
-								<span v-else class="text-muted-foreground italic">Sin rol</span>
+								<span v-else class="text-on-surface-variant italic">Sin rol</span>
 							</td>
 							<td>
 								<span
@@ -395,7 +429,7 @@
 				</table>
 			</div>
 
-			<BasePagination
+			<Pagination
 				v-model="page"
 				:has-next-page="meta?.hasNextPage"
 				:has-previous-page="meta?.hasPreviousPage"
@@ -407,7 +441,7 @@
 
 	<!-- Toast Notification -->
 	<div
-		class="shadow-medium fixed right-4 bottom-4 z-50 flex items-center gap-4 rounded-xl bg-background p-4 transition-all duration-300"
+		class="shadow-medium fixed right-4 bottom-4 z-50 flex items-center gap-4 rounded-xl bg-surface-container-high p-4 transition-all duration-300"
 		:class="
 			toast.visible
 				? 'translate-y-0 opacity-100'
@@ -419,7 +453,7 @@
 				<transition name="slide-down">
 					<span
 						:key="countdown"
-						class="absolute inset-0 flex items-center justify-center text-muted-foreground"
+						class="absolute inset-0 flex items-center justify-center text-on-surface-variant"
 						>{{ countdown }}</span
 					>
 				</transition>

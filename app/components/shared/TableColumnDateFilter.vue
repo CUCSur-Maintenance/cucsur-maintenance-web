@@ -1,7 +1,7 @@
 <script setup lang="ts">
-	import { ref, computed } from 'vue';
 	import { Icon } from '@iconify/vue';
 	import { onClickOutside } from '@vueuse/core';
+	import { computed, ref } from 'vue';
 
 	defineProps<{
 		label: string;
@@ -25,20 +25,20 @@
 		<button
 			type="button"
 			@click="isOpen = !isOpen"
-			class="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-wide text-foreground uppercase transition-opacity hover:opacity-80 focus:outline-none"
+			class="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-wide text-on-surface uppercase transition-opacity hover:opacity-80 focus:outline-none"
 		>
 			<span>{{ label }}</span>
 			<Icon
 				:icon="hasActiveDate ? 'ion:funnel' : 'ion:chevron-down-outline'"
 				class="text-[10px]"
-				:class="hasActiveDate ? 'text-foreground' : 'text-muted-foreground'"
+				:class="hasActiveDate ? 'text-on-surface' : 'text-on-surface-variant'"
 			/>
 		</button>
 
 		<Transition name="fade-slide">
 			<div
 				v-if="isOpen"
-				class="absolute right-0 z-50 mt-2 min-w-[240px] origin-top-right rounded-2xl bg-background p-4 font-sans text-xs text-foreground shadow-md focus:outline-none"
+				class="absolute right-0 z-50 mt-2 min-w-60 origin-top-right rounded-2xl bg-surface-container-high p-4 font-sans text-xs text-on-surface shadow-md focus:outline-none"
 			>
 				<div class="flex flex-col gap-3">
 					<div class="flex flex-col gap-1">

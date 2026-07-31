@@ -1,31 +1,37 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
-	import { useAuthStore } from '~/stores/auth';
 	import { formatDateShort } from '~/lib/utils';
+	import { useAuthStore } from '~/stores/auth';
+	import type { ApiReportsResponse } from '~/types/api';
 	import {
-		ReportStatus,
-		ImpactLevel,
-		FaultType,
-		ServiceType,
-		ReportType,
 		Campus,
-	} from '~/types/prisma-enums';
+		FaultType,
+		ImpactLevel,
+		ReportStatus,
+		ReportType,
+		ServiceType,
+	} from '~/types/domain.types';
+	import type { ApiMemberReportStats } from '~/types/reports';
 	import {
 		CAMPUS_LABELS,
-		IMPACT_LABELS,
+		FAULT_TYPE_CONFIG,
 		FAULT_TYPE_LABELS,
+		IMPACT_LABELS,
+		SERVICE_TYPE_CONFIG,
 		SERVICE_TYPE_LABELS,
 		STATUS_CONFIG,
-		FAULT_TYPE_CONFIG,
-		SERVICE_TYPE_CONFIG,
 	} from '~/utils/labels';
-	import type { ApiReportsResponse } from '~/types/api';
 
 	definePageMeta({ layout: 'member' });
 	useHead({ title: 'Inicio' });
 
 	const authStore = useAuthStore();
 	const { $api } = useNuxtApp();
+
+	// ponytail: fetch member stats directly from the api
+	const { data: stats } = await useAsyncData<ApiMemberReportStats>('member-faults-stats', () =>
+		$api('/reports/faults/stats'),
+	);
 
 	const activeTab = ref<ReportType>(ReportType.FAULT);
 	const page = ref(1);
@@ -148,27 +154,27 @@
 		<section class="stats">
 			<h2 class="stats__title">Estadísticas</h2>
 			<div class="stats__grid">
-				<BaseStatCard
+				<StatCard
 					label="Totales"
-					value="0"
+					:value="stats?.total ?? 0"
 					icon="ion:bar-chart"
 					icon-class="bg-primary"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="En progreso"
-					value="0"
+					:value="stats?.inProgress ?? 0"
 					icon="ion:time"
 					icon-class="bg-brutalist-purple"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="Pendientes"
-					value="0"
+					:value="stats?.pending ?? 0"
 					icon="ion:hourglass"
 					icon-class="bg-brutalist-orange"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="Resueltos"
-					value="0"
+					:value="stats?.resolved ?? 0"
 					icon="ion:checkmark-done"
 					icon-class="bg-brutalist-green"
 				/>
@@ -176,14 +182,14 @@
 		</section>
 
 		<!-- switcher -->
-		<div class="mx-auto flex w-fit gap-2 rounded-4xl bg-white p-4 shadow-md dark:bg-zinc-950">
+		<div class="mx-auto flex w-fit gap-2 rounded-4xl bg-surface-container p-4 shadow-md">
 			<button
 				type="button"
-				class="pill border-foreground px-4 py-1.5 font-bold uppercase"
+				class="pill border-outline px-4 py-1.5 font-bold uppercase"
 				:class="
 					activeTab === ReportType.FAULT
 						? 'bg-primary text-white'
-						: 'text-muted-foreground hover:text-foreground'
+						: 'text-on-surface-variant hover:text-on-surface'
 				"
 				@click="activeTab = ReportType.FAULT"
 			>
@@ -191,11 +197,11 @@
 			</button>
 			<button
 				type="button"
-				class="pill border-foreground px-4 py-1.5 font-bold uppercase"
+				class="pill border-outline px-4 py-1.5 font-bold uppercase"
 				:class="
 					activeTab === ReportType.SERVICE_REQUEST
 						? 'bg-primary text-white'
-						: 'text-muted-foreground hover:text-foreground'
+						: 'text-on-surface-variant hover:text-on-surface'
 				"
 				@click="activeTab = ReportType.SERVICE_REQUEST"
 			>
@@ -228,7 +234,7 @@
 				v-if="hasActiveFilters"
 				class="mb-4 flex w-fit flex-wrap items-center gap-1 rounded-2xl bg-zinc-50 font-display text-sm dark:bg-zinc-900"
 			>
-				<span class="font-bold text-muted-foreground">Filtros:</span>
+				<span class="font-bold text-on-surface-variant">Filtros:</span>
 				<span>Mostrando</span>
 
 				<!-- Category description (Fault) -->
@@ -362,7 +368,66 @@
 				Limpiar
 			</button>
 
-			<div class="reports__table-wrapper table-wrapper">
+			<!-- Mobile Fault Reports Cards View -->
+			<div
+				v-if="activeTab === ReportType.FAULT"
+				class="grid grid-cols-1 gap-4 sm:hidden"
+				:class="{ 'pointer-events-none opacity-50': pending }"
+			>
+				<div
+					v-if="pending && reports.length === 0"
+					class="box bg-surface-container-high p-8 text-center text-on-surface-variant"
+				>
+					Cargando fallas...
+				</div>
+				<div
+					v-else-if="error"
+					class="box bg-surface-container-high p-8 text-center font-bold text-on-surface-variant"
+				>
+					¡Algo salió mal!
+				</div>
+				<div
+					v-else-if="reports.length === 0 && !pending"
+					class="box bg-surface-container-high p-8"
+				>
+					<div class="reports__empty-state">
+						<p class="text-body-semibold">Sin fallas reportadas por ahora.</p>
+						<p class="text-label text-on-surface-variant">Crea tu primer reporte.</p>
+					</div>
+				</div>
+				<ReportCard v-for="reporte in reports" :key="reporte.id" :reporte="reporte" />
+			</div>
+
+			<!-- Mobile Service Requests Cards View -->
+			<div
+				v-else
+				class="grid grid-cols-1 gap-4 sm:hidden"
+				:class="{ 'pointer-events-none opacity-50': pending }"
+			>
+				<div
+					v-if="pending && reports.length === 0"
+					class="box p-8 text-center text-on-surface-variant"
+				>
+					Cargando solicitudes...
+				</div>
+				<div
+					v-else-if="error"
+					class="box p-8 text-center font-bold text-on-surface-variant"
+				>
+					¡Algo salió mal!
+				</div>
+				<div v-else-if="reports.length === 0 && !pending" class="box p-8">
+					<div class="reports__empty-state">
+						<p class="text-body-semibold">Sin solicitudes de servicio por ahora.</p>
+						<p class="text-label text-on-surface-variant">
+							Crea tu primer reporte de servicio usando el botón de arriba.
+						</p>
+					</div>
+				</div>
+				<ReportCard v-for="reporte in reports" :key="reporte.id" :reporte="reporte" />
+			</div>
+
+			<div class="reports__table-wrapper table-wrapper hidden sm:block">
 				<!-- faults table -->
 				<table v-if="activeTab === ReportType.FAULT" class="reports__table table">
 					<thead>
@@ -447,14 +512,14 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': pending }">
 						<tr v-if="pending && reports.length === 0">
-							<td colspan="8" class="py-8 text-center text-muted-foreground">
+							<td colspan="8" class="py-8 text-center text-on-surface-variant">
 								Cargando fallas...
 							</td>
 						</tr>
 						<tr v-else-if="error">
 							<td
 								colspan="8"
-								class="py-8 text-center font-bold text-muted-foreground"
+								class="py-8 text-center font-bold text-on-surface-variant"
 							>
 								¡Algo salió mal!
 							</td>
@@ -465,7 +530,7 @@
 									<p class="text-body-semibold">
 										Sin fallas reportadas por ahora.
 									</p>
-									<p class="text-label text-muted-foreground">
+									<p class="text-label text-on-surface-variant">
 										Crea tu primer reporte.
 									</p>
 								</div>
@@ -507,7 +572,7 @@
 							</td>
 							<td>
 								<span
-									class="inline-block rounded-lg border-2 border-foreground px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
+									class="inline-block rounded-lg border-2 border-outline px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
 									:class="{
 										'bg-brutalist-green text-zinc-900':
 											reporte.impact === ImpactLevel.LOW,
@@ -600,7 +665,7 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': pending }">
 						<tr v-if="pending && reports.length === 0">
-							<td colspan="7" class="py-8 text-center text-muted-foreground">
+							<td colspan="7" class="py-8 text-center text-on-surface-variant">
 								Cargando servicios...
 							</td>
 						</tr>
@@ -615,7 +680,7 @@
 									<p class="text-body-semibold">
 										Sin solicitudes de servicio por ahora.
 									</p>
-									<p class="text-label text-muted-foreground">
+									<p class="text-label text-on-surface-variant">
 										Crea tu primer reporte de servicio usando el botón de
 										arriba.
 									</p>
@@ -681,7 +746,7 @@
 				</table>
 			</div>
 
-			<BasePagination
+			<Pagination
 				v-model="page"
 				:has-next-page="meta?.hasNextPage"
 				:has-previous-page="meta?.hasPreviousPage"
@@ -703,10 +768,10 @@
 		@apply flex flex-col gap-1;
 	}
 	.page__title {
-		@apply text-center text-4xl sm:text-6xl;
+		@apply text-center text-5xl sm:text-6xl;
 	}
 	.page__subtitle {
-		@apply text-center text-muted-foreground;
+		@apply text-center text-on-surface-variant;
 	}
 
 	/* --- Stats Block --- */
@@ -719,7 +784,7 @@
 
 	/* --- Reports Block --- */
 	.reports {
-		@apply flex flex-col gap-4 rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950;
+		@apply flex flex-col gap-4 rounded-3xl bg-surface-container p-4 shadow-sm;
 	}
 	.reports__empty-state {
 		@apply flex flex-col items-center gap-2 py-14 text-center;

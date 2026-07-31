@@ -1,5 +1,5 @@
 ---
-name: Neo-Brutalist Dashboard
+name: Neo-Brutalist Dashboard System
 colors:
     primary: 'var(--color-blue-500)'
     secondary: '#ff9f1c'
@@ -10,137 +10,219 @@ colors:
     brutalist-cyan: '#00e0c6'
     brutalist-orange: '#ff9f1c'
     brutalist-pink: '#ff6b9d'
-    background: '#ffffff'
-    background-secondary: '#f4f4f5'
-    background-focused: '#eff6ff'
-    headers: '#ffffff'
-    foreground: '#000000'
-    muted-foreground: '#52525b'
-    muted-border: '#a1a1aa'
-    shadow: '#27272a'
-    dot: 'rgba(0, 0, 0, 0.3)'
+    surface-dim: 'var(--color-surface-dim)'
+    surface: 'var(--color-surface)'
+    surface-bright: 'var(--color-surface-bright)'
+    surface-container-low: 'var(--color-surface-container-low)'
+    surface-container: 'var(--color-surface-container)'
+    surface-container-high: 'var(--color-surface-container-high)'
+    surface-field-focus: 'var(--color-surface-field-focus)'
+    on-surface: 'var(--color-on-surface)'
+    on-surface-variant: 'var(--color-on-surface-variant)'
+    outline: 'var(--color-outline)'
+    outline-variant: 'var(--color-outline-variant)'
+    shadow: 'var(--color-shadow)'
+    dot: 'var(--color-dot)'
 typography:
-    display-h1:
-        fontFamily: Poppins
-        fontSize: 1.5rem
-        fontWeight: '700'
+    h1-super:
+        fontFamily: Alan Sans Variable
+        fontSize: 1.875rem (3xl) / 3rem (5xl)
+        fontWeight: '800'
         lineHeight: 1.375
     display-h2:
         fontFamily: Poppins
-        fontSize: 1.25rem
+        fontSize: 1.25rem (xl) / 1.5rem (2xl)
         fontWeight: '700'
         lineHeight: 1.375
     display-h3:
         fontFamily: Poppins
-        fontSize: 1.125rem
+        fontSize: 1.125rem (lg) / 1.25rem (xl)
         fontWeight: '700'
         lineHeight: 1.375
-    body:
+    text-h1:
+        fontFamily: Poppins
+        fontSize: 1.875rem / 3rem
+        fontWeight: '700'
+    text-body:
         fontFamily: Inter
-        fontSize: 1rem
+        fontSize: 1rem (base)
         fontWeight: '400'
-    body-semibold:
+    text-body-semibold:
         fontFamily: Inter
         fontSize: 1rem
         fontWeight: '600'
-    label:
+    text-body-bold:
         fontFamily: Inter
-        fontSize: 0.875rem
+        fontSize: 1rem
+        fontWeight: '700'
+    text-label:
+        fontFamily: Inter
+        fontSize: 0.875rem (sm)
         fontWeight: '500'
-    caption:
+    text-label-bold:
         fontFamily: Inter
-        fontSize: 0.75rem
+        fontSize: 0.875rem (sm)
+        fontWeight: '700'
+    text-caption:
+        fontFamily: Inter
+        fontSize: 0.75rem (xs)
         fontWeight: '400'
 rounded:
-    xl: 0.75rem
-    '3xl': 1.5rem
-spacing:
-    sm: 0.25rem
-    md: 0.5rem
-    lg: 0.75rem
-    xl: 1rem
-    '2xl': 1.5rem
-    dot-matrix: 20px
+    lg: 0.5rem (8px)
+    xl: 0.75rem (12px)
+    2xl: 1rem (16px)
+    3xl: 1.5rem (24px)
+shadows:
+    hard-sm: '1px 1px 0px 0px var(--color-shadow)'
+    hard-md: '2px 2px 0px 0px var(--color-shadow)'
+    hard-lg: '4px 4px 0px 0px var(--color-shadow)'
+    hard-xl: '6px 6px 0px 0px var(--color-shadow)'
+    elevation: 'var(--shadow-elevation-low | medium | high)'
 components:
-    button-primary:
+    btn:
         backgroundColor: '{colors.primary}'
         textColor: '#ffffff'
-        typography: '{typography.body-semibold}'
+        typography: '{typography.display-h2}'
         rounded: '{rounded.xl}'
-        border: '2px solid {colors.foreground}'
-        boxShadow: '4px 4px 0px 0px {colors.shadow}'
-    button-secondary:
-        backgroundColor: '{colors.secondary}'
-        textColor: '#ffffff'
-        typography: '{typography.body-semibold}'
-        rounded: '{rounded.xl}'
-        border: '2px solid {colors.foreground}'
-        boxShadow: '4px 4px 0px 0px {colors.shadow}'
+        border: '2px solid {colors.outline}'
+        boxShadow: '{shadows.hard-lg}'
     input-box:
-        backgroundColor: '{colors.background}'
-        textColor: '{colors.foreground}'
-        typography: '{typography.body}'
+        backgroundColor: '{colors.surface-container-high}'
+        textColor: '{colors.on-surface}'
         rounded: '{rounded.xl}'
-        border: '2px solid {colors.foreground}'
-        boxShadow: '2px 2px 0 0 {colors.shadow}'
+        border: '2px solid {colors.outline}'
+        boxShadow: '{shadows.hard-md}'
     box:
         backgroundColor: '{colors.primary}'
         textColor: '#ffffff'
         rounded: '{rounded.xl}'
-        border: '2px solid {colors.foreground}'
-        boxShadow: '2px 2px 0 0 {colors.shadow}'
+        border: '2px solid {colors.outline}'
+        boxShadow: '{shadows.hard-md}'
     pill:
-        backgroundColor: '{colors.background}'
-        textColor: '{colors.foreground}'
-        typography: '{typography.caption}'
+        backgroundColor: '{colors.surface-container-high}'
+        textColor: '{colors.on-surface}'
         rounded: '{rounded.3xl}'
-        border: '2px solid {colors.foreground}'
-        boxShadow: '2px 2px 0 0 {colors.shadow}'
+        border: '2px solid {colors.outline}'
+        boxShadow: '{shadows.hard-md}'
     table-wrapper:
-        backgroundColor: '{colors.background}'
+        backgroundColor: '{colors.surface}'
         rounded: '{rounded.xl}'
-        border: '2px solid {colors.foreground}'
-        boxShadow: '2px 2px 0 0 {colors.shadow}'
+        border: '2px solid {colors.outline}'
+        boxShadow: '{shadows.hard-md}'
+    brutalist-section:
+        backgroundColor: '{colors.surface-container-high}'
+        rounded: '{rounded.2xl}'
+        border: '2px solid {colors.outline}'
+        boxShadow: '{shadows.hard-xl}'
 ---
 
 ## Brand & Style
 
-The design system employs a **Neo-Brutalist** aesthetic, characterized by stark contrasts, bold typography, and playful, vibrant colors. It avoids subtle gradients and soft drop-shadows in favor of harsh, solid borders and blocky shadows that simulate physical, tactile elements. The interface feels highly interactive and unapologetically digital.
+The design system employs a **Neo-Brutalist** aesthetic, characterized by stark contrasts, bold typography, and playful, vibrant colors. It avoids subtle gradients and soft blurs in favor of thick, solid borders (`2px border-outline`), hard block shadows (`2px`, `4px`, `6px`), and tactile press interactions.
 
-A signature element of the look & feel is the **Dot Matrix Background**, which sits behind the primary views, providing a technical, blueprint-like foundation that contrasts with the chunky UI components resting above it.
+### Core Design Rules
 
-## Colors
+1. **Don't use Box in a Box:** Avoid nesting `.box` or `.brutalist-section` elements inside another `.box` or container block. Double-nesting heavy bordered boxes creates severe visual clutter, unnecessary padding depth, and breaks the clean neo-brutalist visual hierarchy. Use simple grid layouts, dividers, or standard typography inside sections instead of nesting container boxes.
+2. **Custom Cursor:** Interactive elements (`a`, `button`, `select`, `option`, `.cursor-pointer`) use the project's custom pointer cursor located at `/cursors/pointer.svg`.
+3. **Tactile Presses:** Interactive components (`.btn`, `.box--clickable`, `.pill`, `input[type='date']`) feature click-down feedback (`active:translate-x-0.5 active:translate-y-0.5 active:shadow-none`).
 
-The color palette pairs vibrant, highly saturated accent colors with a stark, high-contrast monochrome foundation.
+## Colors & Palette System
 
-- **Foundation:** Pure whites and deep blacks form the base of the interface in light mode, ensuring high legibility and defining the stark boundaries of components.
-- **Accents:** A set of vibrant "Brutalist" colors (Yellow, Green, Cyan, Pink, Orange, Purple) are used for backgrounds, badges, and accents. These colors pop dramatically against the monochrome foundation.
-- **Dark Mode Compatibility:** The color tokens gracefully map to deeper zincs and charcoals to reduce eye strain in darker environments while preserving the sharp visual boundaries characteristic of the style.
+The color system uses Tailwind CSS v4 `@theme` tokens paired with semantic surface variables that seamlessly support both Light and Dark mode (`.dark`).
+
+### Accent Palette
+
+- **Primary:** `var(--color-blue-500)`
+- **Secondary:** `#ff9f1c`
+- **Danger:** `#ff6b6b`
+- **Brutalist Green:** `var(--color-emerald-400)`
+- **Brutalist Yellow:** `#ffde59`
+- **Brutalist Purple:** `#545aff`
+- **Brutalist Cyan:** `#00e0c6`
+- **Brutalist Orange:** `#ff9f1c`
+- **Brutalist Pink:** `#ff6b9d`
+
+### Semantic Surface Tokens
+
+- **Surface & Backgrounds:** `--color-surface-dim`, `--color-surface`, `--color-surface-bright`, `--color-surface-container`, `--color-surface-container-high`, `--color-surface-field-focus`
+- **Text & Foreground:** `--color-on-surface`, `--color-on-surface-variant`, `--color-inverse-on-surface`
+- **Borders & Shadows:** `--color-outline` (`zinc-950` light / `zinc-50` dark), `--color-outline-variant`, `--color-shadow` (`zinc-700` light / `zinc-300` dark), `--color-dot`
 
 ## Typography
 
-The system uses a dual-font approach to balance personality with readability.
+The system relies on three primary font families:
 
-- **Headings (Poppins):** Used for all major headings and display text. Its geometric, slightly rounded character adds a touch of friendliness to the otherwise rigid neo-brutalist structure.
-- **Body & UI (Inter):** Used for all body text, labels, and inputs. Inter provides maximum legibility and a neutral, utilitarian feel that grounds the interface.
-- **Hierarchy:** Strong contrast in font weights (Bold for headings, Regular/Medium for body) reinforces the visual hierarchy.
+1. **Super Titles (`font-super` - Alan Sans Variable):**
+    - Used for main page headers (`<h1>`). Extrabold (`font-extrabold` / weight `800`), responsive sizes (`text-3xl md:text-4xl lg:text-5xl`).
+2. **Display (`font-display` - Poppins):**
+    - Used for `<h2>`, `<h3>`, buttons (`.btn`), table headers (`th`), and display utility classes (`.text-h1`, `.text-h2`, `.text-h3`).
+3. **Sans (`font-sans` - Inter Variable):**
+    - Standard font for `body`, form inputs (`.input-field`, `.textarea`, `.select`), tags (`.tag`), pills (`.pill`), body variants (`.text-body`, `.text-label`, `.text-caption`), and data tables.
 
-## Layout & Spacing
+### Typography Classes
 
-Components are chunky and substantial. The design favors clear, boxed-in regions over open, airy spaces.
+- `.text-h1`: Poppins, bold, 3xl / 4xl / 5xl
+- `.text-h2`: Poppins, bold, xl / 2xl
+- `.text-h3`: Poppins, bold, lg / xl
+- `.text-body`: Inter, base (16px), regular
+- `.text-body-semibold`: Inter, base (16px), semibold (600)
+- `.text-body-bold`: Inter, base (16px), bold (700)
+- `.text-label`: Inter, sm (14px), medium (500)
+- `.text-label-bold`: Inter, sm (14px), bold (700)
+- `.text-caption`: Inter, xs (12px), regular
 
-- **Borders:** Almost all interactive and container elements feature a thick (`2px`), solid border in the foreground color (black in light mode, white in dark mode).
-- **Rounding:** Despite the brutalist foundation, elements use a generous border-radius (`rounded-xl` or `12px`) to keep the interface approachable and tactile, preventing it from feeling overly aggressive.
+## Elevation & Shadows
 
-## Elevation & Depth
+Neo-Brutalist elevation relies on two complementary shadow strategies:
 
-Elevation is achieved through hard, solid drop-shadows rather than subtle blurs.
+1. **Hard Offset Shadows:**
+    - `1px 1px 0px 0px var(--color-shadow)`: Used on `.tag`
+    - `2px 2px 0px 0px var(--color-shadow)`: Used on `.box`, `.pill`, `.input-box`, `.textarea`, `.select`, `.table-wrapper`
+    - `4px 4px 0px 0px var(--color-shadow)`: Used on `.btn`
+    - `6px 6px 0px 0px var(--color-shadow)`: Used on `.brutalist-section`
+2. **Elevated HSL Soft Shadows:**
+    - `.shadow-low` / `.shadow-elevation-low`: Subtle layered HSL shadow
+    - `.shadow-medium` / `.shadow-elevation-medium`: Medium depth HSL shadow
+    - `.shadow-high` / `.shadow-elevation-high`: High depth layered HSL shadow
 
-- **Solid Shadows:** Elements are lifted off the background using solid block shadows (e.g., `2px 2px 0 0` or `4px 4px 0 0` in the foreground color). This creates a distinct, 3D "sticker" or "button" effect.
-- **Tactile Interaction:** When an element like a button or card is clicked (`active` state), it physically translates down and to the right (`translate-x-0.5 translate-y-0.5`), and the shadow disappears. This mimics the physical depression of a mechanical button, providing deeply satisfying tactile feedback.
+## Component Library Reference
 
-## Shapes & Components
+### Buttons (`.btn`)
 
-- **Buttons:** Chunky, colorful, and heavily bordered. Primary actions use vibrant colors, while secondary elements might rely on the background color. They all share the signature solid shadow and press-down interaction.
-- **Inputs & Forms:** Form fields are clearly defined boxes with thick borders and solid shadows. When focused, the background color shifts slightly (`background-focused`) to provide clear visual feedback without relying on glowing outlines.
-- **Pills:** Used for status indicators and small toggles, utilizing a fully rounded (`rounded-3xl`) shape to contrast with the more rectangular cards and inputs.
+Base class `.btn` sets `rounded-xl`, `border-2 border-outline`, `font-display font-bold`, and `shadow-[4px_4px_0px_0px_var(--color-shadow)]`.
+
+- `.btn--primary`: Blue background (`bg-primary`)
+- `.btn--secondary`: Orange background (`bg-secondary`)
+- `.btn--nothing`: Surface container high background (`bg-surface-container-high text-on-surface`)
+- `.btn--danger`: Danger red background (`bg-danger`)
+- `.btn--disabled`: Opacity 50%, non-clickable, no shadow
+- `.btn--square`: Aspect square with equal padding
+
+### Forms & Inputs
+
+- `.input-group`: Vertical stack containing `.input-label` and input container.
+- `.input-box`: Container for icon + text field, `rounded-xl`, `border-2 border-outline`, focus-within highlight (`bg-surface-field-focus`), error state (`.input-box--error`).
+- `.textarea`: Full-width text area with rounded border and focus highlights.
+- `.select`: Native-styled select utilizing `appearance: base-select` with custom popover/picker options styling (`.select--compact` variant available).
+
+### Cards & Sections
+
+- `.box`: Rounded container with primary color background (`bg-primary`), `border-2 border-outline`, and hard shadow (`.box--clickable` for press effect).
+- `.brutalist-section`: Large section wrapper with `rounded-2xl`, `p-6`, `shadow-[6px_6px_0px_0px_var(--color-shadow)]`, and color accent bottom border modifiers (`border-b-brutalist-cyan`, `border-b-brutalist-purple`, `border-b-brutalist-yellow`, `border-b-brutalist-green`, `border-b-blue-600`, `border-b-zinc-500`, `border-b-danger`).
+- **Remember rule:** Never place `.box` or `.brutalist-section` inside another `.box` or `.brutalist-section`.
+
+### Tags & Pills
+
+- `.tag`: Small badge inline element with `rounded-lg`, `px-2.5 py-0.5`, `border-2`, and `1px` shadow.
+- `.pill`: Capsule filter/action element with `rounded-3xl`, `px-4 py-1`, `border-2`, `2px` shadow, and press interaction (`.pill--disabled` for disabled state).
+
+### Data Tables
+
+- `.table-wrapper`: Outer wrapper providing horizontal scrolling, rounded corners, border, and shadow.
+- `.table`: Clean table styling with uppercase `th` headers, hoverable rows (`tbody tr:hover`), and bold footers (`tfoot`).
+- Table modifiers: `.table--striped`, `.table--compact`.
+
+### Status Badges
+
+- `.report-status-badge`, `.user-status-badge`: Inline status indicator with dot pseudo-element (`::before`).
+- Status modifiers: `--pending-approval` (Yellow dot), `--approved` / `--resolved` / `--active` (Green dot), `--rejected` / `--inactive` (Danger red dot), `--assigned` (Purple dot), `--in-progress` (Primary blue dot), `--cancelled` / `--closed` (Zinc dot).

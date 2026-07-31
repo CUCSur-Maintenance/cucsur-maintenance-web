@@ -110,7 +110,7 @@
 <!-- .text-label | .text-caption                          -->
 
 <!-- Color atenuado para info secundaria -->
-<p class="text-body text-muted-foreground">Este es un texto atenuado</p>`;
+<p class="text-body text-on-surface-variant">Este es un texto atenuado</p>`;
 
 	const codePill = `<!-- Pill básico -->
 <button class="pill">Etiqueta</button>
@@ -208,7 +208,7 @@
 	<div class="flex flex-col gap-10">
 		<div>
 			<h1>Guía de Componentes</h1>
-			<p class="mt-1 text-muted-foreground">
+			<p class="mt-1 text-on-surface-variant">
 				Referencia visual y de código para los componentes y clases CSS del proyecto.
 			</p>
 		</div>
@@ -216,7 +216,7 @@
 		<!-- ───────────────────────────── BOTONES ───────────────────────────── -->
 		<section class="flex flex-col gap-4">
 			<h2>Botones — <code class="text-primary">.btn</code></h2>
-			<p class="text-label text-muted-foreground">
+			<p class="text-label text-on-surface-variant">
 				Usa la clase base <code>.btn</code> junto con un modificador de color. Añade iconos
 				de <code>@iconify/vue</code> libremente dentro del botón.
 			</p>
@@ -240,7 +240,7 @@
 			<CodeBlock :code="codeBtn" />
 
 			<h3 class="mt-2">Botón cuadrado — <code class="text-primary">.btn--square</code></h3>
-			<p class="text-label text-muted-foreground">
+			<p class="text-label text-on-surface-variant">
 				Para botones de solo ícono. Agrega siempre un
 				<code>&lt;span class="sr-only"&gt;</code> para accesibilidad.
 			</p>
@@ -266,7 +266,7 @@
 		<!-- ───────────────────────────── INPUTS ────────────────────────────── -->
 		<section class="flex flex-col gap-4">
 			<h2>Campos de texto — <code class="text-primary">.input-group</code></h2>
-			<p class="text-label text-muted-foreground">
+			<p class="text-label text-on-surface-variant">
 				Los inputs se componen de varias clases que trabajan juntas. La estructura siempre
 				es:
 				<code>.input-group</code> → <code>.input-label</code> → <code>.input-box</code> →
@@ -302,7 +302,7 @@
 			<CodeBlock :code="codeInput" />
 
 			<h3 class="mt-2">Con toggle de contraseña</h3>
-			<p class="text-label text-muted-foreground">
+			<p class="text-label text-on-surface-variant">
 				Usa <code>.input-toggle</code> para el botón del ojo al lado derecho.
 			</p>
 
@@ -363,7 +363,7 @@
 							<td>
 								<code class="text-primary">{{ row[0] }}</code>
 							</td>
-							<td class="text-muted-foreground">{{ row[1] }}</td>
+							<td class="text-on-surface-variant">{{ row[1] }}</td>
 						</tr>
 					</tbody>
 				</table>
@@ -373,7 +373,7 @@
 		<!-- ───────────────────────────── BOXES ─────────────────────────────── -->
 		<section class="flex flex-col gap-4">
 			<h2>Cajas — <code class="text-primary">.box</code></h2>
-			<p class="text-label text-muted-foreground">
+			<p class="text-label text-on-surface-variant">
 				Contenedor con estilo brutalist. Usa <code>.box--clickable</code> para versiones
 				interactivas con efecto de presión.
 			</p>
@@ -406,7 +406,7 @@
 		<!-- ───────────────────────────── PILL ─────────────────────────────── -->
 		<section class="flex flex-col gap-4">
 			<h2>Pill — <code class="text-primary">.pill</code></h2>
-			<p class="text-label text-muted-foreground">
+			<p class="text-label text-on-surface-variant">
 				Etiqueta/chip pequeño con efecto de presión. Usa <code>&lt;button&gt;</code> para
 				elementos interactivos o <code>&lt;span&gt;</code> para solo lectura.
 			</p>
@@ -424,7 +424,7 @@
 		<!-- ───────────────────────────── TIPOGRAFÍA ─────────────────────────── -->
 		<section class="flex flex-col gap-4">
 			<h2>Tipografía — <code class="text-primary">.text-*</code></h2>
-			<p class="text-label text-muted-foreground">
+			<p class="text-label text-on-surface-variant">
 				Úsalas cuando el elemento HTML no coincide con la variante visual deseada. Los
 				headings escalan automáticamente según el viewport.
 			</p>
@@ -438,16 +438,16 @@
 				<p class="text-body-bold">text-body-bold — Inter Bold · 16px</p>
 				<p class="text-label">text-label — Inter Medium · 14px</p>
 				<p class="text-caption">text-caption — Inter Regular · 12px</p>
-				<p class="text-body text-muted-foreground">
-					text-muted-foreground — Color atenuado para info secundaria
+				<p class="text-body text-on-surface-variant">
+					text-on-surface-variant — Color atenuado para info secundaria
 				</p>
 			</div>
 
-			<div class="rounded-xl border-2 border-dashed border-muted-border p-4">
-				<p class="text-label font-bold uppercase tracking-wider text-primary">
-					Tip: .text-muted-foreground
+			<div class="rounded-xl border-2 border-dashed border-outline-variant p-4">
+				<p class="text-label font-bold tracking-wider text-primary uppercase">
+					Tip: .text-on-surface-variant
 				</p>
-				<p class="mt-1 text-sm text-muted-foreground">
+				<p class="mt-1 text-sm text-on-surface-variant">
 					Esta clase reduce el contraste del texto para indicar que es información
 					secundaria o de apoyo (como leyendas, placeholders o descripciones).
 					Automáticamente cambia de gris oscuro (zinc-600) en modo claro a gris claro
@@ -461,7 +461,7 @@
 		<!-- ───────────────────────────── TABLE ─────────────────────────────── -->
 		<section class="flex flex-col gap-4">
 			<h2>Tabla — <code class="text-primary">.table</code></h2>
-			<p class="text-label text-muted-foreground">
+			<p class="text-label text-on-surface-variant">
 				Envuelve siempre la tabla en <code>.table-wrapper</code> para el borde, sombra y
 				scroll horizontal. Usa <code>.table--compact</code> para tablas densas y
 				<code>.table--striped</code> para filas alternadas.
@@ -482,11 +482,11 @@
 					</thead>
 					<tbody>
 						<tr v-for="reporte in reportes" :key="reporte.id">
-							<td class="font-mono font-bold text-muted-foreground">
+							<td class="font-mono font-bold text-on-surface-variant">
 								{{ reporte.id }}
 							</td>
 							<td>{{ reporte.tipo }}</td>
-							<td class="max-w-xs text-muted-foreground">
+							<td class="max-w-xs text-on-surface-variant">
 								{{ reporte.descripcion }}
 							</td>
 							<td>
@@ -494,7 +494,7 @@
 									{{ reporte.estado }}
 								</span>
 							</td>
-							<td class="text-muted-foreground">{{ reporte.fecha }}</td>
+							<td class="text-on-surface-variant">{{ reporte.fecha }}</td>
 							<td>
 								<button
 									class="btn btn--primary btn--square btn--disabled py-1 text-xs shadow-none"
@@ -542,9 +542,9 @@
 							<td>
 								<code class="text-primary">{{ row[0] }}</code>
 							</td>
-							<td class="text-muted-foreground">{{ row[1] }}</td>
+							<td class="text-on-surface-variant">{{ row[1] }}</td>
 							<td>
-								<code class="text-xs text-muted-foreground">{{ row[2] }}</code>
+								<code class="text-xs text-on-surface-variant">{{ row[2] }}</code>
 							</td>
 						</tr>
 					</tbody>
@@ -557,22 +557,22 @@
 		<!-- ───────────────────────────── LOGO ──────────────────────────────── -->
 		<section class="flex flex-col gap-4">
 			<h2>Logo</h2>
-			<p class="text-label text-muted-foreground">
+			<p class="text-label text-on-surface-variant">
 				Componente <code>&lt;Logo&gt;</code>. Acepta props para el tamaño y la sombra.
 			</p>
 
 			<div class="flex flex-wrap items-end gap-6">
 				<div class="flex flex-col items-center gap-2">
 					<Logo />
-					<span class="text-caption text-muted-foreground">Default</span>
+					<span class="text-caption text-on-surface-variant">Default</span>
 				</div>
 				<div class="flex flex-col items-center gap-2">
 					<Logo :with-shadow="false" />
-					<span class="text-caption text-muted-foreground">Sin sombra</span>
+					<span class="text-caption text-on-surface-variant">Sin sombra</span>
 				</div>
 				<div class="flex flex-col items-center gap-2">
 					<Logo size-class="w-20 h-20" />
-					<span class="text-caption text-muted-foreground">w-20 h-20</span>
+					<span class="text-caption text-on-surface-variant">w-20 h-20</span>
 				</div>
 			</div>
 
@@ -580,4 +580,3 @@
 		</section>
 	</div>
 </template>
-

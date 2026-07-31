@@ -1,24 +1,22 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
-	import { Role } from '~/types/prisma-enums';
-	import { useForm } from 'vee-validate';
 	import { toTypedSchema } from '@vee-validate/zod';
-	import * as z from 'zod';
-	import { ROLE_CONFIG } from '~/utils/labels';
+	import { useForm } from 'vee-validate';
 	import AvatarEditorModal from '~/components/avatar/AvatarEditorModal.vue';
 	import { useAuthStore } from '~/stores/auth';
+	import { Role, TechnicianSpecialty } from '~/types/domain.types';
+	import { ROLE_CONFIG, TECHNICIAN_SPECIALTY_CONFIG } from '~/utils/labels';
 
-	import type { ApiUser } from '~/types/api';
 	import type { AvatarConfig } from '~/constants/avatarConfig';
+	import { myProfileSchema } from '~/schemas/users.zod';
+	import type { ApiUser } from '~/types/api';
 
 	useHead({ title: 'Mi Perfil' });
 
 	const authStore = useAuthStore();
 	const { $api } = useNuxtApp();
 
-	const { data: user, refresh } = await useAsyncData<ApiUser>('my-profile', () =>
-		$api('/users/me'),
-	);
+	const user = computed(() => authStore.user);
 
 	const parsedAvatarConfig = computed<Partial<AvatarConfig> | null>(() => {
 		const avatar = user.value?.avatar;
@@ -37,24 +35,8 @@
 	const showPassword = ref(false);
 	const showConfirmPassword = ref(false);
 
-	const profileSchema = z
-		.object({
-			name: z.string().min(1, 'El nombre es requerido'),
-			email: z.email('El correo electrónico es inválido'),
-			password: z
-				.string()
-				.min(8, 'La contraseña debe tener al menos 8 caracteres')
-				.optional()
-				.or(z.literal('')),
-			confirmPassword: z.string().optional().or(z.literal('')),
-		})
-		.refine((data) => data.password === data.confirmPassword, {
-			message: 'Las contraseñas no coinciden',
-			path: ['confirmPassword'],
-		});
-
 	const { errors, handleSubmit, defineField, setValues } = useForm({
-		validationSchema: toTypedSchema(profileSchema),
+		validationSchema: toTypedSchema(myProfileSchema),
 	});
 
 	const [name, nameProps] = defineField('name');
@@ -83,9 +65,6 @@
 				body: newConfig,
 			});
 
-			// Refresh local data
-			await refresh();
-
 			// Sync auth store
 			if (authStore.user) {
 				authStore.user.avatar = updatedUser.avatar;
@@ -111,9 +90,6 @@
 					method: 'PATCH',
 					body: payload,
 				});
-
-				// Refresh local data
-				await refresh();
 
 				// Update auth store with the new values
 				if (authStore.user) {
@@ -144,7 +120,7 @@
 	<div class="space-y-8 pb-12">
 		<header class="section shadow-low gap-4">
 			<div class="flex items-end justify-between px-1 pb-4">
-				<span class="text-sm font-medium text-muted-foreground"> Mi Perfil </span>
+				<span class="text-sm font-medium text-on-surface-variant"> Mi Perfil </span>
 			</div>
 			<div class="header__banner relative mb-12 md:mb-16">
 				<!-- Avatar Display inside the banner -->
@@ -153,18 +129,20 @@
 						<UserAvatar :avatar="user?.avatar" size="2xl" />
 						<button
 							type="button"
-							class="btn btn--square absolute right-0 bottom-0 bg-background"
+							class="btn btn--nothing btn--square absolute right-0 bottom-0"
 							@click="isAvatarModalOpen = true"
 						>
-							<Icon icon="ion:camera-outline" class="text-lg text-foreground" />
+							<Icon icon="ion:camera-outline" class="text-lg text-on-surface" />
 						</button>
 					</div>
 				</div>
 			</div>
 			<div class="flex flex-col gap-4 pt-16 pb-6 md:px-8">
 				<div class="flex flex-col gap-3 p-2">
-					<h1 class="text-2xl leading-none font-bold">{{ user?.name || 'Usuario' }}</h1>
-					<span class="text-sm text-muted-foreground">{{ user?.email }}</span>
+					<h1 class="text-2xl leading-none">
+						{{ user?.name || 'Usuario' }}
+					</h1>
+					<span class="text-sm text-on-surface-variant">{{ user?.email }}</span>
 					<div class="flex flex-wrap gap-2">
 						<span
 							v-if="ROLE_CONFIG[user?.role as Role]"
@@ -180,21 +158,45 @@
 							/>
 							{{ ROLE_CONFIG[user?.role as Role].label }}
 						</span>
-						<span v-else class="text-muted-foreground italic">Sin rol</span>
+						<span v-else class="text-on-surface-variant italic">Sin rol</span>
+						<span
+							v-if="
+								TECHNICIAN_SPECIALTY_CONFIG[user?.specialty as TechnicianSpecialty]
+							"
+							class="tag"
+							:style="{
+								backgroundColor:
+									TECHNICIAN_SPECIALTY_CONFIG[
+										user?.specialty as TechnicianSpecialty
+									].color,
+								color: TECHNICIAN_SPECIALTY_CONFIG[
+									user?.specialty as TechnicianSpecialty
+								].textColor,
+							}"
+						>
+							<Icon
+								:icon="
+									TECHNICIAN_SPECIALTY_CONFIG[
+										user?.specialty as TechnicianSpecialty
+									].icon
+								"
+								class="shrink-0 text-sm"
+							/>
+							{{
+								TECHNICIAN_SPECIALTY_CONFIG[user?.specialty as TechnicianSpecialty]
+									.label
+							}}
+						</span>
 						<span
 							:class="`tag ${user?.isActive ? 'bg-green-200 text-green-900' : 'bg-red-200 text-red-900'}`"
 						>
 							{{ user?.isActive ? 'Activo' : 'Inactivo' }}
 						</span>
 					</div>
-					<div class="mt-4 space-y-2 text-muted-foreground">
+					<div class="mt-4 space-y-2 text-on-surface-variant">
 						<div class="flex items-center gap-2">
 							<Icon icon="ion:business-outline" width="24" />
 							<span>{{ user?.department?.name || 'Sin departamento' }}</span>
-						</div>
-						<div v-if="user?.specialty" class="flex items-center gap-2">
-							<Icon icon="ion:build-outline" width="24" />
-							<span>Especialidad: {{ user.specialty }}</span>
 						</div>
 						<div class="flex items-center gap-2">
 							<Icon icon="ion:calendar-outline" width="24" />
@@ -207,32 +209,32 @@
 
 		<!-- Section 1: Account Info -->
 		<section class="brutalist-section border-b-brutalist-cyan">
-			<div class="mb-6 flex items-center justify-between">
-				<div class="flex items-center gap-2">
-					<Icon icon="ion:person-outline" class="text-2xl text-foreground" />
-					<h2 class="text-xl font-bold">Información de la Cuenta</h2>
-				</div>
+			<div class="mb-6 flex justify-end">
 				<button v-if="!isEditing" class="btn btn--compact uppercase" @click="startEditing">
 					<Icon icon="ion:pencil" width="20" />
 					Editar
 				</button>
 			</div>
+			<div class="mb-6 flex items-center gap-2">
+				<Icon icon="ion:person-outline" class="text-lg text-on-surface" />
+				<h2 class="text-xl font-bold">Información de la Cuenta</h2>
+			</div>
 
 			<div v-if="!isEditing" class="grid grid-cols-1 gap-6 text-sm md:grid-cols-2">
 				<div class="flex flex-col gap-1">
-					<span class="font-bold text-muted-foreground">Nombre Completo</span>
+					<span class="text-on-surface-variantnt font-bold">Nombre Completo</span>
 					<span class="text-base font-medium">{{ user?.name }}</span>
 				</div>
 				<div class="flex flex-col gap-1">
-					<span class="font-bold text-muted-foreground">Correo Electrónico</span>
+					<span class="text-on-surface-variantnt font-bold">Correo Electrónico</span>
 					<span class="text-base font-medium">{{ user?.email }}</span>
 				</div>
 				<div class="flex flex-col gap-1">
-					<span class="font-bold text-muted-foreground">Contraseña</span>
+					<span class="font-bold text-on-surface-variant">Contraseña</span>
 					<span class="text-base font-medium">••••••••</span>
 				</div>
 				<div class="flex flex-col gap-1">
-					<span class="font-bold text-muted-foreground">Avatar Seleccionado</span>
+					<span class="font-bold text-on-surface-variant">Avatar Seleccionado</span>
 					<span class="text-base font-medium">Avatar Personalizado</span>
 				</div>
 			</div>
@@ -291,7 +293,7 @@
 					</div>
 				</div>
 
-				<hr class="my-6 border-t-2 border-dashed border-muted-border" />
+				<hr class="my-6 border-t-2 border-dashed border-outline-variant" />
 				<h3 class="mb-4 text-lg font-bold">Actualizar Contraseña</h3>
 
 				<div class="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -338,7 +340,7 @@
 								v-bind="confirmPasswordProps"
 								:type="showConfirmPassword ? 'text' : 'password'"
 								class="input-field"
-								placeholder="Confirmar contraseña"
+								placeholder="••••••••"
 							/>
 							<button
 								type="button"
@@ -362,11 +364,7 @@
 				</div>
 
 				<div class="mt-6 flex justify-end gap-2 pt-4">
-					<button
-						type="button"
-						class="btn btn--secondary uppercase"
-						@click="cancelEditing"
-					>
+					<button type="button" class="btn btn--nothing uppercase" @click="cancelEditing">
 						Cancelar
 					</button>
 					<button type="submit" class="btn btn--primary uppercase">
@@ -390,10 +388,10 @@
 	@reference "@/assets/css/main.css";
 
 	.section {
-		@apply rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950;
+		@apply rounded-3xl bg-surface-container p-4 shadow-sm;
 	}
 	.header__banner {
-		@apply mb-2 h-40 w-full rounded-[8px] bg-zinc-100 bg-cover bg-center bg-no-repeat p-4;
+		@apply mb-2 h-40 w-full rounded-lg bg-zinc-100 bg-cover bg-center bg-no-repeat p-4;
 		background-image: url('/assets/images/banners/banner-1.webp');
 	}
 

@@ -1,29 +1,17 @@
 import { defineStore } from 'pinia';
-import { Role } from '~/types/prisma-enums';
-
-export interface User {
-	id: string;
-	email: string;
-	name: string;
-	role: Role;
-	department?: {
-		id: string;
-		name: string;
-	};
-	avatar?: any;
-}
+import type { ApiUser } from '~/types/users.types';
 
 export const useAuthStore = defineStore('auth', () => {
 	const tokenCookie = useCookie<string | null>('authToken', { maxAge: 60 * 60 * 24 * 7 });
-	const userCookie = useCookie<User | null>('authUser', { maxAge: 60 * 60 * 24 * 7 });
+	const userCookie = useCookie<ApiUser | null>('authUser', { maxAge: 60 * 60 * 24 * 7 });
 
 	const token = ref<string | null>(tokenCookie.value || null);
-	const user = ref<User | null>(userCookie.value || null);
+	const user = ref<ApiUser | null>(userCookie.value || null);
 
 	const isAuthenticated = computed(() => !!token.value);
 	const userRole = computed(() => user.value?.role || null);
 
-	function setSession(newToken: string, newUser: User) {
+	function setSession(newToken: string, newUser: ApiUser) {
 		token.value = newToken;
 		user.value = newUser;
 

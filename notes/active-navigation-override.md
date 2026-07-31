@@ -7,6 +7,7 @@ Este documento explica cómo usar la implementación de sobrescritura de enlaces
 ## 1. El Problema
 
 Cuando navegamos a una ruta de detalle compartida como `/manager/reports/[id]`, el componente de diseño (layout) no tiene forma de saber a través de la URL si se trata de una **Falla** o de un **Servicio**. Como resultado:
+
 1. El enlace de la barra de navegación (como "Fallas" o "Servicios") pierde el estilo de activo (`navbar__link--active`).
 2. El sistema cae en la ruta por defecto (`/manager`) e ilumina "Inicio".
 
@@ -25,16 +26,16 @@ En el layout, debemos declarar el `useState` y verificar si tiene un valor antes
 const activeNavbarHrefOverride = useState<string | null>('active-navbar-href-override', () => null);
 
 const isLinkActive = (href: string) => {
-  // 1. Si hay un override activo, ignoramos la ruta del navegador y usamos el override
-  if (activeNavbarHrefOverride.value) {
-    return activeNavbarHrefOverride.value === href;
-  }
-  
-  // 2. Lógica estándar basada en route.path...
-  if (href === '/manager') {
-    // ...
-  }
-  return route.path === href || route.path.startsWith(href + '/');
+	// 1. Si hay un override activo, ignoramos la ruta del navegador y usamos el override
+	if (activeNavbarHrefOverride.value) {
+		return activeNavbarHrefOverride.value === href;
+	}
+
+	// 2. Lógica estándar basada en route.path...
+	if (href === '/manager') {
+		// ...
+	}
+	return route.path === href || route.path.startsWith(href + '/');
 };
 ```
 
@@ -48,37 +49,40 @@ Cuando la página o componente carga los datos (por ejemplo, después de consult
 
 ```vue
 <script setup lang="ts">
-import { onUnmounted, watch } from 'vue';
-import { useRoute } from 'vue-router';
+	import { onUnmounted, watch } from 'vue';
+	import { useRoute } from 'vue-router';
 
-const route = useRoute();
+	const route = useRoute();
 
-// 1. Obtener la referencia al estado compartido
-const activeNavbarHrefOverride = useState<string | null>('active-navbar-href-override', () => null);
+	// 1. Obtener la referencia al estado compartido
+	const activeNavbarHrefOverride = useState<string | null>(
+		'active-navbar-href-override',
+		() => null,
+	);
 
-// 2. Limpiar cualquier estado previo al inicializar
-activeNavbarHrefOverride.value = null;
+	// 2. Limpiar cualquier estado previo al inicializar
+	activeNavbarHrefOverride.value = null;
 
-// 3. Reactivamente asignar el override al tener los datos
-watch(
-  () => report.value,
-  (newReport) => {
-    if (newReport && route.path.startsWith('/manager')) {
-      activeNavbarHrefOverride.value =
-        newReport.type === 'FAULT' // O tu enum ReportType.FAULT
-          ? '/manager/reports/faults'
-          : '/manager/reports/services';
-    }
-  },
-  { immediate: true }
-);
+	// 3. Reactivamente asignar el override al tener los datos
+	watch(
+		() => report.value,
+		(newReport) => {
+			if (newReport && route.path.startsWith('/manager')) {
+				activeNavbarHrefOverride.value =
+					newReport.type === 'FAULT' // O tu enum ReportType.FAULT
+						? '/manager/reports/faults'
+						: '/manager/reports/services';
+			}
+		},
+		{ immediate: true },
+	);
 
-// 4. IMPORTANTE: Limpiar el override al salir de la página
-onUnmounted(() => {
-  if (route.path.startsWith('/manager')) {
-    activeNavbarHrefOverride.value = null;
-  }
-});
+	// 4. IMPORTANTE: Limpiar el override al salir de la página
+	onUnmounted(() => {
+		if (route.path.startsWith('/manager')) {
+			activeNavbarHrefOverride.value = null;
+		}
+	});
 </script>
 ```
 

@@ -1,5 +1,10 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
+	import { useAuthStore } from '~/stores/auth';
+
+	useHead({
+		title: '¡Chispas, algo salió mal!',
+	});
 
 	const props = defineProps<{
 		error: {
@@ -8,12 +13,9 @@
 		};
 	}>();
 
-	const goBack = () => {
-		clearError();
-		window.history.back();
-	};
+	const authStore = useAuthStore();
 
-	const goHome = () => clearError({ redirect: '/member' });
+	const goHome = () => clearError({ redirect: '/' });
 </script>
 
 <template>
@@ -28,7 +30,7 @@
 			<p class="error-description">
 				{{
 					props.error.statusCode === 404
-						? 'Es posible que el enlace haya caducado, o que la dirección esté mal escrita. Puedes regresar a donde estabas o ir a tu panel principal.'
+						? 'Es posible que el enlace haya caducado, o que la dirección esté mal escrita.'
 						: props.error.message
 				}}
 			</p>
@@ -37,12 +39,132 @@
 				Volver al Inicio
 			</button>
 		</div>
-		<div class="shortcuts">
-			<button class="pill uppercase">Mis reportes</button>
-			<button class="pill uppercase">Nueva falla</button>
-			<button class="pill uppercase">Nueva solicitud</button>
-			<button class="pill uppercase">Notificaciones</button>
-			<button class="pill uppercase">Mi perfil</button>
+
+		<!-- MANAGER shortcuts -->
+		<div class="shortcuts" v-if="authStore.userRole === 'MANAGER'">
+			<nuxt-link
+				v-if="authStore.isAuthenticated"
+				to="/manager/reports/faults"
+				class="pill uppercase hover:bg-brutalist-yellow hover:text-zinc-950"
+			>
+				Fallas
+			</nuxt-link>
+			<nuxt-link
+				to="/manager/reports/services"
+				class="pill uppercase hover:bg-brutalist-green hover:text-zinc-950"
+			>
+				Servicios
+			</nuxt-link>
+			<nuxt-link
+				to="/manager/users"
+				class="pill uppercase hover:bg-brutalist-orange hover:text-zinc-950"
+			>
+				Usuarios
+			</nuxt-link>
+			<nuxt-link
+				to="/manager/profile"
+				class="pill uppercase hover:bg-brutalist-pink hover:text-zinc-950"
+			>
+				Mi Perfil
+			</nuxt-link>
+			<nuxt-link
+				to="/manager/notifications"
+				class="pill uppercase hover:bg-brutalist-purple hover:text-white"
+			>
+				Notificaciones
+			</nuxt-link>
+		</div>
+
+		<!-- MEMBER shortcuts -->
+		<div class="shortcuts" v-if="authStore.userRole === 'MEMBER'">
+			<nuxt-link
+				to="/member/new-fault"
+				class="pill uppercase hover:bg-brutalist-yellow hover:text-zinc-950"
+			>
+				Reportar una falla
+			</nuxt-link>
+			<nuxt-link
+				to="/member/new-service"
+				class="pill uppercase hover:bg-brutalist-green hover:text-zinc-950"
+			>
+				Solicitar un servicio
+			</nuxt-link>
+			<nuxt-link
+				to="/member/profile"
+				class="pill uppercase hover:bg-brutalist-pink hover:text-zinc-950"
+			>
+				Mi Perfil
+			</nuxt-link>
+			<nuxt-link
+				to="/member/notifications"
+				class="pill uppercase hover:bg-brutalist-purple hover:text-white"
+			>
+				Notificaciones
+			</nuxt-link>
+		</div>
+
+		<!-- DEPARTMENT_HEAD shortcuts -->
+		<div class="shortcuts" v-if="authStore.userRole === 'DEPARTMENT_HEAD'">
+			<nuxt-link
+				v-if="authStore.isAuthenticated"
+				to="/head/users"
+				class="pill uppercase hover:bg-brutalist-yellow hover:text-zinc-950"
+			>
+				Usuarios
+			</nuxt-link>
+			<nuxt-link
+				to="/head/my-department"
+				class="pill uppercase hover:bg-brutalist-green hover:text-zinc-950"
+			>
+				Mi Área
+			</nuxt-link>
+			<nuxt-link
+				to="/head/profile"
+				class="pill uppercase hover:bg-brutalist-pink hover:text-zinc-950"
+			>
+				Mi Perfil
+			</nuxt-link>
+			<nuxt-link
+				to="/head/notifications"
+				class="pill uppercase hover:bg-brutalist-purple hover:text-white"
+			>
+				Notificaciones
+			</nuxt-link>
+		</div>
+
+		<!-- TECHNICIAN shortcuts -->
+		<div class="shortcuts" v-if="authStore.userRole === 'TECHNICIAN'">
+			<nuxt-link
+				v-if="authStore.isAuthenticated"
+				to="/technician/history"
+				class="pill uppercase hover:bg-brutalist-yellow hover:text-zinc-950"
+			>
+				Historial
+			</nuxt-link>
+			<nuxt-link
+				to="/technician/reports/new-fault"
+				class="pill uppercase hover:bg-brutalist-green hover:text-zinc-950"
+			>
+				Reportar una falla
+			</nuxt-link>
+			<nuxt-link
+				to="/technician/reports/new-service"
+				class="pill uppercase hover:bg-brutalist-orange hover:text-zinc-950"
+			>
+				Solicitar un servicio
+			</nuxt-link>
+			<nuxt-link
+				to="/technician/profile"
+				class="pill uppercase hover:bg-brutalist-pink hover:text-zinc-950"
+			>
+				Mi Perfil
+			</nuxt-link>
+			<nuxt-link
+				to="/technician/notifications"
+				class="pill uppercase hover:bg-brutalist-purple hover:text-white"
+			>
+				Notificaciones
+			</nuxt-link>
 		</div>
 	</DotBackground>
 	<Footer />
@@ -55,10 +177,10 @@
 		@apply my-auto flex flex-col items-center gap-4 text-center;
 	}
 	.status-code {
-		@apply text-7xl font-black text-muted-foreground;
+		@apply font-super text-9xl font-black text-on-surface-variant;
 	}
 	.error-description {
-		@apply max-w-xs text-muted-foreground;
+		@apply max-w-xs font-medium text-on-surface-variant;
 	}
 	.shortcuts {
 		@apply flex flex-wrap justify-center gap-3;

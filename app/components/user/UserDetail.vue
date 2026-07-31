@@ -1,33 +1,32 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
-	import {
-		Role,
-		ReportType,
-		FaultType,
-		ServiceType,
-		ReportStatus,
-		Campus,
-		Priority,
-		ImpactLevel,
-	} from '~/types/prisma-enums';
-	import { useForm } from 'vee-validate';
 	import { toTypedSchema } from '@vee-validate/zod';
-	import * as z from 'zod';
+	import { useForm } from 'vee-validate';
 	import { computed, ref, watch } from 'vue';
-	import type { PropType } from 'vue';
+	import * as z from 'zod';
+	import { formatDateShort } from '~/lib/utils';
+	import type { ApiDepartmentSummary, ApiUser } from '~/types/api';
 	import {
-		ROLE_LABELS,
+		Campus,
+		FaultType,
+		ImpactLevel,
+		Priority,
+		ReportStatus,
+		ReportType,
+		Role,
+		ServiceType,
+	} from '~/types/domain.types';
+	import {
+		CAMPUS_LABELS,
+		FAULT_TYPE_CONFIG,
 		FAULT_TYPE_LABELS,
+		IMPACT_LABELS,
+		PRIORITY_LABELS,
+		ROLE_LABELS,
+		SERVICE_TYPE_CONFIG,
 		SERVICE_TYPE_LABELS,
 		STATUS_CONFIG,
-		FAULT_TYPE_CONFIG,
-		SERVICE_TYPE_CONFIG,
-		CAMPUS_LABELS,
-		PRIORITY_LABELS,
-		IMPACT_LABELS,
 	} from '~/utils/labels';
-	import { formatDateShort } from '~/lib/utils';
-	import type { ApiUser, ApiDepartmentSummary } from '~/types/api';
 
 	import { useAuthStore } from '~/stores/auth';
 
@@ -370,7 +369,7 @@
 	<div class="space-y-8 pb-12">
 		<header class="section shadow-low gap-4">
 			<div class="flex items-end justify-between px-1 pb-4">
-				<span class="text-sm font-medium text-muted-foreground">
+				<span class="text-sm font-medium text-on-surface-variant">
 					<template v-if="viewerRole === Role.MANAGER">
 						<NuxtLink to="/manager/users" class="underline">Usuarios</NuxtLink>
 						/ {{ user?.name || 'Usuario' }}
@@ -392,7 +391,7 @@
 			<div class="flex flex-col gap-4 pt-16 pb-6 md:px-8">
 				<div class="flex flex-col gap-3 p-2">
 					<h1 class="text-2xl leading-none font-bold">{{ user?.name || 'Usuario' }}</h1>
-					<span class="text-sm text-muted-foreground">{{ user?.email }}</span>
+					<span class="text-on-surface-variantnt text-sm">{{ user?.email }}</span>
 					<div class="flex flex-wrap gap-2">
 						<span
 							v-if="ROLE_CONFIG[user?.role as Role]"
@@ -408,14 +407,14 @@
 							/>
 							{{ ROLE_CONFIG[user?.role as Role].label }}
 						</span>
-						<span v-else class="text-muted-foreground italic">Sin rol</span>
+						<span v-else class="text-on-surface-variantnt italic">Sin rol</span>
 						<span
 							:class="`tag ${user?.isActive ? 'bg-green-200 text-green-900' : 'bg-red-200 text-red-900'}`"
 						>
 							{{ user?.isActive ? 'Activo' : 'Inactivo' }}
 						</span>
 					</div>
-					<div class="mt-4 space-y-3 text-muted-foreground">
+					<div class="text-on-surfacetext-on-surface-variantnt-y-3">
 						<div class="flex items-center gap-3">
 							<Icon icon="ion:business-outline" width="24" />
 							<NuxtLink
@@ -439,7 +438,7 @@
 		<section class="brutalist-section">
 			<div class="mb-6 flex items-center justify-between">
 				<div class="flex items-center gap-2">
-					<Icon icon="ion:person-outline" class="text-2xl text-foreground" />
+					<Icon icon="ion:person-outline" class="text-2xl text-on-surface" />
 					<h2 class="text-xl font-bold">Información de la Cuenta</h2>
 				</div>
 				<button
@@ -454,21 +453,21 @@
 
 			<div v-if="!isEditingAccount" class="grid grid-cols-1 gap-6 text-sm md:grid-cols-2">
 				<div class="flex flex-col gap-1">
-					<span class="font-bold text-muted-foreground">Nombre Completo</span>
+					<span class="font-bold text-on-surface-variant">Nombre Completo</span>
 					<span class="text-base font-medium">{{ user?.name }}</span>
 				</div>
 				<div class="flex flex-col gap-1">
-					<span class="font-bold text-muted-foreground">Correo Electrónico</span>
+					<span class="font-bold text-on-surface-variant">Correo Electrónico</span>
 					<span class="text-base font-medium">{{ user?.email }}</span>
 				</div>
 				<div class="flex flex-col gap-1">
-					<span class="font-bold text-muted-foreground">Estado de la Cuenta</span>
+					<span class="font-bold text-on-surface-variant">Estado de la Cuenta</span>
 					<span class="text-base font-medium">{{
 						user?.isActive ? 'Activo' : 'Inactivo'
 					}}</span>
 				</div>
 				<div class="flex flex-col gap-1">
-					<span class="font-bold text-muted-foreground">Contraseña</span>
+					<span class="font-bold text-on-surface-variant">Contraseña</span>
 					<span class="text-base font-medium">••••••••</span>
 				</div>
 			</div>
@@ -520,7 +519,7 @@
 					</div>
 				</div>
 
-				<hr class="my-6 border-t-2 border-dashed border-muted-border" />
+				<hr class="my-6 border-t-2 border-dashed border-outline-variant" />
 				<h3 class="mb-4 text-lg font-bold">Actualizar Contraseña</h3>
 
 				<div class="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -627,9 +626,10 @@
 					Editar
 				</button>
 			</div>
+			text-on-surface-variant
 
 			<div v-if="!isEditingRole" class="flex flex-col gap-1 text-sm">
-				<span class="font-bold text-muted-foreground">Rol Actual</span>
+				<span class="font-bold text-on-surface-variant">Rol Actual</span>
 				<span class="text-base font-medium">{{ ROLE_LABELS[user?.role as Role] }}</span>
 			</div>
 
@@ -696,7 +696,7 @@
 			</div>
 
 			<div v-if="!isEditingDepartment" class="flex flex-col gap-1 text-sm">
-				<span class="font-bold text-muted-foreground">Departamento Actual</span>
+				<span class="font-bold text-on-surface-variant">Departamento Actual</span>
 				<span class="text-base font-medium">{{
 					user?.department?.name || 'Sin departamento asignado'
 				}}</span>
@@ -734,20 +734,20 @@
 			<div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
 				<div class="flex items-center gap-4">
 					<div class="flex items-center gap-2">
-						<Icon icon="ion:document-text-outline" class="text-2xl text-foreground" />
+						<Icon icon="ion:document-text-outline" class="text-2xl text-on-surface" />
 						<h2 class="text-xl font-bold">Reportes creados por el usuario</h2>
 					</div>
 					<!-- switcher -->
 					<div
-						class="flex gap-2 rounded-4xl border border-foreground/10 bg-zinc-50 p-2 dark:bg-zinc-900"
+						class="flex gap-2 rounded-4xl border border-outline/10 bg-zinc-50 p-2 dark:bg-zinc-900"
 					>
 						<button
 							type="button"
-							class="pill border-foreground px-4 py-1.5 text-xs font-bold uppercase"
+							class="pill border-outline px-4 py-1.5 text-xs font-bold uppercase"
 							:class="
 								activeTab === ReportType.FAULT
 									? 'bg-primary text-white'
-									: 'text-muted-foreground hover:text-foreground'
+									: 'text-on-surface-variant hover:text-on-surface'
 							"
 							@click="activeTab = ReportType.FAULT"
 						>
@@ -755,11 +755,11 @@
 						</button>
 						<button
 							type="button"
-							class="pill border-foreground px-4 py-1.5 text-xs font-bold uppercase"
+							class="pill border-outline px-4 py-1.5 text-xs font-bold uppercase"
 							:class="
 								activeTab === ReportType.SERVICE_REQUEST
 									? 'bg-primary text-white'
-									: 'text-muted-foreground hover:text-foreground'
+									: 'text-on-surface-variant hover:text-on-surface'
 							"
 							@click="activeTab = ReportType.SERVICE_REQUEST"
 						>
@@ -788,7 +788,7 @@
 				v-if="hasActiveReportsFilters"
 				class="mb-4 flex w-fit flex-wrap items-center gap-1 rounded-2xl bg-zinc-50 font-display text-sm dark:bg-zinc-900"
 			>
-				<span class="font-bold text-muted-foreground">Filtros:</span>
+				<span class="font-bold text-on-surface-variant">Filtros:</span>
 				<span>Mostrando</span>
 
 				<!-- Category Filter -->
@@ -1054,7 +1054,7 @@
 						<tr v-if="reportsPending && reports.length === 0">
 							<td
 								:colspan="viewerRole === Role.MANAGER ? 10 : 8"
-								class="py-8 text-center text-muted-foreground"
+								class="py-8 text-center text-on-surface-variant"
 							>
 								Cargando fallas...
 							</td>
@@ -1070,7 +1070,7 @@
 						<tr v-else-if="reports.length === 0 && !reportsPending">
 							<td
 								:colspan="viewerRole === Role.MANAGER ? 10 : 8"
-								class="py-8 text-center text-muted-foreground"
+								class="py-8 text-center text-on-surface-variant"
 							>
 								No hay fallas reportadas por este usuario.
 							</td>
@@ -1138,7 +1138,7 @@
 							</td>
 							<td>
 								<span
-									class="inline-block rounded-lg border-2 border-foreground px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
+									class="inline-block rounded-lg border-2 border-outline px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
 									:class="{
 										'bg-brutalist-green text-zinc-900':
 											reporte.impact === ImpactLevel.LOW,
@@ -1165,7 +1165,9 @@
 								<span v-else-if="reporte.assignedTo?.name">{{
 									reporte.assignedTo.name
 								}}</span>
-								<span v-else class="text-muted-foreground italic">Sin asignar</span>
+								<span v-else class="text-on-surface-variant italic"
+									>Sin asignar</span
+								>
 							</td>
 							<td>{{ formatDateShort(reporte.createdAt) }}</td>
 							<td @click.stop>
@@ -1261,7 +1263,7 @@
 						<tr v-if="reportsPending && reports.length === 0">
 							<td
 								:colspan="viewerRole === Role.MANAGER ? 8 : 7"
-								class="py-8 text-center text-muted-foreground"
+								class="py-8 text-center text-on-surface-variant"
 							>
 								Cargando servicios...
 							</td>
@@ -1277,7 +1279,7 @@
 						<tr v-else-if="reports.length === 0 && !reportsPending">
 							<td
 								:colspan="viewerRole === Role.MANAGER ? 8 : 7"
-								class="py-8 text-center text-muted-foreground"
+								class="py-8 text-center text-on-surface-variant"
 							>
 								No hay servicios reportados por este usuario.
 							</td>
@@ -1340,7 +1342,9 @@
 								<span v-else-if="reporte.assignedTo?.name">{{
 									reporte.assignedTo.name
 								}}</span>
-								<span v-else class="text-muted-foreground italic">Sin asignar</span>
+								<span v-else class="text-on-surface-variant italic"
+									>Sin asignar</span
+								>
 							</td>
 							<td>{{ formatDateShort(reporte.createdAt) }}</td>
 							<td @click.stop>
@@ -1363,7 +1367,7 @@
 				</table>
 			</div>
 
-			<BasePagination
+			<Pagination
 				v-model="reportsPage"
 				:has-next-page="reportsMeta?.hasNextPage"
 				:has-previous-page="reportsMeta?.hasPreviousPage"
@@ -1378,10 +1382,10 @@
 	@reference "@/assets/css/main.css";
 
 	.section {
-		@apply rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950;
+		@apply rounded-3xl bg-surface-container p-4 shadow-sm;
 	}
 	.header__banner {
-		@apply mb-2 h-40 w-full rounded-[8px] bg-zinc-100 bg-cover bg-center bg-no-repeat p-4;
+		@apply mb-2 h-40 w-full rounded-lg bg-zinc-100 bg-cover bg-center bg-no-repeat p-4;
 		background-image: url('/assets/images/banners/banner-1.webp');
 	}
 	.btn--compact {

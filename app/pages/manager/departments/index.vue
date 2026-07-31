@@ -10,10 +10,6 @@
 		id: string;
 		name: string;
 		isPublic: boolean;
-		enrollmentCode: string | null;
-		createdAt: string;
-		updatedAt: string;
-		headUserId: string | null;
 		head: {
 			id: string;
 			name: string;
@@ -113,7 +109,7 @@
 		<header class="header-section">
 			<div>
 				<h1>Áreas</h1>
-				<p class="text-label font-bold text-muted-foreground">
+				<p class="text-label font-bold text-on-surface-variant">
 					Administra los lugares del CUCSur.
 				</p>
 			</div>
@@ -128,25 +124,25 @@
 		<section class="stats">
 			<h2 class="stats__title">Resumen</h2>
 			<div class="stats__grid">
-				<BaseStatCard
+				<StatCard
 					label="Totales"
 					:value="stats?.total ?? 0"
 					icon="ion:business"
 					icon-class="bg-primary"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="Públicos"
 					:value="stats?.public ?? 0"
 					icon="ion:earth"
 					icon-class="bg-brutalist-green"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="Privados"
 					:value="stats?.private ?? 0"
 					icon="ion:lock-closed"
 					icon-class="bg-brutalist-purple"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="Sin Jefe"
 					:value="stats?.withoutHead ?? 0"
 					icon="ion:sad"
@@ -155,7 +151,7 @@
 			</div>
 		</section>
 
-		<section class="rounded-3xl bg-white p-4 shadow-sm dark:bg-zinc-950">
+		<section class="rounded-3xl bg-surface-container p-4 shadow-sm">
 			<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 				<div class="input-group mb-0 w-full max-w-sm">
 					<label for="search" class="input-label">Buscar</label>
@@ -184,7 +180,7 @@
 								accessFilter === key && key === 'public',
 							'bg-brutalist-purple text-white':
 								accessFilter === key && key === 'private',
-							'bg-zinc-100 text-muted-foreground dark:bg-zinc-800':
+							'bg-zinc-100 text-on-surface-variant dark:bg-zinc-800':
 								accessFilter !== key,
 						}"
 						@click="accessFilter = accessFilter === key ? 'all' : key"
@@ -200,7 +196,7 @@
 				v-if="hasActiveFilters"
 				class="mb-4 flex w-fit flex-wrap items-center gap-1 rounded-2xl bg-zinc-50 font-display text-sm dark:bg-zinc-900"
 			>
-				<span class="font-bold text-muted-foreground">Filtros:</span>
+				<span class="font-bold text-on-surface-variant">Filtros:</span>
 				<span>Mostrando</span>
 
 				<!-- Search query -->
@@ -253,7 +249,7 @@
 			<!-- Loading State -->
 			<div
 				v-if="pending && departments.length === 0"
-				class="py-8 text-center text-muted-foreground"
+				class="py-8 text-center text-on-surface-variant"
 			>
 				Cargando áreas...
 			</div>
@@ -266,7 +262,7 @@
 			<!-- Empty State -->
 			<div
 				v-else-if="departments.length === 0"
-				class="py-8 text-center text-muted-foreground"
+				class="py-8 text-center text-on-surface-variant"
 			>
 				No hay áreas registradas.
 			</div>
@@ -280,12 +276,12 @@
 				<div
 					v-for="dept in departments"
 					:key="dept.id"
-					class="box flex cursor-pointer flex-col justify-between rounded-xl bg-background p-4 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+					class="box flex cursor-pointer flex-col justify-between rounded-xl bg-surface-container-high p-4 transition-colors hover:bg-sch-hover"
 					@click="navigateTo(`/manager/departments/${dept.id}`)"
 				>
 					<div class="space-y-3">
 						<div class="flex items-start justify-between gap-2">
-							<h3 class="text-lg font-bold text-foreground">{{ dept.name }}</h3>
+							<h3 class="text-lg font-bold text-on-surface">{{ dept.name }}</h3>
 							<span
 								:class="[
 									'tag shrink-0',
@@ -305,7 +301,7 @@
 						<!-- Head Info -->
 						<div class="border-t border-zinc-200 pt-3 dark:border-zinc-800">
 							<p
-								class="mb-2 text-[10px] font-bold tracking-wider text-muted-foreground uppercase"
+								class="mb-2 text-[10px] font-bold tracking-wider text-on-surface-variant uppercase"
 							>
 								Jefe asignado
 							</p>
@@ -318,16 +314,16 @@
 								<div class="min-w-0">
 									<nuxt-link
 										@click.stop="navigateTo(`/manager/users/${dept.head.id}`)"
-										class="truncate font-sans text-sm font-bold text-foreground underline"
+										class="truncate font-sans text-sm font-bold text-on-surface underline"
 									>
 										{{ dept.head.name }}
 									</nuxt-link>
-									<p class="truncate text-xs text-muted-foreground">
+									<p class="truncate text-xs text-on-surface-variant">
 										{{ dept.head.email }}
 									</p>
 								</div>
 							</div>
-							<span v-else class="text-xs text-muted-foreground italic"
+							<span v-else class="text-xs text-on-surface-variant italic"
 								>Sin jefe asignado</span
 							>
 						</div>
@@ -338,16 +334,16 @@
 						class="mt-4 flex items-center justify-between border-t border-zinc-200 pt-3 dark:border-zinc-800"
 					>
 						<div class="flex gap-4">
-							<div class="flex items-center gap-1 text-xs text-muted-foreground">
+							<div class="flex items-center gap-1 text-xs text-on-surface-variant">
 								<Icon icon="ion:people-outline" />
-								<span class="text-xs font-semibold text-foreground">{{
+								<span class="text-xs font-semibold text-on-surface">{{
 									dept._count?.members || 0
 								}}</span>
 								Miembros
 							</div>
-							<div class="flex items-center gap-1 text-xs text-muted-foreground">
+							<div class="flex items-center gap-1 text-xs text-on-surface-variant">
 								<Icon icon="ion:document-text-outline" />
-								<span class="text-xs font-semibold text-foreground">{{
+								<span class="text-xs font-semibold text-on-surface">{{
 									dept._count?.reports || 0
 								}}</span>
 								Reportes
@@ -366,7 +362,7 @@
 			</div>
 
 			<div class="mt-6">
-				<BasePagination
+				<Pagination
 					v-model="page"
 					:has-next-page="meta?.hasNextPage"
 					:has-previous-page="meta?.hasPreviousPage"

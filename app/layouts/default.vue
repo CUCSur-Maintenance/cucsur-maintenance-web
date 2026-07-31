@@ -12,11 +12,10 @@
 <template>
 	<DotBackground class="bg">
 		<div class="navbar">
-			<div class="navbar__icon-container shadow-low">
+			<nuxt-link to="/" class="navbar__icon-container shadow-low">
 				<Logo size-class="h-11 w-11" :with-shadow="false" />
-				<Icon icon="ion:menu" class="navbar__logo" />
 				<span class="sr-only">Inicio</span>
-			</div>
+			</nuxt-link>
 			<div class="navbar__buttons-group shadow-low">
 				<div ref="menuRef" class="relative">
 					<button class="btn btn--square" @click="menuOpen = !menuOpen">
@@ -59,20 +58,17 @@
 	.navbar {
 		@apply sticky top-0 z-200 flex w-full justify-between px-2 pt-2;
 	}
-	.navbar__logo {
-		@apply block size-8 text-muted-foreground md:hidden;
-	}
 	.navbar__icon-container {
-		@apply flex w-fit cursor-pointer items-center gap-2 rounded-[20px] bg-white p-2 dark:bg-zinc-950;
+		@apply flex w-fit cursor-pointer items-center gap-2 rounded-[20px] bg-surface-container p-2;
 	}
 	.navbar__buttons-group {
-		@apply flex h-fit w-fit gap-2 rounded-xl bg-white pt-2 pr-3 pb-3 pl-2 dark:bg-zinc-950;
+		@apply flex h-fit w-fit gap-2 rounded-xl bg-surface-container pt-2 pr-3 pb-3 pl-2;
 	}
 	.settings-menu {
-		@apply absolute top-[130%] -right-3 mt-2 flex w-48 flex-col overflow-hidden rounded-xl bg-white py-1 dark:bg-black;
+		@apply absolute top-[130%] -right-3 mt-2 flex w-48 flex-col overflow-hidden rounded-xl bg-surface-container py-1;
 	}
 	.settings-menu__item {
-		@apply flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium text-foreground transition-colors duration-100 hover:bg-background-focused;
+		@apply flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium text-on-surface transition-colors duration-100 hover:bg-sc-hover;
 	}
 	.settings-menu__item--no-hover {
 		@apply cursor-default hover:bg-transparent;

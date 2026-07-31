@@ -1,14 +1,18 @@
 <script setup lang="ts">
-	import { useForm } from 'vee-validate';
-	import { toTypedSchema } from '@vee-validate/zod';
-	import { FaultType, ImpactLevel, ReportType } from '~/types/prisma-enums';
-	import { FAULT_SUBCATEGORIES } from '~/constants/subcategories';
-	import { CreateFaultSchema, CAMPUS_LABELS } from '#imports';
+	import { CAMPUS_LABELS } from '#imports';
 	import { Icon } from '@iconify/vue';
+	import { toTypedSchema } from '@vee-validate/zod';
+	import { useForm } from 'vee-validate';
+	import { FAULT_SUBCATEGORIES } from '~/constants/subcategories';
+	import { CreateFaultSchema } from '~/schemas/reports.zod';
+	import { useAuthStore } from '~/stores/auth';
+	import { FaultType, ImpactLevel, ReportType, Role } from '~/types/domain.types';
+	import type { ApiCreateReportResponse } from '~/types/reports';
 
 	const isProcessing = ref(false);
 	const processedFiles = ref<File[]>([]);
 	const { $api } = useNuxtApp();
+	const authStore = useAuthStore();
 
 	const { values, errors, meta, defineField, handleSubmit, isSubmitting, resetField } = useForm({
 		validationSchema: toTypedSchema(CreateFaultSchema),
@@ -134,13 +138,22 @@
 			};
 
 			// Step 3: Create the report
-			await $api('/reports/create', {
+			const report = await $api<ApiCreateReportResponse>('/reports/create', {
 				method: 'POST',
 				body: reportPayload,
 			});
 
-			// Step 4: Redirect to member home
-			await navigateTo('/member');
+			// Step 4: Redirect to detail page depending on user role
+			// ponytail: Map user role to its corresponding URL namespace prefix
+			const roleMap: Record<Role, string> = {
+				[Role.MEMBER]: 'member',
+				[Role.DEPARTMENT_HEAD]: 'head',
+				[Role.TECHNICIAN]: 'technician',
+				[Role.MANAGER]: 'manager',
+			};
+			const role = authStore.user?.role;
+			const prefix = role && roleMap[role] ? roleMap[role] : 'member';
+			await navigateTo(`/${prefix}/reports/${report.id}`);
 		} catch (e) {
 			console.error('Error al enviar', e);
 			alert(
@@ -311,7 +324,7 @@
 		/>
 		<div class="page-header__overlay"></div>
 		<div class="page-header__content">
-			<h1 class="page-header__title">Reportar una falla</h1>
+			<h1 class="page-header__title">Reportar una Falla</h1>
 		</div>
 	</header>
 	<form @submit="onSubmit">
@@ -389,7 +402,7 @@
 								<span class="input-icon">
 									<Icon
 										icon="ion:create-outline"
-										class="text-muted-foreground"
+										class="text-on-surface-variant"
 										width="24px"
 										height="24px"
 									/>
@@ -444,7 +457,7 @@
 					<span class="input-icon">
 						<Icon
 							icon="ion:business-outline"
-							class="text-muted-foreground"
+							class="text-on-surface-variant"
 							width="24px"
 							height="24px"
 						/>
@@ -463,7 +476,7 @@
 		</fieldset>
 		<fieldset :disabled="isSubmitting || isProcessing">
 			<legend class="text-body-bold">Evidencia (Opcional)</legend>
-			<p class="mt-1 mb-3 text-sm text-muted-foreground">
+			<p class="mt-1 mb-3 text-sm text-on-surface-variant">
 				Adjunta hasta {{ MAX_IMAGES }} fotos del problema.
 			</p>
 			<div v-if="evidenceUrls?.length" class="evidence-grid">
@@ -518,7 +531,7 @@
 					class="animate-spin text-primary"
 				/>
 				<span class="text-sm font-medium">Optimizando imagen...</span>
-				<span class="text-xs text-muted-foreground">Por favor espera</span>
+				<span class="text-xs text-on-surface-variant">Por favor espera</span>
 			</label>
 			<label v-else class="evidence-empty">
 				<input
@@ -533,15 +546,15 @@
 					icon="ion:camera-outline"
 					width="32px"
 					height="32px"
-					class="text-muted-foreground"
+					class="text-on-surface-variant"
 				/>
 				<span class="text-sm font-medium">Agregar fotos</span>
-				<span class="text-xs text-muted-foreground"> máx. {{ MAX_IMAGES }}</span>
+				<span class="text-xs text-on-surface-variant"> máx. {{ MAX_IMAGES }}</span>
 			</label>
 		</fieldset>
 		<fieldset :disabled="isSubmitting || isProcessing">
 			<legend class="text-body-bold">Impacto<span class="text-danger">*</span></legend>
-			<p class="mt-1 mb-3 text-sm text-muted-foreground">
+			<p class="mt-1 mb-3 text-sm text-on-surface-variant">
 				¿Esta falla impide las actividades normales?
 			</p>
 			<div class="impact-group">
@@ -632,7 +645,7 @@
 		@apply absolute right-0 bottom-0 left-0 w-full p-5;
 	}
 	.page-header__title {
-		@apply text-center text-3xl font-bold text-white drop-shadow-md;
+		@apply text-center text-4xl text-white drop-shadow-md;
 	}
 
 	form {
@@ -642,14 +655,14 @@
 		@apply ml-auto;
 	}
 	fieldset {
-		@apply w-full rounded-xl bg-white p-4 dark:bg-zinc-950;
+		@apply w-full rounded-xl bg-surface-container p-4;
 	}
 
 	.fault-type-grid {
 		@apply mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5;
 	}
 	.fault-type-card {
-		@apply flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-foreground bg-background px-2 py-3 text-foreground transition-all duration-100 ease-out select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
+		@apply flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-outline bg-surface-container-high px-2 py-3 text-on-surface transition-all duration-100 ease-out select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
 		box-shadow: 2px 2px 0px 0px var(--color-shadow);
 
 		span {
@@ -669,10 +682,10 @@
 		@apply mt-2 flex flex-col gap-2;
 	}
 	.radio-option {
-		@apply flex cursor-pointer items-center gap-2.5 font-sans text-sm font-medium text-foreground select-none;
+		@apply flex cursor-pointer items-center gap-2.5 font-sans text-sm font-medium text-on-surface select-none;
 	}
 	.radio-dot {
-		@apply size-4 shrink-0 rounded-full border-2 border-foreground transition-all duration-100;
+		@apply size-4 shrink-0 rounded-full border-2 border-outline transition-all duration-100;
 	}
 	.radio-option--active .radio-dot {
 		@apply border-[5px] border-primary;
@@ -685,11 +698,11 @@
 		@apply flex flex-col gap-2;
 	}
 	.impact-option {
-		@apply flex cursor-pointer items-center gap-3 rounded-xl border-2 border-foreground bg-background p-3 transition-all duration-100 select-none;
+		@apply flex cursor-pointer items-center gap-3 rounded-xl border-2 border-outline bg-surface-container-high p-3 transition-all duration-100 select-none;
 		box-shadow: 2px 2px 0px 0px var(--color-shadow);
 	}
 	.impact-option--active {
-		@apply border-foreground bg-background-focused;
+		@apply border-outline bg-surface-field-focus;
 		box-shadow: 2px 2px 0px 0px var(--color-shadow);
 	}
 	.impact-option--active .impact-title {
@@ -702,10 +715,10 @@
 		@apply flex flex-col gap-0.5;
 	}
 	.impact-title {
-		@apply font-sans text-sm font-medium text-foreground;
+		@apply font-sans text-sm font-medium text-on-surface;
 	}
 	.impact-desc {
-		@apply font-sans text-xs text-muted-foreground;
+		@apply font-sans text-xs text-on-surface-variant;
 	}
 
 	.select--error {
@@ -719,7 +732,7 @@
 		@apply flex flex-wrap gap-2;
 	}
 	.evidence-item {
-		@apply relative size-24 overflow-hidden rounded-xl border-2 border-foreground;
+		@apply relative size-24 overflow-hidden rounded-xl border-2 border-outline;
 		box-shadow: 2px 2px 0px 0px var(--color-shadow);
 	}
 	.evidence-img {
@@ -729,21 +742,21 @@
 		@apply absolute top-1 right-1 flex size-5 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80;
 	}
 	.evidence-add {
-		@apply flex size-24 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-foreground text-foreground transition-colors hover:bg-background-focused;
+		@apply flex size-24 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-outline text-on-surface transition-colors hover:bg-surface-field-focus;
 	}
 	.evidence-empty {
-		@apply flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-dashed border-foreground py-8 text-foreground transition-colors hover:bg-background-focused;
+		@apply flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-dashed border-outline py-8 text-on-surface transition-colors hover:bg-surface-field-focus;
 	}
 
 	.preview-overlay {
-		@apply fixed inset-0 z-300 flex items-center justify-center bg-background/30 p-4 backdrop-blur-sm;
+		@apply fixed inset-0 z-300 flex items-center justify-center bg-surface-container-high/30 p-4 backdrop-blur-sm;
 	}
 	.preview-img {
-		@apply max-h-full max-w-full rounded-xl border-2 border-foreground object-contain shadow-[4px_4px_0px_0px_var(--color-shadow)];
+		@apply max-h-full max-w-full rounded-xl border-2 border-outline object-contain shadow-[4px_4px_0px_0px_var(--color-shadow)];
 		max-height: 90dvh;
 	}
 	.preview-close {
-		@apply absolute top-4 right-4 bg-background text-foreground;
+		@apply absolute top-4 right-4 bg-surface-container-high text-on-surface;
 	}
 
 	.fade-enter-active,

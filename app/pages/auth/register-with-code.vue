@@ -1,9 +1,9 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
-	import z from 'zod';
-	import { useForm } from 'vee-validate';
 	import { toTypedSchema } from '@vee-validate/zod';
-	import { Role, TechnicianSpecialty } from '~/types/prisma-enums';
+	import { useForm } from 'vee-validate';
+	import z from 'zod';
+	import { Role, TechnicianSpecialty } from '~/types/domain.types';
 
 	definePageMeta({ layout: 'auth' });
 	useHead({ title: 'Registro con Código' });
@@ -151,7 +151,7 @@
 			/>
 			<div class="flex items-center justify-between">
 				<h1 class="text-2xl font-bold">Registro Especial</h1>
-				<span class="text-sm font-medium text-foreground">
+				<span class="text-sm font-medium text-on-surface">
 					{{ isValidated ? 'Paso 2 de 2' : 'Paso 1 de 2' }}
 				</span>
 			</div>
@@ -173,7 +173,7 @@
 		<form @submit.prevent="handleRegister" class="flex flex-1 flex-col gap-4">
 			<!-- Paso 1: Validación de Código -->
 			<div v-if="!isValidated" class="step-content">
-				<h2 class="mb-4 font-display text-lg font-medium text-foreground">
+				<h2 class="mb-4 font-display text-lg font-medium text-on-surface">
 					Código de Activación
 				</h2>
 				<div class="input-group">
@@ -231,7 +231,7 @@
 					</p>
 				</div>
 
-				<h2 class="font-display text-lg font-medium text-foreground">Datos Personales</h2>
+				<h2 class="font-display text-lg font-medium text-on-surface">Datos Personales</h2>
 
 				<div class="input-group">
 					<label class="input-label"
@@ -460,7 +460,7 @@
 	@reference "@/assets/css/main.css";
 
 	.register {
-		@apply flex w-full max-w-lg flex-col gap-6 rounded-2xl bg-white p-8 sm:min-h-140 dark:bg-zinc-950;
+		@apply flex w-full max-w-lg flex-col gap-6 rounded-2xl bg-surface-container p-8 sm:min-h-140;
 		animation: register-enter 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
 	}
 

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
-	import z from 'zod';
-	import { useForm } from 'vee-validate';
 	import { toTypedSchema } from '@vee-validate/zod';
-	import { Role } from '~/types/prisma-enums';
+	import { useForm } from 'vee-validate';
+	import z from 'zod';
+	import { Role } from '~/types/domain.types';
 
 	definePageMeta({ layout: 'auth' });
 	useHead({ title: '¡Regístrate!' });
@@ -182,7 +182,7 @@
 			/>
 			<div class="flex items-center justify-between">
 				<h1 class="text-2xl font-bold">¡Regístrate!</h1>
-				<span class="text-sm font-medium text-foreground">Paso {{ currentStep }} de 3</span>
+				<span class="text-sm font-medium text-on-surface">Paso {{ currentStep }} de 3</span>
 			</div>
 			<!-- Indicador de progreso -->
 			<div class="mb-2 flex gap-2">
@@ -200,7 +200,7 @@
 		<form @submit.prevent="handleRegister" class="flex flex-1 flex-col">
 			<!-- Paso 1: Datos Personales -->
 			<div v-if="currentStep === 1" class="step-content">
-				<h2 class="mb-4 font-display text-lg font-medium text-foreground">
+				<h2 class="mb-4 font-display text-lg font-medium text-on-surface">
 					Datos personales
 				</h2>
 				<div class="input-group">
@@ -359,7 +359,7 @@
 
 			<!-- Paso 3: Seguridad -->
 			<div v-if="currentStep === 3" class="step-content">
-				<h2 class="mb-4 font-display text-lg font-medium text-foreground">Seguridad</h2>
+				<h2 class="mb-4 font-display text-lg font-medium text-on-surface">Seguridad</h2>
 				<div class="input-group">
 					<label class="input-label">Contraseña<span class="text-danger">*</span></label>
 					<div class="input-box" :class="{ 'input-box--error': !!errors.password }">
@@ -511,7 +511,7 @@
 	@reference "@/assets/css/main.css";
 
 	.register {
-		@apply flex w-full max-w-lg flex-col gap-6 rounded-2xl bg-white p-8 sm:min-h-140 dark:bg-zinc-950;
+		@apply flex w-full max-w-lg flex-col gap-6 rounded-2xl bg-surface-container p-8 sm:min-h-140;
 		animation: register-enter 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
 	}
 

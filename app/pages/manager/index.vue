@@ -1,6 +1,6 @@
 <script setup lang="ts">
-	import { useAuthStore } from '~/stores/auth';
 	import { CAMPUS_LABELS } from '#imports';
+	import { useAuthStore } from '~/stores/auth';
 
 	definePageMeta({ layout: 'manager' });
 	useHead({ title: 'Inicio' });
@@ -19,25 +19,25 @@
 		<section class="stats">
 			<h2 class="stats__title">Estadísticas</h2>
 			<div class="stats__grid">
-				<BaseStatCard
+				<StatCard
 					label="En Atención"
 					value="0"
 					icon="ion:play-circle"
 					icon-class="bg-primary"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="Pendientes de Jefe"
 					value="0"
 					icon="ion:time"
 					icon-class="bg-brutalist-orange"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="Escalados por SLA (24h)"
 					value="0"
 					icon="ion:warning"
 					icon-class="bg-danger"
 				/>
-				<BaseStatCard
+				<StatCard
 					label="Tiempo de Resolución"
 					value="0"
 					icon="ion:timer"

@@ -1,14 +1,15 @@
 <script setup lang="ts">
-	import { ref, onMounted, watch } from 'vue';
-	import MarkdownIt from 'markdown-it';
 	import DOMPurify from 'dompurify';
+	import MarkdownIt from 'markdown-it';
+	import { onMounted, ref, watch } from 'vue';
 
 	const props = defineProps<{
 		content: string;
 	}>();
 
 	// Robust MarkdownIt constructor resolver
-	const MarkdownItConstructor = typeof MarkdownIt === 'function' ? MarkdownIt : (MarkdownIt as any).default;
+	const MarkdownItConstructor =
+		typeof MarkdownIt === 'function' ? MarkdownIt : (MarkdownIt as any).default;
 
 	const md = new MarkdownItConstructor({
 		html: true,
