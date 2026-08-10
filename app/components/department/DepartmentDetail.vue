@@ -4,8 +4,11 @@
 	import { useForm } from 'vee-validate';
 	import { computed, ref, watch } from 'vue';
 	import * as z from 'zod';
+	import type { HeadCandidate } from '~/components/department/DepartmentHeadSelectModal.vue';
 	import ReportCard from '~/components/reports/ReportCard.vue';
 	import UserCard from '~/components/user/UserCard.vue';
+	import type { AvatarConfig } from '~/constants/avatarConfig';
+	import { DEFAULT_BANNER_ID, getBannerById } from '~/constants/banners';
 	import { formatDateShort } from '~/lib/utils';
 	import { useAuthStore } from '~/stores/auth';
 	import type { ApiResponse } from '~/types/api';
@@ -45,6 +48,7 @@
 		name: z.string().min(1, 'El nombre es requerido'),
 		isPublic: z.boolean(),
 		enrollmentCode: z.string().nullable().optional(),
+		requiresApproval: z.boolean(),
 	});
 
 	const { defineField, handleSubmit, errors, setValues, resetForm } = useForm({
@@ -54,6 +58,7 @@
 	const [name, nameProps] = defineField('name');
 	const [isPublic, isPublicProps] = defineField('isPublic');
 	const [enrollmentCode, enrollmentCodeProps] = defineField('enrollmentCode');
+	const [requiresApproval] = defineField('requiresApproval');
 
 	type ApiUser = {
 		id: string;
@@ -69,16 +74,16 @@
 		name: string;
 		isPublic: boolean;
 		enrollmentCode: string | null;
+		bannerId: string | null;
 		createdAt: string;
-		updatedAt: string;
-		headUserId: string | null;
+		requiresApproval: boolean;
 		head: {
 			id: string;
 			name: string;
 			email: string;
 			role: string;
+			avatar?: AvatarConfig | string | null;
 		} | null;
-		members: ApiUser[];
 		_count: {
 			members: number;
 			reports: number;
@@ -87,6 +92,18 @@
 
 	type ApiMembersResponse = ApiResponse<ApiUser>;
 
+	function headToCandidate(head: NonNullable<ApiDepartment['head']>): HeadCandidate {
+		return {
+			id: head.id,
+			name: head.name,
+			email: head.email,
+			role: head.role as Role,
+			isActive: true,
+			avatar: head.avatar,
+			department: null,
+		};
+	}
+
 	const { $api } = useNuxtApp();
 	const {
 		data: department,
@@ -94,7 +111,7 @@
 		error,
 		refresh,
 	} = await useAsyncData<ApiDepartment>(`dept-detail-${props.departmentId}`, () =>
-		$api(`/departments/view/${props.departmentId}`),
+		$api(`/departments/${props.departmentId}/view`),
 	);
 
 	// Members list pagination, search and filter state
@@ -291,6 +308,9 @@
 	const isEditing = ref(false);
 	const initialData = ref<Partial<ApiDepartment>>({});
 
+	const isSelectHeadModalOpen = ref(false);
+	const selectedHead = ref<HeadCandidate | null>(null);
+
 	watch(
 		department,
 		(val) => {
@@ -299,9 +319,11 @@
 					name: val.name,
 					isPublic: val.isPublic,
 					enrollmentCode: val.enrollmentCode,
+					requiresApproval: val.requiresApproval,
 				});
 				if (Object.keys(initialData.value).length === 0) {
 					initialData.value = { ...val };
+					selectedHead.value = val.head ? headToCandidate(val.head) : null;
 				}
 			}
 		},
@@ -319,9 +341,17 @@
 				name: initialData.value.name,
 				isPublic: initialData.value.isPublic,
 				enrollmentCode: initialData.value.enrollmentCode,
+				requiresApproval: initialData.value.requiresApproval,
 			},
 		});
+		selectedHead.value = initialData.value.head
+			? headToCandidate(initialData.value.head)
+			: null;
 	};
+
+	function onSelectHead(head: HeadCandidate | null) {
+		selectedHead.value = head;
+	}
 
 	const saveChanges = handleSubmit(async (values) => {
 		if (!department.value) return;
@@ -332,6 +362,12 @@
 		if (values.isPublic !== initialData.value.isPublic) payload.isPublic = values.isPublic;
 		if (values.enrollmentCode !== initialData.value.enrollmentCode)
 			payload.enrollmentCode = values.enrollmentCode;
+		if (values.requiresApproval !== initialData.value.requiresApproval)
+			payload.requiresApproval = values.requiresApproval;
+
+		const initialHeadId = initialData.value.head?.id ?? null;
+		const currentHeadId = selectedHead.value?.id ?? null;
+		if (currentHeadId !== initialHeadId) payload.headUserId = currentHeadId;
 
 		if (Object.keys(payload).length === 0) {
 			isEditing.value = false;
@@ -339,7 +375,7 @@
 		}
 
 		try {
-			await $api(`/departments/edit/${props.departmentId}`, {
+			await $api(`/departments/${props.departmentId}/edit`, {
 				method: 'PATCH',
 				body: payload,
 			});
@@ -347,6 +383,9 @@
 			isEditing.value = false;
 			await refresh();
 			initialData.value = { ...department.value };
+			selectedHead.value = department.value?.head
+				? headToCandidate(department.value.head)
+				: null;
 		} catch (err) {
 			console.error('Error al actualizar el área:', err);
 		}
@@ -360,9 +399,26 @@
 		return `Creado en ${formatted.charAt(0).toUpperCase() + formatted.slice(1)}`;
 	});
 
+	const bannerModalOpen = ref(false);
+	const bannerSrc = computed(
+		() => getBannerById(department.value?.bannerId ?? DEFAULT_BANNER_ID).src,
+	);
+
+	async function saveBanner(bannerId: string | null) {
+		try {
+			await $api(`/departments/${props.departmentId}/edit`, {
+				method: 'PATCH',
+				body: { bannerId },
+			});
+			await refresh();
+		} catch (err) {
+			console.error('Error al actualizar el banner:', err);
+		}
+	}
+
 	async function activateUser(userId: string) {
 		try {
-			await $api(`/users/activate/${userId}`, { method: 'PATCH' });
+			await $api(`/users/${userId}/activate`, { method: 'PATCH' });
 			await refreshMembers();
 			await refresh();
 		} catch (e) {
@@ -370,55 +426,26 @@
 		}
 	}
 
-	async function confirmDeactivate(userId: string) {
+	const isDeactivateModalOpen = ref(false);
+	const memberToDeactivate = ref<ApiUser | null>(null);
+
+	function openDeactivateModal(member: ApiUser) {
+		memberToDeactivate.value = member;
+		isDeactivateModalOpen.value = true;
+	}
+
+	async function confirmDeactivate() {
+		if (!memberToDeactivate.value) return;
 		try {
-			await $api(`/users/deactivate/${userId}`, { method: 'PATCH' });
+			await $api(`/users/${memberToDeactivate.value.id}/deactivate`, { method: 'PATCH' });
+			isDeactivateModalOpen.value = false;
+			memberToDeactivate.value = null;
 			await refreshMembers();
 			await refresh();
-
-			showToast(async () => {
-				await $api(`/users/activate/${userId}`, { method: 'PATCH' });
-				await refreshMembers();
-				await refresh();
-			});
 		} catch (e) {
 			console.error(e);
 		}
 	}
-
-	const toast = ref({
-		visible: false,
-		onUndo: null as (() => Promise<void>) | null,
-	});
-	const countdown = ref(5);
-	let countdownInterval: ReturnType<typeof setInterval>;
-
-	function showToast(onUndo?: () => Promise<void>) {
-		clearInterval(countdownInterval);
-		toast.value = { visible: true, onUndo: onUndo || null };
-		countdown.value = 5;
-
-		countdownInterval = setInterval(() => {
-			if (countdown.value > 1) {
-				countdown.value--;
-			} else {
-				clearInterval(countdownInterval);
-				toast.value.visible = false;
-			}
-		}, 1000);
-	}
-
-	async function handleUndo() {
-		if (toast.value.onUndo) {
-			clearInterval(countdownInterval);
-			await toast.value.onUndo();
-			toast.value.visible = false;
-		}
-	}
-
-	onUnmounted(() => {
-		clearInterval(countdownInterval);
-	});
 
 	const priorityLoading = ref(false);
 	async function updateReportPriority(reportId: string, priority: string) {
@@ -445,23 +472,37 @@
 
 <template>
 	<div class="space-y-8 pb-12">
+		<header v-if="role === Role.DEPARTMENT_HEAD" class="px-2">
+			<h1 class="text-h1--super">Mi Área</h1>
+			<p class="text-label text-center font-bold text-on-surface-variant">
+				Administra tu departamento.
+			</p>
+		</header>
 		<header class="section shadow-low gap-4">
 			<div class="flex items-end justify-between px-1 pb-4">
-				<span class="text-sm font-medium text-on-surface-variant">
-					<template v-if="role === Role.MANAGER">
-						<NuxtLink to="/manager/departments" class="underline">Áreas</NuxtLink>
-						/ {{ department?.name || 'Área' }}
-					</template>
-					<template v-else>
-						<NuxtLink to="/head" class="underline">Panel</NuxtLink>
-						/ Mi Área
-					</template>
+				<span
+					v-if="role === Role.MANAGER"
+					class="text-sm font-medium text-on-surface-variant"
+				>
+					<NuxtLink to="/manager/departments" class="underline">Áreas</NuxtLink>
+					/ {{ department?.name || 'Área' }}
 				</span>
 			</div>
-			<div class="header__banner"></div>
-			<div class="flex flex-col gap-2 p-4">
-				<h1 class="text-2xl">{{ department?.name || 'Área' }}</h1>
-				<div class="mb-4">
+			<div class="header__banner" :style="{ backgroundImage: `url(${bannerSrc})` }">
+				<button
+					type="button"
+					class="btn btn--nothing btn--square absolute right-4 bottom-4"
+					title="Cambiar banner"
+					@click="bannerModalOpen = true"
+				>
+					<Icon icon="ion:camera-outline" class="text-lg text-on-surface" />
+				</button>
+			</div>
+			<div class="flex w-full flex-col gap-2 p-4">
+				<h1 class="text-center font-super text-2xl font-bold md:text-4xl md:font-extrabold">
+					{{ department?.name || 'Área' }}
+				</h1>
+				<div class="flex w-full justify-center">
 					<span
 						:class="`tag mr-2 ${department?.isPublic ? 'bg-brutalist-green text-black' : 'bg-brutalist-purple text-white'}`"
 					>
@@ -476,25 +517,34 @@
 					</span>
 				</div>
 				<div class="mt-4 space-y-3 text-on-surface-variant">
-					<div class="flex items-center">
-						<Icon icon="ion:person-outline" width="24" class="mr-3" />
-						<span class="mr-1 font-bold">Jefe:</span>
-						<NuxtLink
-							v-if="role === Role.MANAGER && department?.head?.id"
-							:to="`/manager/users/${department.head.id}`"
-							class="underline"
-							@click.stop
-						>
-							{{ department.head.name }}
-						</NuxtLink>
-						<span v-else>{{ department?.head?.name || 'Sin asignar' }}</span>
+					<div v-if="department?.head" class="flex items-center gap-3">
+						<UserAvatar
+							:avatar="department.head.avatar"
+							size="md"
+							class="border shadow-none"
+						/>
+						<div class="flex flex-col">
+							<NuxtLink
+								v-if="role === Role.MANAGER"
+								:to="`/manager/users/${department.head.id}`"
+								class="font-bold underline"
+								@click.stop
+							>
+								{{ department.head.name }}
+							</NuxtLink>
+							<span v-else class="font-bold">{{ department.head.name }}</span>
+							<span class="text-sm text-on-surface-variant">{{
+								department.head.email
+							}}</span>
+						</div>
 					</div>
+					<div v-else class="italic"><span>Sin Jefe</span></div>
 					<div class="flex items-center gap-3">
 						<Icon icon="ion:people-outline" width="24" />
 						<span>{{ department?._count.members || 0 }} miembros</span>
 					</div>
 					<div class="flex items-center gap-3">
-						<Icon icon="ion:document-text-outline" width="24" />
+						<Icon icon="ion:clipboard-outline" width="24" />
 						<span>{{ department?._count.reports || 0 }} reportes</span>
 					</div>
 					<div class="flex items-center gap-3">
@@ -508,11 +558,7 @@
 		<!-- Section 1: Department Info -->
 		<section class="brutalist-section border-b-brutalist-cyan">
 			<div v-if="department">
-				<div class="mb-6 flex items-center justify-between">
-					<div class="flex items-center gap-2">
-						<Icon icon="ion:business-outline" class="text-2xl text-on-surface" />
-						<h2 class="text-xl font-bold">Información del Área</h2>
-					</div>
+				<div class="mb-6 flex justify-end">
 					<button
 						v-if="!isEditing"
 						class="btn btn--compact uppercase"
@@ -521,6 +567,10 @@
 						<Icon icon="ion:pencil" width="20" />
 						Editar
 					</button>
+				</div>
+				<div class="mb-6 flex items-center gap-2">
+					<Icon icon="ion:business-outline" class="text-2xl text-on-surface" />
+					<h2 class="text-xl font-bold">Información del Área</h2>
 				</div>
 
 				<div v-if="!isEditing" class="grid grid-cols-1 gap-6 text-sm md:grid-cols-2">
@@ -538,6 +588,14 @@
 						<span class="font-bold text-on-surface-variant">Código de Inscripción</span>
 						<span class="text-base font-medium">{{
 							department?.enrollmentCode || 'Sin código'
+						}}</span>
+					</div>
+					<div class="flex flex-col gap-1">
+						<span class="font-bold text-on-surface-variant"
+							>Aprobación de Reportes</span
+						>
+						<span class="text-base font-medium">{{
+							department?.requiresApproval ? 'Requerida' : 'Directa'
 						}}</span>
 					</div>
 				</div>
@@ -602,10 +660,96 @@
 						</div>
 					</div>
 
+					<!-- requiresApproval -->
+					<div class="input-group mb-0">
+						<span class="input-label">Aprobación de Reportes</span>
+						<div class="flex gap-2">
+							<button
+								type="button"
+								class="tag p-2 transition-all active:shadow-none"
+								:class="{ 'bg-brutalist-green text-black': requiresApproval }"
+								@click="requiresApproval = true"
+							>
+								<Icon icon="ion:checkmark-circle-outline" />
+								Requerir aprobación
+							</button>
+							<button
+								type="button"
+								class="tag p-2 transition-all active:shadow-none"
+								:class="{ 'bg-brutalist-purple text-white': !requiresApproval }"
+								@click="requiresApproval = false"
+							>
+								<Icon icon="ion:flash-outline" />
+								Aprobación directa
+							</button>
+						</div>
+						<p class="mt-1 text-xs text-on-surface-variant">
+							Si está activa, las fallas y solicitudes deberán ser aprobadas por el
+							Jefe del departamento antes de asignarse.
+						</p>
+						<span v-if="errors.requiresApproval" class="input-error">{{
+							errors.requiresApproval
+						}}</span>
+					</div>
+
+					<!-- Head selection (manager only) -->
+					<div v-if="role === Role.MANAGER" class="input-group mt-4 mb-0">
+						<span class="input-label">Jefe de Área</span>
+
+						<div
+							v-if="selectedHead"
+							class="flex items-center justify-between rounded-xl w-fit gap-3 border-2 border-outline bg-zinc-50 p-3 shadow-[2px_2px_0px_0px_var(--color-shadow)] dark:bg-zinc-900"
+						>
+							<div class="flex min-w-0 items-center gap-3">
+								<UserAvatar
+									:avatar="selectedHead.avatar"
+									size="md"
+									class="border shadow-none"
+								/>
+								<div class="min-w-0">
+									<p class="truncate font-sans font-bold text-on-surface">
+										{{ selectedHead.name }}
+									</p>
+									<p class="truncate text-xs text-on-surface-variant">
+										{{ selectedHead.email }}
+									</p>
+								</div>
+							</div>
+							<div class="flex shrink-0 items-center gap-2">
+								<button
+									type="button"
+									class="btn btn--square"
+									@click="isSelectHeadModalOpen = true"
+									title="Cambiar jefe"
+								>
+									<Icon icon="ion:swap-horizontal-outline" />
+								</button>
+								<button
+									type="button"
+									class="btn btn--square bg-danger!"
+									@click="selectedHead = null"
+									title="Quitar jefe"
+								>
+									<Icon icon="ion:trash-outline" />
+								</button>
+							</div>
+						</div>
+
+						<button
+							v-else
+							type="button"
+							class="btn btn--secondary uppercase"
+							@click="isSelectHeadModalOpen = true"
+						>
+							<Icon icon="ion:people" :width="24" :height="24" />
+							Seleccionar
+						</button>
+					</div>
+
 					<div class="mt-6 flex justify-end gap-2 pt-4">
 						<button
 							type="button"
-							class="btn btn--secondary uppercase"
+							class="btn btn--nothing uppercase"
 							@click="cancelEditing"
 						>
 							Cancelar
@@ -1402,7 +1546,7 @@
 					v-for="member in members"
 					:key="member.id"
 					:user="member"
-					@deactivate="confirmDeactivate"
+					@deactivate="openDeactivateModal"
 					@activate="activateUser"
 				/>
 			</div>
@@ -1536,7 +1680,7 @@
 								<button
 									v-if="member.isActive"
 									class="btn btn--square bg-danger"
-									@click="confirmDeactivate(member.id)"
+									@click="openDeactivateModal(member)"
 									title="Desactivar usuario"
 								>
 									<Icon icon="ion:close-circle" />
@@ -1571,28 +1715,37 @@
 		</section>
 	</div>
 
-	<!-- Toast Notification -->
-	<div
-		class="shadow-medium fixed right-4 bottom-4 z-50 flex items-center gap-4 rounded-xl bg-surface-container-high p-4 transition-all duration-300"
-		:class="
-			toast.visible
-				? 'translate-y-0 opacity-100'
-				: 'pointer-events-none translate-y-10 opacity-0'
-		"
-	>
-		<div v-if="toast.onUndo" class="flex items-center gap-3">
-			<div class="relative h-6 w-3 overflow-hidden text-center text-lg font-bold">
-				<transition name="slide-down">
-					<span
-						:key="countdown"
-						class="absolute inset-0 flex items-center justify-center text-on-surface-variant"
-						>{{ countdown }}</span
-					>
-				</transition>
-			</div>
-			<button class="btn w-auto px-4 py-1 uppercase" @click="handleUndo">Deshacer</button>
-		</div>
-	</div>
+	<!-- Deactivate Confirmation Modal -->
+	<Modal v-model="isDeactivateModalOpen" title="Desactivar usuario">
+		<p class="mb-6 font-sans text-on-surface-variant">
+			¿Estás seguro de que deseas desactivar a
+			<strong class="rounded bg-zinc-100 px-1 dark:bg-zinc-800">{{
+				memberToDeactivate?.name
+			}}</strong
+			>? El usuario dejará de poder acceder al sistema hasta que sea reactivado.
+		</p>
+		<template #footer>
+			<button class="btn btn--nothing" @click="isDeactivateModalOpen = false">
+				Cancelar
+			</button>
+			<button class="btn btn--danger" @click="confirmDeactivate">Desactivar</button>
+		</template>
+	</Modal>
+
+	<BannerSelectorModal
+		v-model="bannerModalOpen"
+		:current-banner-id="department?.bannerId ?? DEFAULT_BANNER_ID"
+		@save="saveBanner"
+	/>
+
+	<DepartmentHeadSelectModal
+		v-model="isSelectHeadModalOpen"
+		:selected-head="selectedHead"
+		:current-head-id="department?.head?.id ?? null"
+		title="Seleccionar Jefe de Área"
+		description="Elige un usuario para liderar esta área."
+		@select="onSelectHead"
+	/>
 </template>
 
 <style scoped>
@@ -1602,21 +1755,6 @@
 		@apply rounded-3xl bg-surface-container p-4 shadow-sm;
 	}
 	.header__banner {
-		@apply mb-2 h-40 w-full rounded-lg bg-zinc-100 bg-cover bg-center bg-no-repeat p-4;
-		background-image: url('/assets/images/banners/banner-2.webp');
-	}
-
-	/* Toast Slide Down Transition */
-	.slide-down-enter-active,
-	.slide-down-leave-active {
-		transition: all 0.3s ease;
-	}
-	.slide-down-enter-from {
-		transform: translateY(-100%);
-		opacity: 0;
-	}
-	.slide-down-leave-to {
-		transform: translateY(100%);
-		opacity: 0;
+		@apply relative mb-2 h-40 w-full rounded-lg bg-zinc-100 bg-cover bg-center bg-no-repeat p-4;
 	}
 </style>

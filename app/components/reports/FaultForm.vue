@@ -7,7 +7,7 @@
 	import { CreateFaultSchema } from '~/schemas/reports.zod';
 	import { useAuthStore } from '~/stores/auth';
 	import { FaultType, ImpactLevel, ReportType, Role } from '~/types/domain.types';
-	import type { ApiCreateReportResponse } from '~/types/reports';
+	import type { ApiCreateReportResponse } from '~/types/reports.types';
 
 	const isProcessing = ref(false);
 	const processedFiles = ref<File[]>([]);
@@ -645,7 +645,7 @@
 		@apply absolute right-0 bottom-0 left-0 w-full p-5;
 	}
 	.page-header__title {
-		@apply text-center text-4xl text-white drop-shadow-md;
+		@apply text-center text-4xl font-extrabold text-white drop-shadow-md;
 	}
 
 	form {

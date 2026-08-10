@@ -1,6 +1,6 @@
 import type { AvatarConfig } from '~/constants/avatarConfig';
-import type { ApiResponse } from './common';
-import type { ApiDepartmentSummary } from './departments';
+import type { ApiResponse } from './common.types';
+import type { ApiDepartmentSummary } from './departments.types';
 import type {
 	Campus,
 	FaultType,
@@ -12,6 +12,17 @@ import type {
 } from './domain.types';
 import type { ApiUserSummary } from './users.types';
 
+// ==========================================
+// create
+// ==========================================
+export type ApiCreateReportResponse = {
+	success: boolean;
+	id: string;
+};
+
+// ==========================================
+// get
+// ==========================================
 export type ApiStatusHistoryItem = {
 	id: string;
 	status: ReportStatus;
@@ -64,13 +75,9 @@ export type ApiReport = {
 
 export type ApiReportsResponse = ApiResponse<ApiReport>;
 
-export type ApiCreateReportResponse = {
-	success: boolean;
-	id: string;
-};
-
-// Stats
-
+// ==========================================
+// stats
+// ==========================================
 export type ApiManagerReportStats = {
 	total: number;
 	pendingApproval: number;

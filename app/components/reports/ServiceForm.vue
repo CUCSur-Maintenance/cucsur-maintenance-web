@@ -98,7 +98,7 @@
 		/>
 		<div class="page-header__overlay"></div>
 		<div class="page-header__content">
-			<h1 class="page-header__title">Nueva Solicitud de Servicio</h1>
+			<h1 class="page-header__title">Solicitar un Servicio</h1>
 		</div>
 	</header>
 	<form @submit="onSubmit">
@@ -250,7 +250,7 @@
 		@apply absolute right-0 bottom-0 left-0 w-full p-5;
 	}
 	.page-header__title {
-		@apply text-center text-3xl text-white drop-shadow-md;
+		@apply text-center text-4xl font-extrabold text-white drop-shadow-md;
 	}
 
 	form {

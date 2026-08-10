@@ -1,10 +1,8 @@
 <script setup lang="ts">
-	import { ROLE_CONFIG } from '#imports';
 	import { Icon } from '@iconify/vue';
-	import { computed, ref, watch } from 'vue';
+	import { ref, watch } from 'vue';
 	import z from 'zod';
-	import type { ApiResponse } from '~/types/api';
-	import { Role } from '~/types/domain.types';
+	import type { HeadCandidate } from '~/components/department/DepartmentHeadSelectModal.vue';
 
 	definePageMeta({ layout: 'manager' });
 	useHead({ title: 'Crear Área' });
@@ -16,60 +14,10 @@
 
 	const isSelectHeadModalOpen = ref(false);
 
-	// Head selection modal state & data fetching
-	const modalSearchInput = ref('');
-	const modalSearch = ref('');
-	const modalPage = ref(1);
+	const selectedHead = ref<HeadCandidate | null>(null);
 
-	let modalSearchTimeout: any;
-	watch(modalSearchInput, (newVal) => {
-		clearTimeout(modalSearchTimeout);
-		modalSearchTimeout = setTimeout(() => {
-			modalSearch.value = newVal;
-			modalPage.value = 1;
-		}, 500);
-	});
-
-	type ApiUser = {
-		id: string;
-		name: string;
-		email: string;
-		role: Role;
-		isActive: boolean;
-		avatar?: any;
-		department: { id: string; name: string } | null;
-	};
-
-	type ApiUsersResponse = ApiResponse<ApiUser>;
-
-	const { data: headsResponse, pending: headsPending } = await useAsyncData<ApiUsersResponse>(
-		'department-heads',
-		() =>
-			$api('/users/list', {
-				query: {
-					page: modalPage.value,
-					search: modalSearch.value || undefined,
-					role: 'DEPARTMENT_HEAD,MEMBER',
-					isActive: true,
-				},
-			}),
-		{ watch: [modalPage, modalSearch] },
-	);
-
-	const departmentHeads = computed(() => headsResponse.value?.data ?? []);
-	const modalMeta = computed(() => headsResponse.value?.meta);
-
-	const selectedHead = ref<any>(null);
-	const tempSelectedHead = ref<any>(null);
-
-	function openSelectModal() {
-		tempSelectedHead.value = selectedHead.value;
-		isSelectHeadModalOpen.value = true;
-	}
-
-	function confirmSelectHead() {
-		selectedHead.value = tempSelectedHead.value;
-		isSelectHeadModalOpen.value = false;
+	function onSelectHead(head: HeadCandidate | null) {
+		selectedHead.value = head;
 	}
 
 	// Form values & validation
@@ -178,7 +126,7 @@
 <template>
 	<div class="mx-auto max-w-125 space-y-4 rounded-3xl bg-surface-container p-6">
 		<header class="mb-6 space-y-2">
-			<div class="box mx-auto w-fit bg-brutalist-green text-white">
+			<div class="box mx-auto w-fit bg-brutalist-purple text-white">
 				<Icon icon="ion:business" width="42" height="42" />
 			</div>
 			<h1>Crear Área</h1>
@@ -301,7 +249,7 @@
 					v-else
 					class="btn btn--secondary uppercase"
 					type="button"
-					@click="openSelectModal"
+					@click="isSelectHeadModalOpen = true"
 				>
 					<Icon icon="ion:people" :width="24" :height="24" />
 					Seleccionar
@@ -328,111 +276,13 @@
 	</div>
 
 	<!-- Selector Modal -->
-	<Modal v-model="isSelectHeadModalOpen" size="xl" title="Seleccionar Jefe de Área">
-		<div class="space-y-4">
-			<!-- Search bar -->
-			<div class="input-group mb-2">
-				<div class="input-box">
-					<span class="input-icon">
-						<Icon icon="ion:search-outline" :width="24" :height="24" />
-					</span>
-					<input
-						v-model="modalSearchInput"
-						type="text"
-						class="input-field"
-						placeholder="Buscar por nombre o correo..."
-					/>
-				</div>
-			</div>
-
-			<!-- List -->
-			<div
-				v-if="headsPending && departmentHeads.length === 0"
-				class="py-8 text-center text-on-surface-variant"
-			>
-				Cargando usuarios...
-			</div>
-			<div
-				v-else-if="departmentHeads.length === 0"
-				class="py-8 text-center text-on-surface-variant"
-			>
-				No se encontraron usuarios.
-			</div>
-			<div v-else class="max-h-72 space-y-2 overflow-y-auto pr-1">
-				<div
-					v-for="head in departmentHeads"
-					:key="head.id"
-					class="box mb-2 flex cursor-pointer items-center justify-between rounded-xl bg-surface-container p-3 transition-colors hover:bg-sc-hover"
-					:class="{
-						'border-primary bg-zinc-100! dark:bg-zinc-800!':
-							tempSelectedHead?.id === head.id,
-					}"
-					@click="tempSelectedHead = head"
-				>
-					<div class="flex items-center gap-3">
-						<UserAvatar :avatar="head.avatar" size="md" class="shadow-none" />
-						<div>
-							<p class="font-sans font-bold text-on-surface">
-								{{ head.name }}
-							</p>
-							<p class="text-xs text-on-surface-variant">{{ head.email }}</p>
-							<p
-								v-if="head.department"
-								class="mt-1 text-[10px] font-semibold text-primary"
-							>
-								Actualmente en: {{ head.department.name }}
-							</p>
-						</div>
-					</div>
-					<div class="flex items-center gap-2">
-						<span
-							v-if="ROLE_CONFIG[head.role as Role]"
-							class="inline-flex items-center gap-1 rounded-lg border-2 border-outline px-2 py-0.5 text-[10px] font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
-							:style="{
-								backgroundColor: ROLE_CONFIG[head.role as Role].color,
-								color: ROLE_CONFIG[head.role as Role].textColor,
-							}"
-						>
-							<Icon :icon="ROLE_CONFIG[head.role as Role].icon" class="text-xs" />
-							{{ ROLE_CONFIG[head.role as Role].label }}
-						</span>
-						<Icon
-							v-if="tempSelectedHead?.id === head.id"
-							icon="ion:checkmark-circle"
-							class="text-2xl text-primary"
-						/>
-					</div>
-				</div>
-			</div>
-
-			<!-- Pagination component inside the modal -->
-			<Pagination
-				v-if="modalMeta && modalMeta.lastPage > 1"
-				v-model="modalPage"
-				:has-next-page="modalMeta.hasNextPage"
-				:has-previous-page="modalMeta.hasPreviousPage"
-				:last-page="modalMeta.lastPage"
-				:pending="headsPending"
-			/>
-		</div>
-
-		<template #footer>
-			<div class="flex flex-wrap justify-end gap-3">
-				<button
-					class="btn btn--secondary uppercase"
-					type="button"
-					@click="isSelectHeadModalOpen = false"
-				>
-					<Icon icon="ion:close-circle" :width="18" :height="18" />
-					Cancelar
-				</button>
-				<button class="btn uppercase" type="button" @click="confirmSelectHead">
-					<Icon icon="ion:checkmark-circle" :width="18" :height="18" />
-					Aceptar
-				</button>
-			</div>
-		</template>
-	</Modal>
+	<DepartmentHeadSelectModal
+		v-model="isSelectHeadModalOpen"
+		:selected-head="selectedHead"
+		title="Seleccionar Jefe de Área"
+		description="Elige un usuario para liderar esta área."
+		@select="onSelectHead"
+	/>
 </template>
 
 <style scoped>
@@ -440,5 +290,5 @@
 
 	h1 {
 		@apply text-center;
-	}<
+	}
 </style>

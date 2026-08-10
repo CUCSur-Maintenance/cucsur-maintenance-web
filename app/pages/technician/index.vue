@@ -11,7 +11,7 @@
 		ReportType,
 		ServiceType,
 	} from '~/types/domain.types';
-	import type { ApiTechnicianReportStats } from '~/types/reports';
+	import type { ApiTechnicianReportStats } from '~/types/reports.types';
 	import {
 		CAMPUS_LABELS,
 		FAULT_TYPE_CONFIG,
@@ -174,9 +174,9 @@
 					icon-class="bg-brutalist-pink"
 				/>
 				<StatCard
-					label="En progreso"
+					label="En atención"
 					:value="stats?.inProgress ?? 0"
-					icon="ion:time"
+					icon="ion:play-circle"
 					icon-class="bg-brutalist-purple"
 				/>
 				<StatCard
@@ -777,7 +777,7 @@
 		@apply flex flex-col gap-1;
 	}
 	.page__title {
-		@apply text-center text-4xl sm:text-6xl;
+		@apply text-center text-4xl sm:text-7xl sm:font-black;
 	}
 	.page__subtitle {
 		@apply text-center text-on-surface-variant;

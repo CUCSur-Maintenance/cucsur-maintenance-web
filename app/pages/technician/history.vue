@@ -137,18 +137,7 @@
 <template>
 	<div class="page">
 		<header>
-			<!-- Navigation -->
-			<div class="mb-4 flex items-center justify-center gap-2">
-				<NuxtLink
-					to="/technician"
-					class="text-sm font-medium text-on-surface-variant underline hover:text-on-surface"
-				>
-					Inicio
-				</NuxtLink>
-				<span class="text-sm text-on-surface-variant">/</span>
-				<span class="text-sm font-medium text-on-surface-variant">Historial</span>
-			</div>
-			<h1 class="text-center">Historial</h1>
+			<h1 class="text-h1--super">Historial</h1>
 			<p class="text-label text-center font-bold text-on-surface-variant">
 				Reportes cerrados o cancelados.
 			</p>

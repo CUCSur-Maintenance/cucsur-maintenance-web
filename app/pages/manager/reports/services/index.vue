@@ -128,13 +128,13 @@
 <template>
 	<div class="space-y-4">
 		<header class="header-section">
-			<div>
-				<h1>Solicitudes de Servicio</h1>
-				<p class="text-label font-bold text-on-surface-variant">
+			<div class="w-full md:w-auto">
+				<h1 class="text-h1--super text-center md:text-left">Servicios</h1>
+				<p class="text-label text-center font-bold text-on-surface-variant md:text-left">
 					Esto es lo que los usuarios solicitan en el CUCSur.
 				</p>
 			</div>
-			<div class="flex gap-2">
+			<div class="flex w-full justify-center gap-2 md:w-auto md:justify-start">
 				<nuxt-link
 					class="btn bg-brutalist-purple uppercase"
 					to="/manager/reports/services/history"
@@ -616,7 +616,7 @@
 	@reference "@/assets/css/main.css";
 
 	.header-section {
-		@apply flex flex-wrap items-center justify-between gap-4 px-2;
+		@apply flex flex-wrap items-start justify-between gap-4 px-2;
 	}
 
 	/* --- Reports Block --- */

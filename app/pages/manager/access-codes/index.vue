@@ -5,7 +5,7 @@
 		ApiAccessCode,
 		ApiAccessCodeResponse,
 		ApiAccessCodeStats,
-	} from '~/types/access-codes';
+	} from '~/types/access-codes.types';
 	import { Role } from '~/types/domain.types';
 	import { ROLE_CONFIG } from '~/utils/labels';
 
@@ -102,24 +102,41 @@
 		}, 2000);
 	}
 
-	// Delete Modal State
-	const isDeleteModalOpen = ref(false);
-	const codeToDelete = ref<ApiAccessCode | null>(null);
+	const confirmingId = ref<string | null>(null);
+	const deletingCode = ref<ApiAccessCode | null>(null);
+	const toastVisible = ref(false);
 
-	function openDeleteModal(code: ApiAccessCode) {
-		codeToDelete.value = code;
-		isDeleteModalOpen.value = true;
+	const visibleCodes = computed(() =>
+		codes.value.filter((code) => code.id !== deletingCode.value?.id),
+	);
+
+	function handleDeleteClick(code: ApiAccessCode) {
+		if (deletingCode.value) return;
+		if (confirmingId.value === code.id) {
+			confirmingId.value = null;
+			deletingCode.value = code;
+			toastVisible.value = true;
+		} else {
+			confirmingId.value = code.id;
+		}
 	}
 
-	async function confirmDelete() {
-		if (!codeToDelete.value) return;
+	function undoDelete() {
+		deletingCode.value = null;
+		confirmingId.value = null;
+	}
+
+	async function executeDelete() {
+		const code = deletingCode.value;
+		if (!code) return;
 		try {
-			await $api(`/access-codes/delete/${codeToDelete.value.id}`, { method: 'DELETE' });
-			isDeleteModalOpen.value = false;
-			codeToDelete.value = null;
-			await refresh();
+			await $api(`/access-codes/delete/${code.id}`, { method: 'DELETE' });
 		} catch (e) {
 			console.error(e);
+		} finally {
+			deletingCode.value = null;
+			confirmingId.value = null;
+			await refresh();
 		}
 	}
 
@@ -136,16 +153,16 @@
 
 <template>
 	<div class="space-y-4">
-		<header class="flex flex-wrap items-center justify-between gap-4 px-2">
-			<div>
-				<h1>Claves de Registro</h1>
-				<p class="text-label font-bold text-on-surface-variant">
+		<header class="flex flex-wrap items-start justify-between gap-4 px-2">
+			<div class="w-full md:w-auto">
+				<h1 class="text-h1--super text-center md:text-left">Claves</h1>
+				<p class="text-label text-center font-bold text-on-surface-variant md:text-left">
 					Gestiona las claves de registro de nuevos
 					<span class="italic">Jefes de Área</span> y
 					<span class="italic">Personal de Mantenimiento</span>.
 				</p>
 			</div>
-			<nuxt-link class="btn uppercase" to="/manager/access-codes/create">
+			<nuxt-link class="btn mx-auto uppercase md:mx-0" to="/manager/access-codes/create">
 				<Icon icon="ion:add" width="24" />
 				Nuevo
 			</nuxt-link>
@@ -321,7 +338,7 @@
 					No hay claves de registro creadas con los filtros actuales.
 				</div>
 				<div
-					v-for="code in codes"
+					v-for="code in visibleCodes"
 					:key="code.id"
 					class="box flex flex-col justify-between rounded-xl bg-surface-container p-4 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
 				>
@@ -435,11 +452,22 @@
 								/>
 							</button>
 							<button
-								class="btn btn--square h-8 w-8 bg-danger p-1.5 text-xs"
-								@click="openDeleteModal(code)"
-								title="Eliminar clave de acceso"
+								class="btn btn--square h-8 w-8 p-1.5 text-xs"
+								:class="
+									confirmingId === code.id
+										? 'bg-brutalist-green text-zinc-900'
+										: 'bg-danger'
+								"
+								:title="
+									confirmingId === code.id
+										? 'Confirmar eliminación'
+										: 'Eliminar clave de acceso'
+								"
+								@click="handleDeleteClick(code)"
 							>
-								<Icon icon="ion:trash" />
+								<Icon
+									:icon="confirmingId === code.id ? 'ion:checkmark' : 'ion:trash'"
+								/>
 							</button>
 						</div>
 					</div>
@@ -516,7 +544,7 @@
 								No hay claves de registro creadas con los filtros actuales.
 							</td>
 						</tr>
-						<tr v-for="code in codes" :key="code.id" class="cursor-pointer">
+						<tr v-for="code in visibleCodes" :key="code.id" class="cursor-pointer">
 							<td class="font-mono font-bold select-all">
 								<span>{{ code.code }}</span>
 							</td>
@@ -585,11 +613,24 @@
 									/>
 								</button>
 								<button
-									class="btn btn--square bg-danger"
-									@click="openDeleteModal(code)"
-									title="Eliminar clave de acceso"
+									class="btn btn--square"
+									:class="
+										confirmingId === code.id
+											? 'bg-brutalist-green text-zinc-900'
+											: 'bg-danger'
+									"
+									:title="
+										confirmingId === code.id
+											? 'Confirmar eliminación'
+											: 'Eliminar clave de acceso'
+									"
+									@click="handleDeleteClick(code)"
 								>
-									<Icon icon="ion:trash" />
+									<Icon
+										:icon="
+											confirmingId === code.id ? 'ion:checkmark' : 'ion:trash'
+										"
+									/>
 								</button>
 							</td>
 						</tr>
@@ -613,21 +654,14 @@
 		</section>
 	</div>
 
-	<!-- Delete Modal -->
-	<Modal v-model="isDeleteModalOpen" title="Eliminar clave de acceso">
-		<p class="mb-6 font-sans text-on-surface-variant">
-			¿Estás seguro de que deseas eliminar la clave
-			<strong class="rounded bg-zinc-100 px-1 font-mono dark:bg-zinc-800">{{
-				codeToDelete?.code
-			}}</strong
-			>? Esta acción no se puede deshacer y los usuarios con este código ya no podrán
-			registrarse.
-		</p>
-		<template #footer>
-			<button class="btn btn--nothing" @click="isDeleteModalOpen = false">Cancelar</button>
-			<button class="btn btn--danger" @click="confirmDelete">Eliminar</button>
-		</template>
-	</Modal>
+	<!-- Undo Toast -->
+	<Toast
+		v-model="toastVisible"
+		message="Clave eliminada"
+		action-label="Deshacer"
+		@action="undoDelete"
+		@close="executeDelete"
+	/>
 </template>
 
 <style scoped>

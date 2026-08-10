@@ -1359,10 +1359,9 @@
 				<div
 					v-for="tech in technicians"
 					:key="tech.id"
-					class="box mb-2 flex cursor-pointer items-center justify-between rounded-xl p-3 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
+					class="box mb-2 flex cursor-pointer items-center justify-between rounded-xl bg-surface-container-high p-3 transition-colors hover:bg-sch-hover"
 					:class="{
-						'border-primary bg-zinc-100! dark:bg-zinc-800!':
-							selectedTechnician?.id === tech.id,
+						'border-primary bg-sch-hover!': selectedTechnician?.id === tech.id,
 					}"
 					@click="selectedTechnician = tech"
 				>

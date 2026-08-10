@@ -26,7 +26,7 @@
 	--color-brutalist-orange: #ff9f1c;
 	--color-brutalist-pink: #ff6b9d;
 
-	/* Semantic colors (light defaults) */
+	/* Semantic colors (light defaults) ================================================================================================ */
 	--color-surface-field-focus: #eff6ff;
 
 	--color-surface-dim: var(--color-white);
@@ -44,6 +44,14 @@
 	--color-on-surface: var(--color-zinc-800);
 	--color-inverse-on-surface: var(--color-zinc-100);
 	--color-on-surface-variant: var(--color-zinc-600);
+
+	/* Static variant colors (unaffected by theme toggle) */
+	--color-on-surface-light: var(--color-zinc-800);
+	--color-on-surface-dark: var(--color-zinc-100);
+	--color-on-surface-variant-light: var(--color-zinc-600);
+	--color-on-surface-variant-dark: var(--color-zinc-300);
+	--color-inverse-on-surface-light: var(--color-zinc-100);
+	--color-inverse-on-surface-dark: var(--color-zinc-800);
 
 	--color-outline: var(--color-zinc-950); /* borders */
 	--color-outline-variant: var(--color-zinc-400);
@@ -74,6 +82,7 @@
 			25px 50px 62.9px -2.5px hsl(var(--color) / 0.34);
 	}
 
+	/* Semantic colors (dark defaults) ================================================================================================ */
 	.dark {
 		--color: 0deg 0% 0%;
 		--color-surface-field-focus: #1d1d1e;
@@ -107,7 +116,7 @@
 	}
 
 	h1 {
-		@apply font-super text-3xl leading-snug font-extrabold text-on-surface md:text-4xl lg:text-5xl;
+		@apply font-super text-3xl leading-snug font-black text-on-surface md:text-4xl lg:text-5xl;
 	}
 	h2 {
 		@apply font-display text-xl leading-snug font-bold text-on-surface md:text-2xl;
@@ -145,7 +154,10 @@
 	}
 
 	.text-h1 {
-		@apply font-display text-3xl leading-snug font-bold text-on-surface md:text-4xl lg:text-5xl;
+		@apply font-super text-3xl leading-snug font-extrabold text-on-surface md:text-4xl md:font-black lg:text-5xl;
+	}
+	.text-h1--super {
+		@apply text-center text-6xl font-black sm:text-7xl;
 	}
 	.text-h2 {
 		@apply font-display text-xl leading-snug font-bold md:text-2xl;

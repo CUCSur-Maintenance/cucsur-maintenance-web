@@ -1,7 +1,7 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
 	import { formatDateShort } from '~/lib/utils';
-	import type { ApiReportsResponse } from '~/types/api';
+	import type { ApiReport, ApiReportsResponse } from '~/types/api';
 	import { Campus, ReportStatus, ReportType, ServiceType } from '~/types/domain.types';
 	import {
 		CAMPUS_LABELS,
@@ -50,6 +50,7 @@
 		data: reportsResponse,
 		pending,
 		error,
+		refresh,
 	} = await useAsyncData<ApiReportsResponse>(
 		'manager-services-history',
 		() =>
@@ -103,6 +104,44 @@
 		sedeFilter.value = 'all';
 		startDateFilter.value = '';
 		endDateFilter.value = '';
+	}
+
+	const confirmingId = ref<string | null>(null);
+	const deletingReport = ref<ApiReport | null>(null);
+	const toastVisible = ref(false);
+
+	const visibleReports = computed(() =>
+		reports.value.filter((reporte) => reporte.id !== deletingReport.value?.id),
+	);
+
+	function handleDeleteClick(reporte: ApiReport) {
+		if (deletingReport.value) return;
+		if (confirmingId.value === reporte.id) {
+			confirmingId.value = null;
+			deletingReport.value = reporte;
+			toastVisible.value = true;
+		} else {
+			confirmingId.value = reporte.id;
+		}
+	}
+
+	function undoDelete() {
+		deletingReport.value = null;
+		confirmingId.value = null;
+	}
+
+	async function executeDelete() {
+		const reporte = deletingReport.value;
+		if (!reporte) return;
+		try {
+			await $api(`/reports/${reporte.id}/remove`, { method: 'DELETE' });
+		} catch (e) {
+			console.error(e);
+		} finally {
+			deletingReport.value = null;
+			confirmingId.value = null;
+			await refresh();
+		}
 	}
 </script>
 
@@ -256,7 +295,11 @@
 						</p>
 					</div>
 				</div>
-				<ReportCard v-for="reporte in reports" :key="reporte.id" :reporte="reporte" />
+				<ReportCard
+					v-for="reporte in visibleReports"
+					:key="reporte.id"
+					:reporte="reporte"
+				/>
 			</div>
 
 			<div class="reports__table-wrapper table-wrapper hidden sm:block">
@@ -348,7 +391,7 @@
 							</td>
 						</tr>
 						<tr
-							v-for="reporte in reports"
+							v-for="reporte in visibleReports"
 							:key="reporte.id"
 							class="cursor-pointer"
 							@click="navigateTo(`/manager/reports/${reporte.id}`)"
@@ -421,13 +464,35 @@
 								>
 							</td>
 							<td>{{ formatDateShort(reporte.createdAt) }}</td>
-							<td @click.stop>
+							<td @click.stop class="space-y-2 space-x-2">
 								<button
 									class="btn btn--square"
 									title="Ver información del reporte"
 									@click="navigateTo(`/manager/reports/${reporte.id}`)"
 								>
 									<Icon icon="ion:eye" />
+								</button>
+								<button
+									class="btn btn--square"
+									:class="
+										confirmingId === reporte.id
+											? 'bg-brutalist-green text-zinc-900'
+											: 'btn--danger'
+									"
+									:title="
+										confirmingId === reporte.id
+											? 'Confirmar eliminación'
+											: 'Eliminar Reporte'
+									"
+									@click="handleDeleteClick(reporte)"
+								>
+									<Icon
+										:icon="
+											confirmingId === reporte.id
+												? 'ion:checkmark'
+												: 'ion:trash'
+										"
+									/>
 								</button>
 							</td>
 						</tr>
@@ -450,6 +515,15 @@
 			/>
 		</section>
 	</div>
+
+	<!-- Undo Toast -->
+	<Toast
+		v-model="toastVisible"
+		message="Solicitud eliminada"
+		action-label="Deshacer"
+		@action="undoDelete"
+		@close="executeDelete"
+	/>
 </template>
 
 <style scoped>

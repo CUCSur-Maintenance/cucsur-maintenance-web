@@ -1,7 +1,7 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
 	import type { AvatarConfig } from '~/constants/avatarConfig';
-	import type { ApiDepartmentStats } from '~/types/departments';
+	import type { ApiDepartmentStats } from '~/types/departments.types';
 
 	definePageMeta({ layout: 'manager' });
 	useHead({ title: 'Áreas - Gestión' });
@@ -107,13 +107,13 @@
 <template>
 	<div class="space-y-4">
 		<header class="header-section">
-			<div>
-				<h1>Áreas</h1>
-				<p class="text-label font-bold text-on-surface-variant">
+			<div class="w-full md:w-auto">
+				<h1 class="text-h1--super text-center md:text-left">Áreas</h1>
+				<p class="text-label text-center font-bold text-on-surface-variant md:text-left">
 					Administra los lugares del CUCSur.
 				</p>
 			</div>
-			<div class="flex gap-2">
+			<div class="flex w-full justify-center gap-2 md:w-auto md:justify-start">
 				<nuxt-link class="btn uppercase" to="/manager/departments/create">
 					<Icon icon="ion:add" width="24" />
 					Nuevo
@@ -378,7 +378,7 @@
 	@reference "@/assets/css/main.css";
 
 	.header-section {
-		@apply flex flex-wrap items-center justify-between gap-4 px-2;
+		@apply flex flex-wrap items-start justify-between gap-4 px-2;
 	}
 
 	/* --- Stats Block --- */

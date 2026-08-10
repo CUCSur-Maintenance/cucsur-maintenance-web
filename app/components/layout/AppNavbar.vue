@@ -14,13 +14,28 @@
 
 	const settingsOpen = ref(false);
 	const settingsRef = ref<HTMLElement | null>(null);
-	onClickOutside(settingsRef, () => (settingsOpen.value = false));
+	onClickOutside(settingsRef, () => {
+		settingsOpen.value = false;
+		confirmingLogout.value = false;
+	});
 
 	const authStore = useAuthStore();
 
-	function handleLogout() {
-		authStore.clearSession();
-		navigateTo('/auth/login');
+	const confirmingLogout = ref(false);
+
+	function toggleSettings() {
+		settingsOpen.value = !settingsOpen.value;
+		if (!settingsOpen.value) confirmingLogout.value = false;
+	}
+
+	function handleLogoutClick() {
+		if (confirmingLogout.value) {
+			confirmingLogout.value = false;
+			authStore.clearSession();
+			navigateTo('/auth/login');
+		} else {
+			confirmingLogout.value = true;
+		}
 	}
 </script>
 
@@ -63,7 +78,7 @@
 				<span class="sr-only">Notificaciones</span>
 			</a>
 			<div ref="settingsRef" class="relative">
-				<button class="btn btn--square" @click="settingsOpen = !settingsOpen">
+				<button class="btn btn--square" @click="toggleSettings">
 					<Icon icon="ion:settings" />
 					<span class="sr-only">Configuración</span>
 				</button>
@@ -87,12 +102,22 @@
 								<option value="system">Sistema</option>
 							</select>
 						</div>
-						<div class="mt-4 w-full py-2 pr-4 pl-3">
+						<div class="mt-6 w-full py-2 pr-4 pl-3">
 							<button
-								class="btn btn--danger w-full text-sm uppercase"
-								@click="handleLogout"
+								class="btn w-full text-sm uppercase"
+								:class="
+									confirmingLogout
+										? 'bg-brutalist-green text-zinc-900'
+										: 'btn--danger'
+								"
+								:title="
+									confirmingLogout
+										? 'Confirmar cierre de sesión'
+										: 'Cerrar sesión'
+								"
+								@click="handleLogoutClick"
 							>
-								Cerrar Sesión
+								{{ confirmingLogout ? '¿Seguro?' : 'Cerrar Sesión' }}
 							</button>
 						</div>
 					</div>

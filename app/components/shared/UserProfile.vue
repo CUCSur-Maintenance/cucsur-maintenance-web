@@ -5,7 +5,7 @@
 	import AvatarEditorModal from '~/components/avatar/AvatarEditorModal.vue';
 	import { useAuthStore } from '~/stores/auth';
 	import { Role, TechnicianSpecialty } from '~/types/domain.types';
-	import { ROLE_CONFIG, TECHNICIAN_SPECIALTY_CONFIG } from '~/utils/labels';
+	import { ROLE_CONFIG, TECHNICIAN_SPECIALTY_CONFIG, USER_STATUS_CONFIG } from '~/utils/labels';
 
 	import type { AvatarConfig } from '~/constants/avatarConfig';
 	import { myProfileSchema } from '~/schemas/users.zod';
@@ -17,6 +17,20 @@
 	const { $api } = useNuxtApp();
 
 	const user = computed(() => authStore.user);
+
+	const roleConfig = computed(() =>
+		user.value ? ROLE_CONFIG[user.value.role as Role] : undefined,
+	);
+	const specialtyConfig = computed(() =>
+		user.value
+			? TECHNICIAN_SPECIALTY_CONFIG[user.value.specialty as TechnicianSpecialty]
+			: undefined,
+	);
+	const statusConfig = computed(() =>
+		user.value
+			? USER_STATUS_CONFIG[String(user.value.isActive) as 'true' | 'false']
+			: undefined,
+	);
 
 	const parsedAvatarConfig = computed<Partial<AvatarConfig> | null>(() => {
 		const avatar = user.value?.avatar;
@@ -118,88 +132,86 @@
 
 <template>
 	<div class="space-y-8 pb-12">
-		<header class="section shadow-low gap-4">
-			<div class="flex items-end justify-between px-1 pb-4">
-				<span class="text-sm font-medium text-on-surface-variant"> Mi Perfil </span>
-			</div>
-			<div class="header__banner relative mb-12 md:mb-16">
-				<!-- Avatar Display inside the banner -->
-				<div class="absolute -bottom-16 left-0 z-10 md:left-8">
-					<div class="relative">
-						<UserAvatar :avatar="user?.avatar" size="2xl" />
-						<button
-							type="button"
-							class="btn btn--nothing btn--square absolute right-0 bottom-0"
-							@click="isAvatarModalOpen = true"
-						>
-							<Icon icon="ion:camera-outline" class="text-lg text-on-surface" />
-						</button>
-					</div>
+		<h1 class="text-h1--super">Mi Perfil</h1>
+		<header
+			class="shadow-medium relative overflow-hidden rounded-3xl border border-outline/20 bg-surface-container p-6 transition-all sm:p-8"
+		>
+			<!-- Top Gradient Accent Line -->
+			<div
+				class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary to-brutalist-purple"
+			></div>
+
+			<div class="flex flex-col gap-6 sm:flex-row sm:items-center">
+				<!-- Avatar Display -->
+				<div class="relative shrink-0 self-center sm:self-start">
+					<UserAvatar :avatar="user?.avatar" size="2xl" />
+					<button
+						type="button"
+						class="btn btn--nothing btn--square absolute right-0 bottom-0 transition-transform hover:scale-105"
+						title="Cambiar avatar"
+						@click="isAvatarModalOpen = true"
+					>
+						<Icon icon="ion:camera-outline" class="text-lg text-on-surface" />
+					</button>
 				</div>
-			</div>
-			<div class="flex flex-col gap-4 pt-16 pb-6 md:px-8">
-				<div class="flex flex-col gap-3 p-2">
-					<h1 class="text-2xl leading-none">
-						{{ user?.name || 'Usuario' }}
-					</h1>
-					<span class="text-sm text-on-surface-variant">{{ user?.email }}</span>
-					<div class="flex flex-wrap gap-2">
-						<span
-							v-if="ROLE_CONFIG[user?.role as Role]"
-							class="tag"
-							:style="{
-								backgroundColor: ROLE_CONFIG[user?.role as Role].color,
-								color: ROLE_CONFIG[user?.role as Role].textColor,
-							}"
+
+				<!-- User Info -->
+				<div class="flex flex-1 flex-col gap-3 text-center sm:text-left">
+					<div>
+						<h2
+							class="font-super text-2xl leading-tight font-black text-on-surface md:text-3xl"
 						>
-							<Icon
-								:icon="ROLE_CONFIG[user?.role as Role].icon"
-								class="shrink-0 text-sm"
-							/>
-							{{ ROLE_CONFIG[user?.role as Role].label }}
-						</span>
-						<span v-else class="text-on-surface-variant italic">Sin rol</span>
-						<span
-							v-if="
-								TECHNICIAN_SPECIALTY_CONFIG[user?.specialty as TechnicianSpecialty]
-							"
-							class="tag"
-							:style="{
-								backgroundColor:
-									TECHNICIAN_SPECIALTY_CONFIG[
-										user?.specialty as TechnicianSpecialty
-									].color,
-								color: TECHNICIAN_SPECIALTY_CONFIG[
-									user?.specialty as TechnicianSpecialty
-								].textColor,
-							}"
-						>
-							<Icon
-								:icon="
-									TECHNICIAN_SPECIALTY_CONFIG[
-										user?.specialty as TechnicianSpecialty
-									].icon
-								"
-								class="shrink-0 text-sm"
-							/>
-							{{
-								TECHNICIAN_SPECIALTY_CONFIG[user?.specialty as TechnicianSpecialty]
-									.label
-							}}
-						</span>
-						<span
-							:class="`tag ${user?.isActive ? 'bg-green-200 text-green-900' : 'bg-red-200 text-red-900'}`"
-						>
-							{{ user?.isActive ? 'Activo' : 'Inactivo' }}
-						</span>
+							{{ user?.name || 'Usuario' }}
+						</h2>
+						<p class="text-sm font-medium text-on-surface-variant">{{ user?.email }}</p>
 					</div>
-					<div class="mt-4 space-y-2 text-on-surface-variant">
-						<div class="flex items-center gap-2">
-							<Icon icon="ion:business-outline" width="24" />
+
+					<div class="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+						<Chip
+							v-if="roleConfig"
+							:icon="roleConfig.icon"
+							:label="roleConfig.label"
+							:bg-color="roleConfig.color"
+							:text-color="roleConfig.textColor"
+						/>
+						<span v-else class="text-sm text-on-surface-variant italic">Sin rol</span>
+						<Chip
+							v-if="specialtyConfig"
+							:icon="specialtyConfig.icon"
+							:label="specialtyConfig.label"
+							:bg-color="specialtyConfig.color"
+							:text-color="specialtyConfig.textColor"
+						/>
+						<Chip
+							v-if="statusConfig"
+							:icon="statusConfig.icon"
+							:label="statusConfig.label"
+							:bg-color="statusConfig.color"
+							:text-color="statusConfig.textColor"
+						/>
+					</div>
+
+					<div
+						class="mt-1 flex flex-wrap items-center justify-center gap-3 sm:justify-start"
+					>
+						<div
+							class="inline-flex items-center gap-2 rounded-xl border border-outline/15 bg-surface-bright px-3 py-1.5 text-xs font-semibold text-on-surface shadow-sm"
+						>
+							<Icon
+								icon="ion:business-outline"
+								width="18"
+								class="shrink-0 text-on-surface"
+							/>
 							<span>{{ user?.department?.name || 'Sin departamento' }}</span>
 						</div>
-						<div class="flex items-center gap-2">
-							<Icon icon="ion:calendar-outline" width="24" />
+						<div
+							class="inline-flex items-center gap-2 rounded-xl border border-outline/15 bg-surface-bright px-3 py-1.5 text-xs font-semibold text-on-surface shadow-sm"
+						>
+							<Icon
+								icon="ion:calendar-outline"
+								width="18"
+								class="shrink-0 text-on-surface"
+							/>
 							<span>{{ joinedDate }}</span>
 						</div>
 					</div>
@@ -386,16 +398,4 @@
 
 <style scoped>
 	@reference "@/assets/css/main.css";
-
-	.section {
-		@apply rounded-3xl bg-surface-container p-4 shadow-sm;
-	}
-	.header__banner {
-		@apply mb-2 h-40 w-full rounded-lg bg-zinc-100 bg-cover bg-center bg-no-repeat p-4;
-		background-image: url('/assets/images/banners/banner-1.webp');
-	}
-
-	.btn--compact {
-		@apply px-4 py-1.5 text-sm;
-	}
 </style>

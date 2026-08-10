@@ -11,7 +11,7 @@
 <template>
 	<div>
 		<UserAvatar :avatar="authStore.user?.avatar" size="lg" class="mx-auto" />
-		<h1 class="mt-4 text-center">
+		<h1 class="my-4 text-center text-4xl sm:text-7xl sm:font-black">
 			Hola, {{ authStore.user?.name.split(' ')[0] || 'Usuario' }}
 		</h1>
 

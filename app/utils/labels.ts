@@ -12,7 +12,7 @@ import {
 export const ROLE_LABELS: Record<Role, string> = {
 	[Role.MANAGER]: 'Manager',
 	[Role.MEMBER]: 'Miembro',
-	[Role.DEPARTMENT_HEAD]: 'Jefe de Departamento',
+	[Role.DEPARTMENT_HEAD]: 'Jefe de Área',
 	[Role.TECHNICIAN]: 'Técnico',
 };
 
@@ -245,5 +245,41 @@ export const ROLE_CONFIG: Record<
 		icon: 'ion:person',
 		color: 'var(--color-brutalist-cyan)',
 		textColor: '#18181b',
+	},
+};
+
+export const DEPARTMENT_VISIBILITY_CONFIG: Record<
+	'true' | 'false',
+	{ label: string; icon: string; color: string; textColor: string }
+> = {
+	true: {
+		label: 'Público',
+		icon: 'ion:earth',
+		color: 'var(--color-brutalist-green)',
+		textColor: '#18181b',
+	},
+	false: {
+		label: 'Privado',
+		icon: 'ion:lock-closed',
+		color: 'var(--color-brutalist-purple)',
+		textColor: '#ffffff',
+	},
+};
+
+export const USER_STATUS_CONFIG: Record<
+	'true' | 'false',
+	{ label: string; icon: string; color: string; textColor: string }
+> = {
+	true: {
+		label: 'Activo',
+		icon: 'ion:checkmark-circle',
+		color: 'var(--color-brutalist-green)',
+		textColor: '#18181b',
+	},
+	false: {
+		label: 'Inactivo',
+		icon: 'ion:close-circle',
+		color: 'var(--color-brutalist-red)',
+		textColor: '#ffffff',
 	},
 };

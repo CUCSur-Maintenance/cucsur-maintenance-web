@@ -54,58 +54,11 @@
 	const selectedDepartment = ref<ApiDepartment | null>(null);
 	const isDepartmentModalOpen = ref(false);
 
-	// Department selection modal state & data fetching
-	const modalSearchInput = ref('');
-	const modalSearch = ref('');
-	const modalPage = ref(1);
-	const accessFilter = ref('all');
-
-	const accessOptions = {
-		public: 'Público',
-		private: 'Privado',
-	};
-
-	let modalSearchTimeout: any;
-	watch(modalSearchInput, (newVal) => {
-		clearTimeout(modalSearchTimeout);
-		modalSearchTimeout = setTimeout(() => {
-			modalSearch.value = newVal;
-			modalPage.value = 1;
-		}, 500);
-	});
-
-	watch([accessFilter], () => {
-		modalPage.value = 1;
-	});
-
 	const generated = ref(false);
 	const generatedCode = ref('');
 	const copied = ref(false);
 	const loading = ref(false);
 	const errorMessage = ref('');
-
-	const { data: departmentsResponse, pending: departmentsPending } =
-		await useAsyncData<ApiDepartmentsResponse>(
-			'access-code-departments',
-			() =>
-				$api('/departments/list', {
-					query: {
-						page: modalPage.value,
-						limit: 10,
-						search: modalSearch.value || undefined,
-						isPublic:
-							accessFilter.value === 'all'
-								? undefined
-								: accessFilter.value === 'public'
-									? true
-									: false,
-					},
-				}),
-			{ watch: [modalPage, modalSearch, accessFilter] },
-		);
-
-	const departments = computed(() => departmentsResponse.value?.data ?? []);
-	const modalMeta = computed(() => departmentsResponse.value?.meta);
 
 	const selectedRoleLabel = computed(() => {
 		if (selectedRole.value === 'DEPARTMENT_HEAD') return 'Jefe de Área';
@@ -236,7 +189,7 @@
 		<section class="rounded-3xl bg-surface-container p-6">
 			<header v-if="!generated" class="mb-6 space-y-2">
 				<div
-					class="box mx-auto w-fit bg-brutalist-yellow text-black dark:bg-brutalist-purple dark:text-white"
+					class="box mx-auto w-fit bg-brutalist-purple text-white"
 				>
 					<Icon icon="ion:key" width="42" height="42" />
 				</div>
@@ -403,144 +356,13 @@
 			</Transition>
 		</section>
 
-		<Modal v-model="isDepartmentModalOpen" size="lg" title="Seleccionar área">
-			<div class="space-y-4">
-				<p class="text-label text-on-surface-variant">
-					Elige el área que quedará vinculada al código de jefe de área.
-				</p>
-
-				<!-- Filters -->
-				<div class="flex flex-wrap gap-1">
-					<button
-						v-for="(label, key) in accessOptions"
-						:key="key"
-						type="button"
-						class="tag p-1.5 text-xs transition-all active:shadow-none"
-						:class="{
-							'bg-brutalist-green text-black':
-								accessFilter === key && key === 'public',
-							'bg-brutalist-purple text-white':
-								accessFilter === key && key === 'private',
-							'bg-zinc-100 text-on-surface-variant dark:bg-zinc-800':
-								accessFilter !== key,
-						}"
-						@click="accessFilter = accessFilter === key ? 'all' : key"
-					>
-						<Icon :icon="key === 'public' ? 'ion:earth' : 'ion:lock-closed'" />
-						{{ label }}
-					</button>
-				</div>
-
-				<!-- Search bar -->
-				<div class="input-group mb-2">
-					<div class="input-box">
-						<span class="input-icon">
-							<Icon icon="ion:search-outline" :width="24" :height="24" />
-						</span>
-						<input
-							v-model="modalSearchInput"
-							type="text"
-							class="input-field"
-							placeholder="Buscar por nombre o jefe..."
-						/>
-					</div>
-				</div>
-
-				<div
-					v-if="departmentsPending && departments.length === 0"
-					class="py-8 text-center font-semibold text-on-surface-variant"
-				>
-					Cargando áreas...
-				</div>
-
-				<div
-					v-else-if="departments.length === 0"
-					class="py-8 text-center font-semibold text-on-surface-variant"
-				>
-					No se encontraron áreas.
-				</div>
-
-				<div v-else class="max-h-72 space-y-2 overflow-y-auto pr-1">
-					<div
-						v-for="department in departments"
-						:key="department.id"
-						class="box mb-2 flex cursor-pointer items-center justify-between rounded-xl bg-surface-container p-3 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
-						:class="{
-							'border-primary bg-zinc-100! dark:bg-zinc-800!':
-								selectedDepartment?.id === department.id,
-						}"
-						@click="selectDepartment(department)"
-					>
-						<div class="flex items-center gap-3">
-							<div
-								class="rounded-lg bg-zinc-100 p-2 text-on-surface dark:bg-zinc-800"
-							>
-								<Icon
-									:icon="department.isPublic ? 'ion:earth' : 'ion:lock-closed'"
-									width="20"
-									height="20"
-								/>
-							</div>
-							<div>
-								<p class="font-sans font-bold text-on-surface">
-									{{ department.name }}
-								</p>
-								<div
-									class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-on-surface-variant"
-								>
-									<span v-if="department.head" class="font-medium">
-										Jefe: {{ department.head.name }}
-									</span>
-									<span v-else class="italic">Sin jefe</span>
-									<span class="text-zinc-300 dark:text-zinc-700">•</span>
-									<span>{{ department._count?.members || 0 }} miemb.</span>
-									<span class="text-zinc-300 dark:text-zinc-700">•</span>
-									<span>{{ department._count?.reports || 0 }} rep.</span>
-								</div>
-							</div>
-						</div>
-						<div class="flex shrink-0 items-center gap-2">
-							<span
-								:class="[
-									'tag px-1.5 py-0.5 text-[10px] font-bold',
-									department.isPublic
-										? 'bg-brutalist-green text-black'
-										: 'bg-brutalist-purple text-white',
-								]"
-							>
-								{{ department.isPublic ? 'Público' : 'Privado' }}
-							</span>
-							<Icon
-								v-if="selectedDepartment?.id === department.id"
-								icon="ion:checkmark-circle"
-								class="text-2xl text-primary"
-							/>
-						</div>
-					</div>
-				</div>
-
-				<!-- Pagination component inside the modal -->
-				<Pagination
-					v-if="modalMeta && modalMeta.lastPage > 1"
-					v-model="modalPage"
-					:has-next-page="modalMeta.hasNextPage"
-					:has-previous-page="modalMeta.hasPreviousPage"
-					:last-page="modalMeta.lastPage"
-					:pending="departmentsPending"
-				/>
-			</div>
-
-			<template #footer>
-				<button
-					type="button"
-					class="btn btn--secondary uppercase"
-					@click="isDepartmentModalOpen = false"
-				>
-					<Icon icon="ion:close-circle" :width="18" :height="18" />
-					Cerrar
-				</button>
-			</template>
-		</Modal>
+		<DepartmentSelectModal
+			v-model="isDepartmentModalOpen"
+			:selected-department-id="selectedDepartment?.id"
+			title="Seleccionar área"
+			description="Elige el área que quedará vinculada al código de jefe de área."
+			@select="(dep) => (selectedDepartment = dep as any)"
+		/>
 	</div>
 </template>
 <style scoped>

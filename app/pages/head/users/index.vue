@@ -1,13 +1,12 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
 	import UserCard from '~/components/user/UserCard.vue';
+	import type { ApiResponse, ApiUser, ApiUsersStats } from '~/types/api';
 	import { Role } from '~/types/domain.types';
 	import { ROLE_CONFIG } from '~/utils/labels';
 
 	definePageMeta({ layout: 'head' });
-	useHead({ title: 'Usuarios - Departamento' });
-
-	import type { ApiResponse, ApiUser } from '~/types/api';
+	useHead({ title: 'Usuarios' });
 
 	type ApiUsersResponse = ApiResponse<ApiUser>;
 
@@ -71,104 +70,80 @@
 		{ watch: [page, search, role, statusFilter] },
 	);
 
+	const { data: stats, refresh: refreshStats } = await useAsyncData<ApiUsersStats>(
+		'head-users-stats',
+		() => $api('/users/stats'),
+	);
+
 	const users = computed(() => usersResponse.value?.data ?? []);
 	const meta = computed(() => usersResponse.value?.meta);
 
-	const totalUsers = computed(() => usersResponse.value?.meta.total ?? users.value.length);
-	const totalActive = computed(() => users.value.filter((u) => u.isActive).length);
-	const totalInactive = computed(() => users.value.filter((u) => !u.isActive).length);
+	const totalUsers = computed(() => stats.value?.total ?? 0);
+	const totalActive = computed(() => stats.value?.actives ?? 0);
+	const totalInactive = computed(() => stats.value?.inactives ?? 0);
 
 	async function activateUser(userId: string) {
 		try {
-			await $api(`/users/activate/${userId}`, { method: 'PATCH' });
-			await refresh();
+			await $api(`/users/${userId}/activate`, { method: 'PATCH' });
+			await Promise.all([refresh(), refreshStats()]);
 		} catch (e) {
 			console.error(e);
 		}
 	}
 
-	async function confirmDeactivate(userId: string) {
+	const isDeactivateModalOpen = ref(false);
+	const userToDeactivate = ref<ApiUser | null>(null);
+
+	function openDeactivateModal(user: ApiUser) {
+		userToDeactivate.value = user;
+		isDeactivateModalOpen.value = true;
+	}
+
+	async function confirmDeactivate() {
+		if (!userToDeactivate.value) return;
 		try {
-			await $api(`/users/deactivate/${userId}`, { method: 'PATCH' });
-			await refresh();
-
-			showToast(async () => {
-				await $api(`/users/activate/${userId}`, { method: 'PATCH' });
-				await refresh();
-			});
+			await $api(`/users/${userToDeactivate.value.id}/deactivate`, { method: 'PATCH' });
+			isDeactivateModalOpen.value = false;
+			userToDeactivate.value = null;
+			await Promise.all([refresh(), refreshStats()]);
 		} catch (e) {
 			console.error(e);
-		}
-	}
-
-	const toast = ref({
-		visible: false,
-		onUndo: null as (() => Promise<void>) | null,
-	});
-	const countdown = ref(5);
-	let countdownInterval: ReturnType<typeof setInterval>;
-
-	function showToast(onUndo?: () => Promise<void>) {
-		clearInterval(countdownInterval);
-		toast.value = { visible: true, onUndo: onUndo || null };
-		countdown.value = 5;
-
-		countdownInterval = setInterval(() => {
-			if (countdown.value > 1) {
-				countdown.value--;
-			} else {
-				clearInterval(countdownInterval);
-				toast.value.visible = false;
-			}
-		}, 1000);
-	}
-
-	async function handleUndo() {
-		if (toast.value.onUndo) {
-			clearInterval(countdownInterval);
-			await toast.value.onUndo();
-			toast.value.visible = false;
 		}
 	}
 
 	onUnmounted(() => {
-		clearNuxtData('head-users');
+		clearNuxtData(['head-users', 'head-users-stats']);
 	});
 </script>
 
 <template>
 	<div class="space-y-4">
-		<header class="flex flex-wrap items-center justify-between gap-4 px-2">
-			<div>
-				<h1>Usuarios</h1>
-				<p class="text-label font-bold text-on-surface-variant">
-					Administra los usuarios de tu departamento.
-				</p>
-			</div>
+		<header class="px-2">
+			<h1 class="text-h1--super">Usuarios</h1>
+			<p class="text-label text-center font-bold text-on-surface-variant">
+				Administra los usuarios de tu departamento.
+			</p>
 		</header>
 
-		<section class="stats">
-			<h2 class="stats__title mb-4">Estadísticas</h2>
-			<div class="stats__grid">
-				<StatCard
-					:value="totalUsers"
-					label="Totales"
-					icon="ion:people"
-					icon-class="bg-primary"
-				/>
-				<StatCard
-					:value="totalActive"
-					label="Activos"
-					icon="ion:checkmark-circle"
-					icon-class="bg-brutalist-green"
-				/>
-				<StatCard
-					:value="totalInactive"
-					label="Inactivos"
-					icon="ion:close-circle"
-					icon-class="bg-danger"
-				/>
-			</div>
+		<section class="stats__grid">
+			<StatCard
+				:value="totalUsers"
+				label="Totales"
+				icon="ion:people"
+				icon-class="bg-primary"
+			/>
+			<StatCard
+				:value="totalActive"
+				label="Activos"
+				icon="ion:checkmark-circle"
+				icon-class="bg-brutalist-green"
+			/>
+			<StatCard
+				:value="totalInactive"
+				label="Inactivos"
+				icon="ion:close-circle"
+				icon-class="bg-danger"
+			/>
 		</section>
 
 		<section class="rounded-3xl bg-surface-container p-4 shadow-sm">
@@ -273,7 +248,7 @@
 					v-for="user in users"
 					:key="user.id"
 					:user="user"
-					@deactivate="confirmDeactivate"
+					@deactivate="openDeactivateModal"
 					@activate="activateUser"
 				/>
 			</div>
@@ -404,7 +379,7 @@
 								<button
 									v-if="user.isActive && user.role !== Role.DEPARTMENT_HEAD"
 									class="btn btn--square bg-danger"
-									@click="confirmDeactivate(user.id)"
+									@click="openDeactivateModal(user)"
 									title="Desactivar usuario"
 								>
 									<Icon icon="ion:close-circle" />
@@ -439,52 +414,29 @@
 		</section>
 	</div>
 
-	<!-- Toast Notification -->
-	<div
-		class="shadow-medium fixed right-4 bottom-4 z-50 flex items-center gap-4 rounded-xl bg-surface-container-high p-4 transition-all duration-300"
-		:class="
-			toast.visible
-				? 'translate-y-0 opacity-100'
-				: 'pointer-events-none translate-y-10 opacity-0'
-		"
-	>
-		<div v-if="toast.onUndo" class="flex items-center gap-3">
-			<div class="relative h-6 w-3 overflow-hidden text-center text-lg font-bold">
-				<transition name="slide-down">
-					<span
-						:key="countdown"
-						class="absolute inset-0 flex items-center justify-center text-on-surface-variant"
-						>{{ countdown }}</span
-					>
-				</transition>
-			</div>
-			<button class="btn w-auto px-4 py-1 uppercase" @click="handleUndo">Deshacer</button>
-		</div>
-	</div>
+	<!-- Deactivate Confirmation Modal -->
+	<Modal v-model="isDeactivateModalOpen" title="Desactivar usuario">
+		<p class="mb-6 font-sans text-on-surface-variant">
+			¿Estás seguro de que deseas desactivar a
+			<strong class="rounded bg-zinc-100 px-1 dark:bg-zinc-800">{{
+				userToDeactivate?.name
+			}}</strong
+			>? El usuario dejará de poder acceder al sistema hasta que sea reactivado.
+		</p>
+		<template #footer>
+			<button class="btn btn--nothing" @click="isDeactivateModalOpen = false">
+				Cancelar
+			</button>
+			<button class="btn btn--danger" @click="confirmDeactivate">Desactivar</button>
+		</template>
+	</Modal>
 </template>
 
 <style scoped>
 	@reference "@/assets/css/main.css";
 
 	/* --- Stats Block --- */
-	.stats {
-		@apply flex flex-col gap-4 px-2 sm:px-0;
-	}
 	.stats__grid {
-		@apply grid grid-cols-2 gap-4 sm:grid-cols-3;
-	}
-
-	/* Toast Slide Down Transition */
-	.slide-down-enter-active,
-	.slide-down-leave-active {
-		transition: all 0.3s ease;
-	}
-	.slide-down-enter-from {
-		transform: translateY(-100%);
-		opacity: 0;
-	}
-	.slide-down-leave-to {
-		transform: translateY(100%);
-		opacity: 0;
+		@apply grid grid-cols-2 gap-4 px-2 sm:grid-cols-3 sm:px-0;
 	}
 </style>

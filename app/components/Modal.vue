@@ -87,7 +87,7 @@
 				@click="closeOnBackdrop ? close() : null"
 			>
 				<div
-					class="modal-content max-h-11/12 w-full overflow-y-auto rounded-3xl bg-surface-dim p-6 shadow-2xl"
+					class="modal-content max-h-full w-full overflow-y-auto rounded-3xl bg-surface-dim p-6 shadow-2xl"
 					:class="sizeClasses"
 					@click.stop
 				>

@@ -5,7 +5,9 @@
 	import { computed, ref, watch } from 'vue';
 	import * as z from 'zod';
 	import { formatDateShort } from '~/lib/utils';
-	import type { ApiDepartmentSummary, ApiUser } from '~/types/api';
+	import { userAccountSchema } from '~/schemas/users.zod';
+	import { useAuthStore } from '~/stores/auth';
+	import type { ApiUser } from '~/types/api';
 	import {
 		Campus,
 		FaultType,
@@ -15,6 +17,7 @@
 		ReportType,
 		Role,
 		ServiceType,
+		TechnicianSpecialty,
 	} from '~/types/domain.types';
 	import {
 		CAMPUS_LABELS,
@@ -22,13 +25,15 @@
 		FAULT_TYPE_LABELS,
 		IMPACT_LABELS,
 		PRIORITY_LABELS,
+		ROLE_CONFIG,
 		ROLE_LABELS,
 		SERVICE_TYPE_CONFIG,
 		SERVICE_TYPE_LABELS,
+		SPECIALTY_LABELS,
 		STATUS_CONFIG,
+		TECHNICIAN_SPECIALTY_CONFIG,
+		USER_STATUS_CONFIG,
 	} from '~/utils/labels';
-
-	import { useAuthStore } from '~/stores/auth';
 
 	const props = defineProps({
 		userId: {
@@ -47,44 +52,38 @@
 		error,
 		refresh,
 	} = await useAsyncData<ApiUser>(`user-detail-${props.userId}`, () =>
-		$api(`/users/view/${props.userId}`),
+		$api(`/users/${props.userId}/view`),
 	);
 
-	const { data: departmentsResponse } = await useAsyncData<{ data: ApiDepartmentSummary[] }>(
-		'user-detail-departments',
-		() => $api('/departments/list'),
-		{ immediate: viewerRole.value === Role.MANAGER },
+	const roleConfig = computed(() =>
+		user.value ? ROLE_CONFIG[user.value.role as Role] : undefined,
 	);
-	const departments = computed(() => departmentsResponse.value?.data || []);
+	const specialtyConfig = computed(() =>
+		user.value
+			? TECHNICIAN_SPECIALTY_CONFIG[user.value.specialty as TechnicianSpecialty]
+			: undefined,
+	);
+	const userStatusConfig = computed(() =>
+		user.value
+			? USER_STATUS_CONFIG[String(user.value.isActive) as 'true' | 'false']
+			: undefined,
+	);
+
+	// --- Area 3 Modal state ---
+	const isDepartmentModalOpen = ref(false);
+	const selectedDepartmentName = ref<string | null>(null);
 
 	// --- Area 1: Account Info ---
 	const isEditingAccount = ref(false);
 	const showPassword = ref(false);
 	const showConfirmPassword = ref(false);
 
-	const accountSchema = z
-		.object({
-			name: z.string().min(1, 'El nombre es requerido'),
-			email: z.string().email('El correo electrónico es inválido'),
-			isActive: z.boolean(),
-			password: z
-				.string()
-				.min(6, 'La contraseña debe tener al menos 6 caracteres')
-				.optional()
-				.or(z.literal('')),
-			confirmPassword: z.string().optional().or(z.literal('')),
-		})
-		.refine((data) => data.password === data.confirmPassword, {
-			message: 'Las contraseñas no coinciden',
-			path: ['confirmPassword'],
-		});
-
 	const {
 		errors: accountErrors,
 		handleSubmit: handleAccountSubmit,
 		defineField: defineAccountField,
 		setValues: setAccountValues,
-	} = useForm({ validationSchema: toTypedSchema(accountSchema) });
+	} = useForm({ validationSchema: toTypedSchema(userAccountSchema) });
 
 	const [name, nameProps] = defineAccountField('name');
 	const [email, emailProps] = defineAccountField('email');
@@ -116,7 +115,7 @@
 
 		if (Object.keys(payload).length > 0) {
 			try {
-				await $api(`/users/edit/${props.userId}`, { method: 'PATCH', body: payload });
+				await $api(`/users/${props.userId}/edit`, { method: 'PATCH', body: payload });
 				await refresh();
 			} catch (err) {
 				console.error(err);
@@ -127,48 +126,98 @@
 
 	// --- Area 2: Role Info ---
 	const isEditingRole = ref(false);
-	const roleSchema = z.object({
-		role: z.nativeEnum(Role),
-	});
+	const roleErrorMsg = ref('');
+	const roleSchema = z
+		.object({
+			role: z.enum(Role),
+			specialty: z.enum(TechnicianSpecialty).optional(),
+		})
+		.refine(
+			(data) => {
+				if (data.role === Role.TECHNICIAN) {
+					return !!data.specialty;
+				}
+				return true;
+			},
+			{
+				message: 'La especialidad es obligatoria al seleccionar el rol de Técnico',
+				path: ['specialty'],
+			},
+		);
 
 	const {
+		errors: roleErrors,
 		handleSubmit: handleRoleSubmit,
 		defineField: defineRoleField,
 		setValues: setRoleValues,
 	} = useForm({ validationSchema: toTypedSchema(roleSchema) });
 
 	const [role, roleProps] = defineRoleField('role');
+	const [specialty, specialtyProps] = defineRoleField('specialty');
 
 	const startEditingRole = () => {
-		setRoleValues({ role: user.value?.role });
+		roleErrorMsg.value = '';
+		setRoleValues({
+			role: user.value?.role,
+			specialty: (user.value as any)?.specialty || TechnicianSpecialty.GENERAL,
+		});
 		isEditingRole.value = true;
 	};
 
+	watch(role, (newRole) => {
+		if (newRole === Role.TECHNICIAN && !specialty.value) {
+			specialty.value = TechnicianSpecialty.GENERAL;
+		}
+	});
+
 	const cancelEditingRole = () => {
+		roleErrorMsg.value = '';
 		isEditingRole.value = false;
 	};
 
 	const saveRole = handleRoleSubmit(async (values) => {
-		if (values.role !== user.value?.role) {
+		roleErrorMsg.value = '';
+		if (
+			values.role !== user.value?.role ||
+			values.specialty !== (user.value as any)?.specialty
+		) {
 			try {
-				await $api(`/users/edit/${props.userId}/role`, {
+				await $api(`/users/${props.userId}/edit/role`, {
 					method: 'PATCH',
-					body: { role: values.role },
+					body: {
+						role: values.role,
+						specialty: values.role === Role.TECHNICIAN ? values.specialty : undefined,
+					},
 				});
 				await refresh();
-			} catch (err) {
+				isEditingRole.value = false;
+			} catch (err: any) {
 				console.error(err);
+				roleErrorMsg.value =
+					err?.data?.message ||
+					err?.message ||
+					'No se pudo actualizar el rol del usuario';
 			}
+		} else {
+			isEditingRole.value = false;
 		}
-		isEditingRole.value = false;
 	});
 
-	const showRoleDisclaimer = computed(() => {
-		return user.value?.role === Role.DEPARTMENT_HEAD && role.value === Role.MEMBER;
+	const showDeptHeadLeavingDisclaimer = computed(() => {
+		return user.value?.role === Role.DEPARTMENT_HEAD && role.value !== Role.DEPARTMENT_HEAD;
+	});
+
+	const showTechnicianLeavingDisclaimer = computed(() => {
+		return user.value?.role === Role.TECHNICIAN && role.value !== Role.TECHNICIAN;
+	});
+
+	const showDeptHeadNoDeptError = computed(() => {
+		return role.value === Role.DEPARTMENT_HEAD && !user.value?.departmentId;
 	});
 
 	// --- Area 3: Department Info ---
 	const isEditingDepartment = ref(false);
+	const departmentErrorMsg = ref('');
 	const departmentSchema = z.object({
 		departmentId: z.string().nullable().optional(),
 	});
@@ -179,33 +228,60 @@
 		setValues: setDepartmentValues,
 	} = useForm({ validationSchema: toTypedSchema(departmentSchema) });
 
-	const [departmentId, departmentIdProps] = defineDepartmentField('departmentId');
+	const [departmentId] = defineDepartmentField('departmentId');
 
 	const startEditingDepartment = () => {
+		departmentErrorMsg.value = '';
 		setDepartmentValues({ departmentId: user.value?.department?.id || 'null' });
+		selectedDepartmentName.value = user.value?.department?.name || 'Sin área';
 		isEditingDepartment.value = true;
 	};
 
+	const onSelectDepartmentFromModal = (dep: any) => {
+		if (!dep) {
+			setDepartmentValues({ departmentId: 'null' });
+			selectedDepartmentName.value = 'Sin área';
+		} else {
+			setDepartmentValues({ departmentId: dep.id });
+			selectedDepartmentName.value = dep.name;
+		}
+	};
+
 	const cancelEditingDepartment = () => {
+		departmentErrorMsg.value = '';
 		isEditingDepartment.value = false;
 	};
 
 	const saveDepartment = handleDepartmentSubmit(async (values) => {
+		departmentErrorMsg.value = '';
 		const currentDepId = user.value?.department?.id || null;
 		const newDepId = values.departmentId === 'null' ? null : values.departmentId || null;
 
 		if (newDepId !== currentDepId) {
 			try {
-				await $api(`/users/edit/${props.userId}/department`, {
+				await $api(`/users/${props.userId}/edit/department`, {
 					method: 'PATCH',
 					body: { departmentId: newDepId },
 				});
 				await refresh();
-			} catch (err) {
+				isEditingDepartment.value = false;
+			} catch (err: any) {
 				console.error(err);
+				departmentErrorMsg.value =
+					err?.data?.message || err?.message || 'No se pudo asignar el área';
 			}
+		} else {
+			isEditingDepartment.value = false;
 		}
-		isEditingDepartment.value = false;
+	});
+
+	const showDeptHeadUnassignDisclaimer = computed(() => {
+		const targetDepId = departmentId.value === 'null' ? null : departmentId.value;
+		return (
+			user.value?.role === Role.DEPARTMENT_HEAD &&
+			user.value?.department?.id &&
+			targetDepId !== user.value.department.id
+		);
 	});
 
 	const joinedDate = computed(() => {
@@ -367,66 +443,105 @@
 
 <template>
 	<div class="space-y-8 pb-12">
-		<header class="section shadow-low gap-4">
-			<div class="flex items-end justify-between px-1 pb-4">
+		<header
+			class="shadow-medium relative overflow-hidden rounded-3xl border border-outline/20 bg-surface-container p-6 transition-all sm:p-8"
+		>
+			<!-- Top Gradient Accent Line -->
+			<div
+				class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary to-brutalist-purple"
+			></div>
+
+			<!-- Breadcrumb -->
+			<div
+				class="mb-5 flex items-center justify-between border-b border-outline-variant/20 pb-3"
+			>
 				<span class="text-sm font-medium text-on-surface-variant">
 					<template v-if="viewerRole === Role.MANAGER">
-						<NuxtLink to="/manager/users" class="underline">Usuarios</NuxtLink>
+						<NuxtLink to="/manager/users" class="underline hover:text-on-surface"
+							>Usuarios</NuxtLink
+						>
 						/ {{ user?.name || 'Usuario' }}
 					</template>
 					<template v-else>
-						<NuxtLink to="/head/users" class="underline">Usuarios</NuxtLink>
+						<NuxtLink to="/head/users" class="underline hover:text-on-surface"
+							>Usuarios</NuxtLink
+						>
 						/ {{ user?.name || 'Usuario' }}
 					</template>
 				</span>
 			</div>
-			<div class="header__banner relative mb-12 md:mb-16">
-				<!-- Avatar Display inside the banner -->
-				<div class="absolute -bottom-16 left-0 z-10 md:left-8">
-					<div class="relative">
-						<UserAvatar :avatar="user?.avatar" size="2xl" />
-					</div>
+
+			<!-- Main Header Info -->
+			<div class="flex flex-col gap-6 sm:flex-row sm:items-center">
+				<!-- Avatar Display -->
+				<div class="relative shrink-0 self-center sm:self-start">
+					<UserAvatar :avatar="user?.avatar" size="2xl" />
 				</div>
-			</div>
-			<div class="flex flex-col gap-4 pt-16 pb-6 md:px-8">
-				<div class="flex flex-col gap-3 p-2">
-					<h1 class="text-2xl leading-none font-bold">{{ user?.name || 'Usuario' }}</h1>
-					<span class="text-on-surface-variantnt text-sm">{{ user?.email }}</span>
-					<div class="flex flex-wrap gap-2">
-						<span
-							v-if="ROLE_CONFIG[user?.role as Role]"
-							class="tag"
-							:style="{
-								backgroundColor: ROLE_CONFIG[user?.role as Role].color,
-								color: ROLE_CONFIG[user?.role as Role].textColor,
-							}"
+
+				<!-- User Info -->
+				<div class="flex flex-1 flex-col gap-3 text-center sm:text-left">
+					<div>
+						<h1
+							class="font-super text-2xl leading-tight font-black text-on-surface md:text-3xl"
+						>
+							{{ user?.name || 'Usuario' }}
+						</h1>
+						<p class="text-sm font-medium text-on-surface-variant">{{ user?.email }}</p>
+					</div>
+
+					<div class="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+						<Chip
+							v-if="roleConfig"
+							:icon="roleConfig.icon"
+							:label="roleConfig.label"
+							:bg-color="roleConfig.color"
+							:text-color="roleConfig.textColor"
+						/>
+						<span v-else class="text-sm text-on-surface-variant italic">Sin rol</span>
+						<Chip
+							v-if="specialtyConfig"
+							:icon="specialtyConfig.icon"
+							:label="specialtyConfig.label"
+							:bg-color="specialtyConfig.color"
+							:text-color="specialtyConfig.textColor"
+						/>
+						<Chip
+							v-if="userStatusConfig"
+							:icon="userStatusConfig.icon"
+							:label="userStatusConfig.label"
+							:bg-color="userStatusConfig.color"
+							:text-color="userStatusConfig.textColor"
+						/>
+					</div>
+
+					<div
+						class="mt-1 flex flex-wrap items-center justify-center gap-3 sm:justify-start"
+					>
+						<div
+							class="inline-flex items-center gap-2 rounded-xl border border-outline/15 bg-surface-bright px-3 py-1.5 text-xs font-semibold text-on-surface shadow-sm"
 						>
 							<Icon
-								:icon="ROLE_CONFIG[user?.role as Role].icon"
-								class="shrink-0 text-sm"
+								icon="ion:business-outline"
+								width="18"
+								class="shrink-0 text-on-surface"
 							/>
-							{{ ROLE_CONFIG[user?.role as Role].label }}
-						</span>
-						<span v-else class="text-on-surface-variantnt italic">Sin rol</span>
-						<span
-							:class="`tag ${user?.isActive ? 'bg-green-200 text-green-900' : 'bg-red-200 text-red-900'}`"
-						>
-							{{ user?.isActive ? 'Activo' : 'Inactivo' }}
-						</span>
-					</div>
-					<div class="text-on-surfacetext-on-surface-variantnt-y-3">
-						<div class="flex items-center gap-3">
-							<Icon icon="ion:business-outline" width="24" />
 							<NuxtLink
 								v-if="viewerRole === Role.MANAGER && user?.department?.name"
 								:to="`/manager/departments/${user?.department?.id}`"
-								class="underline"
-								>{{ user?.department?.name }}</NuxtLink
+								class="font-medium underline hover:text-primary"
 							>
-							<span v-else>{{ user?.department?.name || 'Sin departamento' }}</span>
+								{{ user?.department?.name }}
+							</NuxtLink>
+							<span v-else>{{ user?.department?.name || 'Sin área' }}</span>
 						</div>
-						<div class="flex items-center gap-3">
-							<Icon icon="ion:calendar-outline" width="24" />
+						<div
+							class="inline-flex items-center gap-2 rounded-xl border border-outline/15 bg-surface-bright px-3 py-1.5 text-xs font-semibold text-on-surface shadow-sm"
+						>
+							<Icon
+								icon="ion:calendar-outline"
+								width="18"
+								class="shrink-0 text-on-surface"
+							/>
 							<span>{{ joinedDate }}</span>
 						</div>
 					</div>
@@ -436,11 +551,7 @@
 
 		<!-- Area 1: Account Info -->
 		<section class="brutalist-section">
-			<div class="mb-6 flex items-center justify-between">
-				<div class="flex items-center gap-2">
-					<Icon icon="ion:person-outline" class="text-2xl text-on-surface" />
-					<h2 class="text-xl font-bold">Información de la Cuenta</h2>
-				</div>
+			<div class="mb-6 flex justify-end">
 				<button
 					v-if="!isEditingAccount"
 					class="btn btn--compact uppercase"
@@ -449,6 +560,10 @@
 					<Icon icon="ion:pencil" width="20" />
 					Editar
 				</button>
+			</div>
+			<div class="mb-6 flex items-center gap-2">
+				<Icon icon="ion:person-outline" class="text-2xl text-on-surface" />
+				<h2 class="text-xl font-bold">Información de la Cuenta</h2>
 			</div>
 
 			<div v-if="!isEditingAccount" class="grid grid-cols-1 gap-6 text-sm md:grid-cols-2">
@@ -609,14 +724,10 @@
 
 		<!-- Area 2: Role Info (Manager only) -->
 		<section
-			v-if="viewerRole === Role.MANAGER && user?.role !== Role.TECHNICIAN"
+			v-if="viewerRole === Role.MANAGER"
 			class="brutalist-section border-b-brutalist-purple"
 		>
-			<div class="mb-6 flex items-center justify-between">
-				<div class="flex items-center gap-2">
-					<Icon icon="ion:shield-outline" class="text-2xl text-brutalist-purple" />
-					<h2 class="text-xl font-bold">Rol y Permisos</h2>
-				</div>
+			<div class="mb-6 flex justify-end">
 				<button
 					v-if="!isEditingRole"
 					class="btn btn--compact uppercase"
@@ -626,38 +737,116 @@
 					Editar
 				</button>
 			</div>
-			text-on-surface-variant
+			<div class="mb-6 flex items-center gap-2">
+				<Icon icon="ion:shield-outline" class="text-2xl text-brutalist-purple" />
+				<h2 class="text-xl font-bold">Rol y Permisos</h2>
+			</div>
 
-			<div v-if="!isEditingRole" class="flex flex-col gap-1 text-sm">
-				<span class="font-bold text-on-surface-variant">Rol Actual</span>
-				<span class="text-base font-medium">{{ ROLE_LABELS[user?.role as Role] }}</span>
+			<div v-if="!isEditingRole" class="flex flex-col gap-2 text-sm">
+				<div>
+					<span class="font-bold text-on-surface-variant">Rol Actual</span>
+					<p class="text-base font-medium">{{ ROLE_LABELS[user?.role as Role] }}</p>
+				</div>
+				<div v-if="user?.role === Role.TECHNICIAN && (user as any)?.specialty">
+					<span class="font-bold text-on-surface-variant">Especialidad</span>
+					<p class="text-base font-medium">
+						{{
+							SPECIALTY_LABELS[(user as any).specialty as TechnicianSpecialty] ||
+							(user as any).specialty
+						}}
+					</p>
+				</div>
 			</div>
 
 			<form v-else class="space-y-4" @submit.prevent="saveRole">
-				<div class="input-group mb-0 max-w-sm">
-					<label class="input-label">Seleccionar Rol</label>
-					<select id="role" v-model="role" v-bind="roleProps" class="select w-full">
-						<option :value="Role.MEMBER">{{ ROLE_LABELS.MEMBER }}</option>
-						<option :value="Role.DEPARTMENT_HEAD">
-							{{ ROLE_LABELS.DEPARTMENT_HEAD }}
-						</option>
-						<option :value="Role.TECHNICIAN">{{ ROLE_LABELS.TECHNICIAN }}</option>
-					</select>
+				<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+					<div class="input-group mb-0 max-w-sm">
+						<label class="input-label">Seleccionar Rol</label>
+						<select id="role" v-model="role" v-bind="roleProps" class="select w-full">
+							<option :value="Role.MEMBER">{{ ROLE_LABELS.MEMBER }}</option>
+							<option :value="Role.DEPARTMENT_HEAD">
+								{{ ROLE_LABELS.DEPARTMENT_HEAD }}
+							</option>
+							<option :value="Role.TECHNICIAN">{{ ROLE_LABELS.TECHNICIAN }}</option>
+							<option :value="Role.MANAGER">{{ ROLE_LABELS.MANAGER }}</option>
+						</select>
+					</div>
+
+					<div v-if="role === Role.TECHNICIAN" class="input-group mb-0 max-w-sm">
+						<label class="input-label">Especialidad del Técnico<span>*</span></label>
+						<select
+							id="specialty"
+							v-model="specialty"
+							v-bind="specialtyProps"
+							class="select w-full"
+						>
+							<option value="" disabled>Selecciona una especialidad...</option>
+							<option
+								v-for="(specLabel, specKey) in SPECIALTY_LABELS"
+								:key="specKey"
+								:value="specKey"
+							>
+								{{ specLabel }}
+							</option>
+						</select>
+						<span v-if="roleErrors.specialty" class="input-error">
+							{{ roleErrors.specialty }}
+						</span>
+					</div>
 				</div>
 
+				<!-- Disclaimers -->
 				<div
-					v-if="showRoleDisclaimer"
-					class="mt-4 flex gap-3 rounded-xl border-2 border-danger bg-danger/10 p-4 text-danger"
+					v-if="showDeptHeadLeavingDisclaimer"
+					class="mt-4 flex gap-3 rounded-xl border-2 border-amber-500 bg-amber-500/10 p-4 text-amber-600 dark:text-amber-400"
 				>
 					<Icon icon="ion:warning-outline" class="shrink-0 text-3xl" />
 					<div>
-						<h4 class="font-bold">Advertencia</h4>
+						<h4 class="font-bold">Aviso sobre cambio de rol</h4>
 						<p class="text-sm font-medium">
-							Al cambiar el rol de este usuario a Miembro, el departamento actual
-							quedará sin jefe asignado. ¿Deseas continuar?
+							Al cambiar el rol de este usuario fuera de
+							<strong>Jefe de Área</strong>, el área que encabeza quedará sin jefe
+							asignado.
 						</p>
 					</div>
 				</div>
+
+				<div
+					v-if="showTechnicianLeavingDisclaimer"
+					class="mt-4 flex gap-3 rounded-xl border-2 border-amber-500 bg-amber-500/10 p-4 text-amber-600 dark:text-amber-400"
+				>
+					<Icon icon="ion:warning-outline" class="shrink-0 text-3xl" />
+					<div>
+						<h4 class="font-bold">Aviso sobre desasignación de reportes</h4>
+						<p class="text-sm font-medium">
+							Al retirar el rol de <strong>Técnico</strong>, se desasignarán todos los
+							reportes activos del usuario (pasando a estado Aprobado para
+							reasignación) y se limpiará su especialidad.
+						</p>
+					</div>
+				</div>
+
+				<div
+					v-if="showDeptHeadNoDeptError"
+					class="mt-4 flex gap-3 rounded-xl border-2 border-danger bg-danger/10 p-4 text-danger"
+				>
+					<Icon icon="ion:alert-circle-outline" class="shrink-0 text-3xl" />
+					<div>
+						<h4 class="font-bold">Requisito de Área</h4>
+						<p class="text-sm font-medium">
+							El usuario debe pertenecer a un área para ser asignado como
+							<strong>Jefe de Área</strong>. Asigna primero un área abajo antes de
+							guardar este rol.
+						</p>
+					</div>
+				</div>
+
+				<p
+					v-if="roleErrorMsg"
+					class="rounded-xl border-2 border-danger bg-danger/10 p-3 text-sm font-bold text-danger"
+				>
+					{{ roleErrorMsg }}
+				</p>
 
 				<div class="mt-6 flex justify-end gap-2 pt-4">
 					<button
@@ -677,14 +866,10 @@
 
 		<!-- Area 3: Department Info (Manager only) -->
 		<section
-			v-if="viewerRole === Role.MANAGER && user?.role !== Role.TECHNICIAN"
+			v-if="viewerRole === Role.MANAGER"
 			class="brutalist-section border-b-brutalist-cyan"
 		>
-			<div class="mb-6 flex items-center justify-between">
-				<div class="flex items-center gap-2">
-					<Icon icon="ion:business-outline" class="text-2xl text-brutalist-cyan" />
-					<h2 class="text-xl font-bold">Asignación de Departamento</h2>
-				</div>
+			<div class="mb-6 flex justify-end">
 				<button
 					v-if="!isEditingDepartment"
 					class="btn btn--compact uppercase"
@@ -694,24 +879,72 @@
 					Editar
 				</button>
 			</div>
+			<div class="mb-6 flex items-center gap-2">
+				<Icon icon="ion:business-outline" class="text-2xl text-brutalist-cyan" />
+				<h2 class="text-xl font-bold">Asignación de Área</h2>
+			</div>
 
 			<div v-if="!isEditingDepartment" class="flex flex-col gap-1 text-sm">
-				<span class="font-bold text-on-surface-variant">Departamento Actual</span>
+				<span class="font-bold text-on-surface-variant">Área Actual</span>
 				<span class="text-base font-medium">{{
-					user?.department?.name || 'Sin departamento asignado'
+					user?.department?.name || 'Sin área asignada'
 				}}</span>
 			</div>
 
 			<form v-else class="space-y-4" @submit.prevent="saveDepartment">
 				<div class="input-group mb-0 max-w-sm">
-					<label class="input-label">Seleccionar Departamento</label>
-					<select v-model="departmentId" v-bind="departmentIdProps" class="select w-full">
-						<option value="null">Sin departamento</option>
-						<option v-for="dep in departments" :key="dep.id" :value="dep.id">
-							{{ dep.name }}
-						</option>
-					</select>
+					<label class="input-label">Área</label>
+
+					<div
+						class="flex items-center justify-between gap-3 rounded-xl border-2 border-outline bg-surface-container-high p-3 shadow-[2px_2px_0px_0px_var(--color-shadow)]"
+					>
+						<div class="min-w-0">
+							<p class="font-bold text-on-surface">
+								{{ selectedDepartmentName || 'Sin área' }}
+							</p>
+							<p class="text-caption text-on-surface-variant">Área seleccionada</p>
+						</div>
+
+						<button
+							type="button"
+							class="btn btn--secondary btn--square"
+							@click="isDepartmentModalOpen = true"
+						>
+							<Icon icon="ion:swap-horizontal-outline" :width="20" :height="20" />
+							<span class="sr-only">Seleccionar Área</span>
+						</button>
+					</div>
 				</div>
+
+				<DepartmentSelectModal
+					v-model="isDepartmentModalOpen"
+					:selected-department-id="departmentId"
+					show-allow-none
+					title="Seleccionar Área"
+					description="Selecciona un área para asignar al usuario."
+					@select="onSelectDepartmentFromModal"
+				/>
+
+				<div
+					v-if="showDeptHeadUnassignDisclaimer"
+					class="mt-4 flex gap-3 rounded-xl border-2 border-amber-500 bg-amber-500/10 p-4 text-amber-600 dark:text-amber-400"
+				>
+					<Icon icon="ion:warning-outline" class="shrink-0 text-3xl" />
+					<div>
+						<h4 class="font-bold">Aviso sobre Jefatura de Área</h4>
+						<p class="text-sm font-medium">
+							Este usuario es actualmente <strong>Jefe de Área</strong>. Al reasignar
+							o desvincular su área, la jefatura del área previo quedará vacante.
+						</p>
+					</div>
+				</div>
+
+				<p
+					v-if="departmentErrorMsg"
+					class="rounded-xl border-2 border-danger bg-danger/10 p-3 text-sm font-bold text-danger"
+				>
+					{{ departmentErrorMsg }}
+				</p>
 
 				<div class="mt-6 flex justify-end gap-2 pt-4">
 					<button
@@ -1383,10 +1616,6 @@
 
 	.section {
 		@apply rounded-3xl bg-surface-container p-4 shadow-sm;
-	}
-	.header__banner {
-		@apply mb-2 h-40 w-full rounded-lg bg-zinc-100 bg-cover bg-center bg-no-repeat p-4;
-		background-image: url('/assets/images/banners/banner-1.webp');
 	}
 	.btn--compact {
 		@apply px-4 py-1.5 text-sm;

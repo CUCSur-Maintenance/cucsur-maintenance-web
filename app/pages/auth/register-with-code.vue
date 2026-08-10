@@ -34,7 +34,7 @@
 						val.endsWith('@academicos.udg.mx'),
 					{ message: 'Debe ingresar un correo institucional válido (red UdeG).' },
 				),
-			specialty: z.nativeEnum(TechnicianSpecialty).optional().nullable(),
+			specialty: z.enum(TechnicianSpecialty).optional().nullable(),
 			password: z
 				.string()
 				.min(6, 'La contraseña debe tener al menos 6 caracteres.')

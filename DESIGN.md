@@ -146,6 +146,7 @@ The color system uses Tailwind CSS v4 `@theme` tokens paired with semantic surfa
 
 - **Surface & Backgrounds:** `--color-surface-dim`, `--color-surface`, `--color-surface-bright`, `--color-surface-container`, `--color-surface-container-high`, `--color-surface-field-focus`
 - **Text & Foreground:** `--color-on-surface`, `--color-on-surface-variant`, `--color-inverse-on-surface`
+- **Static Text & Foreground (unaffected by theme toggle):** `--color-on-surface-light` (`zinc-800`), `--color-on-surface-dark` (`zinc-100`), `--color-on-surface-variant-light` (`zinc-600`), `--color-on-surface-variant-dark` (`zinc-300`), `--color-inverse-on-surface-light` (`zinc-100`), `--color-inverse-on-surface-dark` (`zinc-800`)
 - **Borders & Shadows:** `--color-outline` (`zinc-950` light / `zinc-50` dark), `--color-outline-variant`, `--color-shadow` (`zinc-700` light / `zinc-300` dark), `--color-dot`
 
 ## Typography

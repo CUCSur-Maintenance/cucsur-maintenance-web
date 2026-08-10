@@ -27,9 +27,9 @@ export type ApiUser = {
 
 export type ApiUsersStats = {
 	total: number;
-	departmentHeads: number;
-	technicians: number;
-	members: number;
+	departmentHeads?: number;
+	technicians?: number;
+	members?: number;
 	actives: number;
 	inactives: number;
 };

@@ -1,4 +1,4 @@
-export * from './common';
-export * from './departments';
-export * from './reports';
+export * from './common.types';
+export * from './departments.types';
+export * from './reports.types';
 export * from './users.types';

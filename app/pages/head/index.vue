@@ -12,7 +12,7 @@
 		ReportType,
 		ServiceType,
 	} from '~/types/domain.types';
-	import type { ApiHeadReportStats } from '~/types/reports';
+	import type { ApiHeadReportStats } from '~/types/reports.types';
 	import {
 		CAMPUS_LABELS,
 		FAULT_TYPE_CONFIG,
@@ -163,34 +163,31 @@
 		</header>
 
 		<!-- stats -->
-		<section class="stats">
-			<h2 class="stats__title">Estadísticas</h2>
-			<div class="stats__grid">
-				<StatCard
-					label="Totales"
-					:value="stats?.total ?? 0"
-					icon="ion:bar-chart"
-					icon-class="bg-primary"
-				/>
-				<StatCard
-					label="En progreso"
-					:value="stats?.inProgress ?? 0"
-					icon="ion:time"
-					icon-class="bg-brutalist-purple"
-				/>
-				<StatCard
-					label="Pendientes"
-					:value="stats?.pending ?? 0"
-					icon="ion:hourglass"
-					icon-class="bg-brutalist-orange"
-				/>
-				<StatCard
-					label="Resueltos"
-					:value="stats?.resolved ?? 0"
-					icon="ion:checkmark-done"
-					icon-class="bg-brutalist-green"
-				/>
-			</div>
+		<section class="stats__grid">
+			<StatCard
+				label="Totales"
+				:value="stats?.total ?? 0"
+				icon="ion:bar-chart"
+				icon-class="bg-primary"
+			/>
+			<StatCard
+				label="En atención"
+				:value="stats?.inProgress ?? 0"
+				icon="ion:play-circle"
+				icon-class="bg-brutalist-purple"
+			/>
+			<StatCard
+				label="Pendientes"
+				:value="stats?.pending ?? 0"
+				icon="ion:hourglass"
+				icon-class="bg-brutalist-orange"
+			/>
+			<StatCard
+				label="Resueltos"
+				:value="stats?.resolved ?? 0"
+				icon="ion:checkmark-done"
+				icon-class="bg-brutalist-green"
+			/>
 		</section>
 
 		<!-- switcher -->
@@ -830,17 +827,14 @@
 		@apply flex flex-col gap-1;
 	}
 	.page__title {
-		@apply text-center text-4xl sm:text-6xl;
+		@apply text-center text-4xl sm:text-7xl sm:font-black;
 	}
 	.page__subtitle {
 		@apply text-center text-on-surface-variant;
 	}
 
 	/* --- Stats Block --- */
-	.stats {
-		@apply flex flex-col gap-4 px-2;
-	}
 	.stats__grid {
-		@apply grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4;
+		@apply grid grid-cols-2 gap-4 px-2 md:grid-cols-3 lg:grid-cols-4;
 	}
 </style>

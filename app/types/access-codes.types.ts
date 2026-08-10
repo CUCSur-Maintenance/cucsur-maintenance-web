@@ -1,4 +1,4 @@
-import type { ApiResponse } from './common';
+import type { ApiResponse } from './common.types';
 import type { Role } from './domain.types';
 
 export type ApiAccessCode = {
