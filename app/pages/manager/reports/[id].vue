@@ -153,8 +153,6 @@
 			>
 				Rechazar
 			</button>
-
-			<button class="btn btn--nothing uppercase">Imprimir</button>
 		</template>
 	</ReportDetail>
 

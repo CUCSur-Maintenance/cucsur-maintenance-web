@@ -116,6 +116,15 @@
 </template>
 
 <style scoped>
+	/* Hide scrollbar on the modal content */
+	.modal-content {
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+	}
+	.modal-content::-webkit-scrollbar {
+		display: none;
+	}
+
 	/* Overlay Fade transition */
 	.modal-enter-active,
 	.modal-leave-active {

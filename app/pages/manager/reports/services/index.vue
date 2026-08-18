@@ -119,6 +119,8 @@
 
 	const showCharts = ref(false);
 
+	const isExportModalOpen = ref(false);
+
 	onUnmounted(() => {
 		clearNuxtData('manager-services');
 		clearNuxtData('manager-services-stats');
@@ -128,8 +130,16 @@
 <template>
 	<div class="space-y-4">
 		<header class="header-section">
-			<div class="w-full md:w-auto">
-				<h1 class="text-h1--super text-center md:text-left">Servicios</h1>
+			<div class="w-full md:w-auto flex-col flex items-center md:items-start">
+				<div class="flex items-start">
+					<h1 class="text-h1--super text-center md:text-left">Servicios</h1>
+					<img
+						src="/decoration/highlight-01.svg"
+						alt=""
+						aria-hidden="true"
+						class="pointer-events-none w-8 select-none dark:invert"
+					/>
+				</div>
 				<p class="text-label text-center font-bold text-on-surface-variant md:text-left">
 					Esto es lo que los usuarios solicitan en el CUCSur.
 				</p>
@@ -297,21 +307,19 @@
 
 		<!-- filters & table -->
 		<section class="reports">
-			<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-				<div class="input-group mb-0 w-full max-w-sm">
-					<label for="search" class="input-label">Buscar</label>
-					<div class="input-box">
-						<span class="input-icon">
-							<Icon icon="ion:search-outline" :width="24" :height="24" />
-						</span>
-						<input
-							id="search"
-							v-model="searchInput"
-							type="text"
-							class="input-field"
-							placeholder="Buscar..."
-						/>
-					</div>
+			<div class="input-group mb-6 w-full max-w-sm">
+				<label for="search" class="input-label">Buscar</label>
+				<div class="input-box">
+					<span class="input-icon">
+						<Icon icon="ion:search-outline" :width="24" :height="24" />
+					</span>
+					<input
+						id="search"
+						v-model="searchInput"
+						type="text"
+						class="input-field"
+						placeholder="Buscar..."
+					/>
 				</div>
 			</div>
 
@@ -439,16 +447,12 @@
 									:options="serviceTypeConfig"
 								>
 									<template #option="{ option }">
-										<span
-											class="tag text-[10px]"
-											:style="{
-												backgroundColor: option.color,
-												color: option.textColor,
-											}"
-										>
-											<Icon :icon="option.icon" class="shrink-0 text-xs" />
-											{{ option.label }}
-										</span>
+										<Chip
+											:icon="option.icon"
+											:label="option.label"
+											:bg-color="option.color"
+											:text-color="option.textColor"
+										/>
 									</template>
 								</TableColumnFilter>
 							</th>
@@ -517,24 +521,16 @@
 							@click="navigateTo(`/manager/reports/${reporte.id}`)"
 						>
 							<td>
-								<span
+								<Chip
 									v-if="
 										reporte.serviceType &&
 										serviceTypeConfig[reporte.serviceType]
 									"
-									class="tag"
-									:style="{
-										backgroundColor:
-											serviceTypeConfig[reporte.serviceType].color,
-										color: serviceTypeConfig[reporte.serviceType].textColor,
-									}"
-								>
-									<Icon
-										:icon="serviceTypeConfig[reporte.serviceType].icon"
-										class="shrink-0 text-sm"
-									/>
-									{{ SERVICE_TYPE_LABELS[reporte.serviceType] }}
-								</span>
+									:icon="serviceTypeConfig[reporte.serviceType].icon"
+									:label="SERVICE_TYPE_LABELS[reporte.serviceType]"
+									:bg-color="serviceTypeConfig[reporte.serviceType].color"
+									:text-color="serviceTypeConfig[reporte.serviceType].textColor"
+								/>
 								<span v-else>—</span>
 							</td>
 							<td class="font-bold">{{ reporte.subcategory }}</td>
@@ -601,14 +597,36 @@
 				</table>
 			</div>
 
-			<Pagination
-				v-model="page"
-				:has-next-page="meta?.hasNextPage"
-				:has-previous-page="meta?.hasPreviousPage"
-				:last-page="meta?.lastPage"
-				:pending="pending"
-			/>
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<button
+					class="btn btn--square bg-brutalist-green uppercase"
+					type="button"
+					@click="isExportModalOpen = true"
+				>
+					<Icon icon="ant-design:file-excel-filled" width="20" />
+					<span class="sr-only">Exportar Excel</span>
+				</button>
+				<Pagination
+					v-model="page"
+					:has-next-page="meta?.hasNextPage"
+					:has-previous-page="meta?.hasPreviousPage"
+					:last-page="meta?.lastPage"
+					:pending="pending"
+				/>
+			</div>
 		</section>
+
+		<ReportExportModal
+			v-model="isExportModalOpen"
+			title="Exportar Solicitudes a Excel"
+			:type="ReportType.SERVICE_REQUEST"
+			:search="search"
+			:status="statusFilter === 'all' ? '' : statusFilter"
+			:service-type="serviceTypeFilter === 'all' ? '' : serviceTypeFilter"
+			:sede="sedeFilter === 'all' ? '' : sedeFilter"
+			:start-date="startDateFilter"
+			:end-date="endDateFilter"
+		/>
 	</div>
 </template>
 

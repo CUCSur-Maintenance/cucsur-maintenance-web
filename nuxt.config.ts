@@ -103,7 +103,7 @@ export default defineNuxtConfig({
 			globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}'],
 		},
 		devOptions: {
-			enabled: true,
+			enabled: false,
 		},
 	},
 

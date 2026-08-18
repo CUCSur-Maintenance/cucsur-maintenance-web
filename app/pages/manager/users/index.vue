@@ -129,7 +129,15 @@
 	<div class="space-y-4">
 		<header class="flex flex-wrap items-start justify-between gap-4 px-2">
 			<div class="w-full md:w-auto">
-				<h1 class="text-h1--super text-center md:text-left">Usuarios</h1>
+				<div class="flex gap-1 items-center justify-center">
+					<h1 class="text-h1--super text-center md:text-left leading-none">Usuarios</h1>
+					<img
+						src="/decoration/highlight-02.svg"
+						alt=""
+						aria-hidden="true"
+						class="pointer-events-none w-8 select-none dark:invert"
+					/>
+				</div>
 				<p class="text-label text-center font-bold text-on-surface-variant md:text-left">
 					Administra los usuarios de la aplicación.
 				</p>
@@ -360,21 +368,13 @@
 									:options="roleOptions"
 								>
 									<template #option="{ option, optionKey }">
-										<span
+										<Chip
 											v-if="ROLE_CONFIG[optionKey as Role]"
-											class="tag"
-											:style="{
-												backgroundColor:
-													ROLE_CONFIG[optionKey as Role].color,
-												color: ROLE_CONFIG[optionKey as Role].textColor,
-											}"
-										>
-											<Icon
-												:icon="ROLE_CONFIG[optionKey as Role].icon"
-												class="shrink-0 text-sm"
-											/>
-											{{ option }}
-										</span>
+											:icon="ROLE_CONFIG[optionKey as Role].icon"
+											:label="option"
+											:bg-color="ROLE_CONFIG[optionKey as Role].color"
+											:text-color="ROLE_CONFIG[optionKey as Role].textColor"
+										/>
 										<span v-else>{{ option }}</span>
 									</template>
 								</TableColumnFilter>
@@ -387,33 +387,29 @@
 									:options="SPECIALTY_LABELS"
 								>
 									<template #option="{ option, optionKey }">
-										<span
+										<Chip
 											v-if="
 												TECHNICIAN_SPECIALTY_CONFIG[
 													optionKey as TechnicianSpecialty
 												]
 											"
-											class="tag text-xs"
-											:style="{
-												backgroundColor:
-													TECHNICIAN_SPECIALTY_CONFIG[
-														optionKey as TechnicianSpecialty
-													].color,
-												color: TECHNICIAN_SPECIALTY_CONFIG[
+											:icon="
+												TECHNICIAN_SPECIALTY_CONFIG[
 													optionKey as TechnicianSpecialty
-												].textColor,
-											}"
-										>
-											<Icon
-												:icon="
-													TECHNICIAN_SPECIALTY_CONFIG[
-														optionKey as TechnicianSpecialty
-													].icon
-												"
-												class="shrink-0 text-sm"
-											/>
-											{{ option }}
-										</span>
+												].icon
+											"
+											:label="option"
+											:bg-color="
+												TECHNICIAN_SPECIALTY_CONFIG[
+													optionKey as TechnicianSpecialty
+												].color
+											"
+											:text-color="
+												TECHNICIAN_SPECIALTY_CONFIG[
+													optionKey as TechnicianSpecialty
+												].textColor
+											"
+										/>
 										<span v-else>{{ option }}</span>
 									</template>
 								</TableColumnFilter>
@@ -472,20 +468,13 @@
 							<td class="font-bold">{{ user.name }}</td>
 							<td>{{ user.email }}</td>
 							<td>
-								<span
+								<Chip
 									v-if="ROLE_CONFIG[user.role as Role]"
-									class="tag"
-									:style="{
-										backgroundColor: ROLE_CONFIG[user.role as Role].color,
-										color: ROLE_CONFIG[user.role as Role].textColor,
-									}"
-								>
-									<Icon
-										:icon="ROLE_CONFIG[user.role as Role].icon"
-										class="shrink-0 text-sm"
-									/>
-									{{ ROLE_CONFIG[user.role as Role].label }}
-								</span>
+									:icon="ROLE_CONFIG[user.role as Role].icon"
+									:label="ROLE_CONFIG[user.role as Role].label"
+									:bg-color="ROLE_CONFIG[user.role as Role].color"
+									:text-color="ROLE_CONFIG[user.role as Role].textColor"
+								/>
 								<span v-else class="text-on-surface-variant italic">Sin rol</span>
 							</td>
 							<td>
@@ -499,34 +488,30 @@
 								<span v-else class="text-on-surface-variant italic">Sin área</span>
 							</td>
 							<td>
-								<span
+								<Chip
 									v-if="
 										user.specialty &&
 										TECHNICIAN_SPECIALTY_CONFIG[
 											user.specialty as TechnicianSpecialty
 										]
 									"
-									class="tag"
-									:style="{
-										backgroundColor:
-											TECHNICIAN_SPECIALTY_CONFIG[
-												user.specialty as TechnicianSpecialty
-											].color,
-										color: TECHNICIAN_SPECIALTY_CONFIG[
+									:icon="
+										TECHNICIAN_SPECIALTY_CONFIG[
 											user.specialty as TechnicianSpecialty
-										].textColor,
-									}"
-								>
-									<Icon
-										:icon="
-											TECHNICIAN_SPECIALTY_CONFIG[
-												user.specialty as TechnicianSpecialty
-											].icon
-										"
-										width="18"
-									/>
-									{{ SPECIALTY_LABELS[user.specialty as TechnicianSpecialty] }}
-								</span>
+										].icon
+									"
+									:label="SPECIALTY_LABELS[user.specialty as TechnicianSpecialty]"
+									:bg-color="
+										TECHNICIAN_SPECIALTY_CONFIG[
+											user.specialty as TechnicianSpecialty
+										].color
+									"
+									:text-color="
+										TECHNICIAN_SPECIALTY_CONFIG[
+											user.specialty as TechnicianSpecialty
+										].textColor
+									"
+								/>
 								<span v-else>—</span>
 							</td>
 							<td>

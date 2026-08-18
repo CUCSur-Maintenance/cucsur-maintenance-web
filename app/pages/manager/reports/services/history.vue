@@ -110,6 +110,8 @@
 	const deletingReport = ref<ApiReport | null>(null);
 	const toastVisible = ref(false);
 
+	const isExportModalOpen = ref(false);
+
 	const visibleReports = computed(() =>
 		reports.value.filter((reporte) => reporte.id !== deletingReport.value?.id),
 	);
@@ -167,21 +169,19 @@
 
 		<!-- filters & table -->
 		<section class="reports">
-			<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-				<div class="input-group mb-0 w-full max-w-sm">
-					<label for="search" class="input-label">Buscar</label>
-					<div class="input-box">
-						<span class="input-icon">
-							<Icon icon="ion:search-outline" :width="24" :height="24" />
-						</span>
-						<input
-							id="search"
-							v-model="searchInput"
-							type="text"
-							class="input-field"
-							placeholder="Buscar en historial..."
-						/>
-					</div>
+			<div class="input-group mb-6 w-full max-w-sm">
+				<label for="search" class="input-label">Buscar</label>
+				<div class="input-box">
+					<span class="input-icon">
+						<Icon icon="ion:search-outline" :width="24" :height="24" />
+					</span>
+					<input
+						id="search"
+						v-model="searchInput"
+						type="text"
+						class="input-field"
+						placeholder="Buscar..."
+					/>
 				</div>
 			</div>
 
@@ -506,13 +506,23 @@
 				</table>
 			</div>
 
-			<Pagination
-				v-model="page"
-				:has-next-page="meta?.hasNextPage"
-				:has-previous-page="meta?.hasPreviousPage"
-				:last-page="meta?.lastPage"
-				:pending="pending"
-			/>
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<button
+					class="btn btn--square bg-brutalist-green uppercase"
+					type="button"
+					@click="isExportModalOpen = true"
+				>
+					<Icon icon="ant-design:file-excel-filled" width="20" />
+					<span class="sr-only">Exportar Excel</span>
+				</button>
+				<Pagination
+					v-model="page"
+					:has-next-page="meta?.hasNextPage"
+					:has-previous-page="meta?.hasPreviousPage"
+					:last-page="meta?.lastPage"
+					:pending="pending"
+				/>
+			</div>
 		</section>
 	</div>
 
@@ -523,6 +533,18 @@
 		action-label="Deshacer"
 		@action="undoDelete"
 		@close="executeDelete"
+	/>
+
+	<ReportExportModal
+		v-model="isExportModalOpen"
+		title="Exportar Historial de Solicitudes"
+		:type="ReportType.SERVICE_REQUEST"
+		:search="search"
+		:status="statusFilter === 'all' ? 'CLOSED,CANCELLED,REJECTED' : statusFilter"
+		:service-type="serviceTypeFilter === 'all' ? '' : serviceTypeFilter"
+		:sede="sedeFilter === 'all' ? '' : sedeFilter"
+		:start-date="startDateFilter"
+		:end-date="endDateFilter"
 	/>
 </template>
 

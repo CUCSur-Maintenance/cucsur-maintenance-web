@@ -57,6 +57,18 @@
 	--color-outline-variant: var(--color-zinc-400);
 	--color-shadow: var(--color-zinc-700);
 	--color-dot: rgba(0, 0, 0, 0.3);
+
+	/* Animations */
+	--animate-quick-links-marquee: quick-links-marquee 28s linear infinite;
+
+	@keyframes quick-links-marquee {
+		from {
+			transform: translateX(0);
+		}
+		to {
+			transform: translateX(-50%);
+		}
+	}
 }
 
 @layer theme {
@@ -293,6 +305,9 @@
 	.btn--square {
 		@apply aspect-square p-2;
 	}
+	.btn--compact {
+		@apply px-4 py-1.5 text-sm;
+	}
 
 	/* Tag */
 	.tag {
@@ -305,6 +320,17 @@
 	}
 	.pill--disabled {
 		@apply cursor-not-allowed opacity-50 shadow-none active:translate-x-0 active:translate-y-0;
+	}
+	.pill--gradient {
+		@apply border-transparent;
+		background:
+			linear-gradient(
+					var(--color-surface-container-high),
+					var(--color-surface-container-high)
+				)
+				padding-box,
+			linear-gradient(90deg, var(--color-brutalist-green), var(--color-brutalist-cyan))
+				border-box;
 	}
 
 	/* Table */

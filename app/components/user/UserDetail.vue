@@ -23,6 +23,7 @@
 		CAMPUS_LABELS,
 		FAULT_TYPE_CONFIG,
 		FAULT_TYPE_LABELS,
+		IMPACT_CONFIG,
 		IMPACT_LABELS,
 		PRIORITY_LABELS,
 		ROLE_CONFIG,
@@ -1197,22 +1198,17 @@
 									:options="FAULT_TYPE_LABELS"
 								>
 									<template #option="{ option, optionKey }">
-										<span
+										<Chip
 											v-if="faultTypeConfig[optionKey as FaultType]"
-											class="tag text-xs"
-											:style="{
-												backgroundColor:
-													faultTypeConfig[optionKey as FaultType].color,
-												color: faultTypeConfig[optionKey as FaultType]
-													.textColor,
-											}"
-										>
-											<Icon
-												:icon="faultTypeConfig[optionKey as FaultType].icon"
-												class="shrink-0 text-sm"
-											/>
-											{{ option }}
-										</span>
+											:icon="faultTypeConfig[optionKey as FaultType].icon"
+											:label="option"
+											:bg-color="
+												faultTypeConfig[optionKey as FaultType].color
+											"
+											:text-color="
+												faultTypeConfig[optionKey as FaultType].textColor
+											"
+										/>
 										<span v-else>{{ option }}</span>
 									</template>
 								</TableColumnFilter>
@@ -1256,19 +1252,21 @@
 									:options="IMPACT_LABELS"
 								>
 									<template #option="{ option, optionKey }">
-										<span
-											class="tag text-xs font-bold"
-											:class="{
-												'bg-brutalist-green text-zinc-900':
-													optionKey === ImpactLevel.LOW,
-												'bg-brutalist-yellow text-zinc-900':
-													optionKey === ImpactLevel.MEDIUM,
-												'bg-danger text-white':
-													optionKey === ImpactLevel.HIGH,
-											}"
-										>
-											{{ option }}
-										</span>
+										<Chip
+											:label="option"
+											:bg-color="
+												optionKey === ImpactLevel.LOW
+													? 'bg-brutalist-green'
+													: optionKey === ImpactLevel.MEDIUM
+														? 'bg-brutalist-yellow'
+														: 'bg-danger'
+											"
+											:text-color="
+												optionKey === ImpactLevel.HIGH
+													? 'text-white'
+													: 'text-zinc-900'
+											"
+										/>
 									</template>
 								</TableColumnFilter>
 							</th>
@@ -1315,25 +1313,20 @@
 							@click="navigateTo(getReportRoute(reporte.id))"
 						>
 							<td>
-								<span
+								<Chip
 									v-if="
 										reporte.faultType &&
 										faultTypeConfig[reporte.faultType as FaultType]
 									"
-									class="tag text-xs"
-									:style="{
-										backgroundColor:
-											faultTypeConfig[reporte.faultType as FaultType].color,
-										color: faultTypeConfig[reporte.faultType as FaultType]
-											.textColor,
-									}"
-								>
-									<Icon
-										:icon="faultTypeConfig[reporte.faultType as FaultType].icon"
-										class="shrink-0 text-sm"
-									/>
-									{{ FAULT_TYPE_LABELS[reporte.faultType as FaultType] }}
-								</span>
+									:icon="faultTypeConfig[reporte.faultType as FaultType].icon"
+									:label="FAULT_TYPE_LABELS[reporte.faultType as FaultType]"
+									:bg-color="
+										faultTypeConfig[reporte.faultType as FaultType].color
+									"
+									:text-color="
+										faultTypeConfig[reporte.faultType as FaultType].textColor
+									"
+								/>
 								<span v-else>—</span>
 							</td>
 							<td>{{ reporte.subcategory }}</td>
@@ -1370,21 +1363,17 @@
 								</select>
 							</td>
 							<td>
-								<span
-									class="inline-block rounded-lg border-2 border-outline px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
-									:class="{
-										'bg-brutalist-green text-zinc-900':
-											reporte.impact === ImpactLevel.LOW,
-										'bg-brutalist-yellow text-zinc-900':
-											reporte.impact === ImpactLevel.MEDIUM,
-										'bg-danger text-white': reporte.impact === ImpactLevel.HIGH,
-									}"
-								>
-									{{
+								<Chip
+									v-if="reporte.impact && IMPACT_CONFIG[reporte.impact as ImpactLevel]"
+									:label="
 										IMPACT_LABELS[reporte.impact as ImpactLevel] ||
 										reporte.impact
-									}}
-								</span>
+									"
+									:bg-color="IMPACT_CONFIG[reporte.impact as ImpactLevel].bgColor"
+									:text-color="
+										IMPACT_CONFIG[reporte.impact as ImpactLevel].textColor
+									"
+								/>
 							</td>
 							<td v-if="viewerRole === Role.MANAGER">
 								<NuxtLink
@@ -1433,25 +1422,20 @@
 									:options="SERVICE_TYPE_LABELS"
 								>
 									<template #option="{ option, optionKey }">
-										<span
+										<Chip
 											v-if="serviceTypeConfig[optionKey as ServiceType]"
-											class="tag text-xs"
-											:style="{
-												backgroundColor:
-													serviceTypeConfig[optionKey as ServiceType]
-														.color,
-												color: serviceTypeConfig[optionKey as ServiceType]
-													.textColor,
-											}"
-										>
-											<Icon
-												:icon="
-													serviceTypeConfig[optionKey as ServiceType].icon
-												"
-												class="shrink-0 text-sm"
-											/>
-											{{ option }}
-										</span>
+											:icon="
+												serviceTypeConfig[optionKey as ServiceType].icon
+											"
+											:label="option"
+											:bg-color="
+												serviceTypeConfig[optionKey as ServiceType].color
+											"
+											:text-color="
+												serviceTypeConfig[optionKey as ServiceType]
+													.textColor
+											"
+										/>
 										<span v-else>{{ option }}</span>
 									</template>
 								</TableColumnFilter>
@@ -1524,29 +1508,25 @@
 							@click="navigateTo(getReportRoute(reporte.id))"
 						>
 							<td>
-								<span
+								<Chip
 									v-if="
 										reporte.serviceType &&
 										serviceTypeConfig[reporte.serviceType as ServiceType]
 									"
-									class="tag text-xs"
-									:style="{
-										backgroundColor:
-											serviceTypeConfig[reporte.serviceType as ServiceType]
-												.color,
-										color: serviceTypeConfig[reporte.serviceType as ServiceType]
-											.textColor,
-									}"
-								>
-									<Icon
-										:icon="
-											serviceTypeConfig[reporte.serviceType as ServiceType]
-												.icon
-										"
-										class="shrink-0 text-sm"
-									/>
-									{{ SERVICE_TYPE_LABELS[reporte.serviceType as ServiceType] }}
-								</span>
+									:icon="
+										serviceTypeConfig[reporte.serviceType as ServiceType].icon
+									"
+									:label="
+										SERVICE_TYPE_LABELS[reporte.serviceType as ServiceType]
+									"
+									:bg-color="
+										serviceTypeConfig[reporte.serviceType as ServiceType].color
+									"
+									:text-color="
+										serviceTypeConfig[reporte.serviceType as ServiceType]
+											.textColor
+									"
+								/>
 								<span v-else>—</span>
 							</td>
 							<td>{{ reporte.subcategory }}</td>

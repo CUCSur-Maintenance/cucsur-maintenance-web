@@ -14,6 +14,7 @@
 		CAMPUS_LABELS,
 		FAULT_TYPE_CONFIG,
 		FAULT_TYPE_LABELS,
+		IMPACT_CONFIG,
 		IMPACT_LABELS,
 		SERVICE_TYPE_CONFIG,
 		SERVICE_TYPE_LABELS,
@@ -404,16 +405,12 @@
 									:options="faultTypeConfig"
 								>
 									<template #option="{ option }">
-										<span
-											class="tag"
-											:style="{
-												backgroundColor: option.color,
-												color: option.textColor,
-											}"
-										>
-											<Icon :icon="option.icon" class="shrink-0 text-xs" />
-											{{ option.label }}
-										</span>
+										<Chip
+											:icon="option.icon"
+											:label="option.label"
+											:bg-color="option.color"
+											:text-color="option.textColor"
+										/>
 									</template>
 								</TableColumnFilter>
 							</th>
@@ -449,19 +446,21 @@
 									:options="IMPACT_LABELS"
 								>
 									<template #option="{ option, optionKey }">
-										<span
-											class="tag"
-											:class="{
-												'bg-brutalist-green text-zinc-900':
-													optionKey === ImpactLevel.LOW,
-												'bg-brutalist-yellow text-zinc-900':
-													optionKey === ImpactLevel.MEDIUM,
-												'bg-danger text-white':
-													optionKey === ImpactLevel.HIGH,
-											}"
-										>
-											{{ option }}
-										</span>
+										<Chip
+											:label="option"
+											:bg-color="
+												optionKey === ImpactLevel.LOW
+													? 'bg-brutalist-green'
+													: optionKey === ImpactLevel.MEDIUM
+														? 'bg-brutalist-yellow'
+														: 'bg-danger'
+											"
+											:text-color="
+												optionKey === ImpactLevel.HIGH
+													? 'text-white'
+													: 'text-zinc-900'
+											"
+										/>
 									</template>
 								</TableColumnFilter>
 							</th>
@@ -508,20 +507,13 @@
 							@click="navigateTo(`/technician/reports/${reporte.id}`)"
 						>
 							<td>
-								<span
+								<Chip
 									v-if="reporte.faultType && faultTypeConfig[reporte.faultType]"
-									class="tag"
-									:style="{
-										backgroundColor: faultTypeConfig[reporte.faultType].color,
-										color: faultTypeConfig[reporte.faultType].textColor,
-									}"
-								>
-									<Icon
-										:icon="faultTypeConfig[reporte.faultType].icon"
-										class="shrink-0 text-sm"
-									/>
-									{{ FAULT_TYPE_LABELS[reporte.faultType] }}
-								</span>
+									:icon="faultTypeConfig[reporte.faultType].icon"
+									:label="FAULT_TYPE_LABELS[reporte.faultType]"
+									:bg-color="faultTypeConfig[reporte.faultType].color"
+									:text-color="faultTypeConfig[reporte.faultType].textColor"
+								/>
 								<span v-else>—</span>
 							</td>
 							<td class="font-bold">{{ reporte.subcategory }}</td>
@@ -536,18 +528,12 @@
 								</span>
 							</td>
 							<td>
-								<span
-									class="inline-block rounded-lg border-2 border-outline px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
-									:class="{
-										'bg-brutalist-green text-zinc-900':
-											reporte.impact === ImpactLevel.LOW,
-										'bg-brutalist-yellow text-zinc-900':
-											reporte.impact === ImpactLevel.MEDIUM,
-										'bg-danger text-white': reporte.impact === ImpactLevel.HIGH,
-									}"
-								>
-									{{ IMPACT_LABELS[reporte.impact] || reporte.impact }}
-								</span>
+								<Chip
+									v-if="IMPACT_CONFIG[reporte.impact]"
+									:label="IMPACT_LABELS[reporte.impact] || reporte.impact"
+									:bg-color="IMPACT_CONFIG[reporte.impact].bgColor"
+									:text-color="IMPACT_CONFIG[reporte.impact].textColor"
+								/>
 							</td>
 							<td>{{ formatDateShort(reporte.createdAt) }}</td>
 							<td @click.stop>
@@ -605,16 +591,12 @@
 									:options="serviceTypeConfig"
 								>
 									<template #option="{ option }">
-										<span
-											class="tag text-[10px]"
-											:style="{
-												backgroundColor: option.color,
-												color: option.textColor,
-											}"
-										>
-											<Icon :icon="option.icon" class="shrink-0 text-xs" />
-											{{ option.label }}
-										</span>
+										<Chip
+											:icon="option.icon"
+											:label="option.label"
+											:bg-color="option.color"
+											:text-color="option.textColor"
+										/>
 									</template>
 								</TableColumnFilter>
 							</th>
@@ -669,24 +651,18 @@
 								</span>
 							</td>
 							<td>
-								<span
+								<Chip
 									v-if="
 										reporte.serviceType &&
 										serviceTypeConfig[reporte.serviceType]
 									"
-									class="tag"
-									:style="{
-										backgroundColor:
-											serviceTypeConfig[reporte.serviceType].color,
-										color: serviceTypeConfig[reporte.serviceType].textColor,
-									}"
-								>
-									<Icon
-										:icon="serviceTypeConfig[reporte.serviceType].icon"
-										class="shrink-0 text-sm"
-									/>
-									{{ SERVICE_TYPE_LABELS[reporte.serviceType] }}
-								</span>
+									:icon="serviceTypeConfig[reporte.serviceType].icon"
+									:label="SERVICE_TYPE_LABELS[reporte.serviceType]"
+									:bg-color="serviceTypeConfig[reporte.serviceType].color"
+									:text-color="
+										serviceTypeConfig[reporte.serviceType].textColor
+									"
+								/>
 								<span v-else>—</span>
 							</td>
 							<td>{{ formatDateShort(reporte.createdAt) }}</td>

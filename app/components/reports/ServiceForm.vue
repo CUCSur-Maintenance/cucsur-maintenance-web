@@ -242,7 +242,7 @@
 		@apply absolute inset-0;
 		background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, transparent 85%);
 
-		@media width > 640px {
+		@media (min-width: 640px) {
 			background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, transparent 65%);
 		}
 	}

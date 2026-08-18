@@ -47,6 +47,27 @@ export const IMPACT_LABELS: Record<ImpactLevel, string> = {
 	[ImpactLevel.HIGH]: 'Detiene la operación',
 };
 
+export const IMPACT_CONFIG: Record<
+	ImpactLevel,
+	{ label: string; bgColor: string; textColor: string }
+> = {
+	[ImpactLevel.LOW]: {
+		label: IMPACT_LABELS[ImpactLevel.LOW],
+		bgColor: 'bg-brutalist-green',
+		textColor: 'text-zinc-900',
+	},
+	[ImpactLevel.MEDIUM]: {
+		label: IMPACT_LABELS[ImpactLevel.MEDIUM],
+		bgColor: 'bg-brutalist-yellow',
+		textColor: 'text-zinc-900',
+	},
+	[ImpactLevel.HIGH]: {
+		label: IMPACT_LABELS[ImpactLevel.HIGH],
+		bgColor: 'bg-danger',
+		textColor: 'text-white',
+	},
+};
+
 export const CAMPUS_LABELS: Record<Campus, string> = {
 	[Campus.CUCSUR_AUTLAN]: 'Sede Principal',
 	[Campus.CUCSUR_ANONAS]: 'Las Anonas',

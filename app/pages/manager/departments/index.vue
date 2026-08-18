@@ -2,6 +2,7 @@
 	import { Icon } from '@iconify/vue';
 	import type { AvatarConfig } from '~/constants/avatarConfig';
 	import type { ApiDepartmentStats } from '~/types/departments.types';
+	import { DEPARTMENT_VISIBILITY_CONFIG } from '~/utils/labels';
 
 	definePageMeta({ layout: 'manager' });
 	useHead({ title: 'Áreas - Gestión' });
@@ -108,13 +109,19 @@
 	<div class="space-y-4">
 		<header class="header-section">
 			<div class="w-full md:w-auto">
-				<h1 class="text-h1--super text-center md:text-left">Áreas</h1>
-				<p class="text-label text-center font-bold text-on-surface-variant md:text-left">
+				<h1 class="text-h1--super text-center md:text-left leading-none">Áreas</h1>
+				<img
+					src="/decoration/underline-05.svg"
+					alt=""
+					aria-hidden="true"
+					class="w-52 pointer-events-none select-none dark:invert mx-auto md:m-0"
+				/>
+				<p class="text-label text-center font-bold text-on-surface-variant md:text-left mt-2">
 					Administra los lugares del CUCSur.
 				</p>
 			</div>
 			<div class="flex w-full justify-center gap-2 md:w-auto md:justify-start">
-				<nuxt-link class="btn uppercase" to="/manager/departments/create">
+				<nuxt-link class="btn uppercase" to="/manager/departments/new">
 					<Icon icon="ion:add" width="24" />
 					Nuevo
 				</nuxt-link>
@@ -282,20 +289,29 @@
 					<div class="space-y-3">
 						<div class="flex items-start justify-between gap-2">
 							<h3 class="text-lg font-bold text-on-surface">{{ dept.name }}</h3>
-							<span
-								:class="[
-									'tag shrink-0',
-									dept.isPublic
-										? 'bg-brutalist-green text-black'
-										: 'bg-brutalist-purple text-white',
-								]"
-							>
-								<Icon
-									:icon="dept.isPublic ? 'ion:earth' : 'ion:lock-closed'"
-									class="text-xs"
-								/>
-								{{ dept.isPublic ? 'Público' : 'Privado' }}
-							</span>
+							<Chip
+								:icon="
+									DEPARTMENT_VISIBILITY_CONFIG[
+										String(dept.isPublic) as 'true' | 'false'
+									].icon
+								"
+								:label="
+									DEPARTMENT_VISIBILITY_CONFIG[
+										String(dept.isPublic) as 'true' | 'false'
+									].label
+								"
+								:bg-color="
+									DEPARTMENT_VISIBILITY_CONFIG[
+										String(dept.isPublic) as 'true' | 'false'
+									].color
+								"
+								:text-color="
+									DEPARTMENT_VISIBILITY_CONFIG[
+										String(dept.isPublic) as 'true' | 'false'
+									].textColor
+								"
+								class="shrink-0"
+							/>
 						</div>
 
 						<!-- Head Info -->

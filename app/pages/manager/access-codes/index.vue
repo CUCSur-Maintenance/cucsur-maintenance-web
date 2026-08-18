@@ -155,14 +155,20 @@
 	<div class="space-y-4">
 		<header class="flex flex-wrap items-start justify-between gap-4 px-2">
 			<div class="w-full md:w-auto">
-				<h1 class="text-h1--super text-center md:text-left">Claves</h1>
-				<p class="text-label text-center font-bold text-on-surface-variant md:text-left">
+				<h1 class="text-h1--super text-center md:text-left leading-none">Claves</h1>
+				<img
+					src="/decoration/underline-04.svg"
+					alt=""
+					aria-hidden="true"
+					class="w-60 pointer-events-none select-none dark:invert mx-auto md:m-0"
+				/>
+				<p class="text-label mt-2 text-center font-bold text-on-surface-variant md:text-left">
 					Gestiona las claves de registro de nuevos
 					<span class="italic">Jefes de Área</span> y
 					<span class="italic">Personal de Mantenimiento</span>.
 				</p>
 			</div>
-			<nuxt-link class="btn mx-auto uppercase md:mx-0" to="/manager/access-codes/create">
+			<nuxt-link class="btn mx-auto uppercase md:mx-0" to="/manager/access-codes/new">
 				<Icon icon="ion:add" width="24" />
 				Nuevo
 			</nuxt-link>
@@ -348,20 +354,14 @@
 							<span class="font-mono text-base font-bold text-on-surface select-all">
 								{{ code.code }}
 							</span>
-							<span
+							<Chip
 								v-if="ROLE_CONFIG[code.role]"
-								class="tag shrink-0 text-xs"
-								:style="{
-									backgroundColor: ROLE_CONFIG[code.role].color,
-									color: ROLE_CONFIG[code.role].textColor,
-								}"
-							>
-								<Icon
-									:icon="ROLE_CONFIG[code.role].icon"
-									class="shrink-0 text-xs"
-								/>
-								{{ ROLE_CONFIG[code.role].label }}
-							</span>
+								:icon="ROLE_CONFIG[code.role].icon"
+								:label="ROLE_CONFIG[code.role].label"
+								:bg-color="ROLE_CONFIG[code.role].color"
+								:text-color="ROLE_CONFIG[code.role].textColor"
+								class="shrink-0"
+							/>
 						</div>
 
 						<!-- Uses & Department Info -->
@@ -487,21 +487,13 @@
 									:options="roleOptions"
 								>
 									<template #option="{ option, optionKey }">
-										<span
+										<Chip
 											v-if="ROLE_CONFIG[optionKey as Role]"
-											class="tag"
-											:style="{
-												backgroundColor:
-													ROLE_CONFIG[optionKey as Role].color,
-												color: ROLE_CONFIG[optionKey as Role].textColor,
-											}"
-										>
-											<Icon
-												:icon="ROLE_CONFIG[optionKey as Role].icon"
-												class="shrink-0 text-sm"
-											/>
-											{{ option }}
-										</span>
+											:icon="ROLE_CONFIG[optionKey as Role].icon"
+											:label="option"
+											:bg-color="ROLE_CONFIG[optionKey as Role].color"
+											:text-color="ROLE_CONFIG[optionKey as Role].textColor"
+										/>
 										<span v-else>{{ option }}</span>
 									</template>
 								</TableColumnFilter>
@@ -549,20 +541,13 @@
 								<span>{{ code.code }}</span>
 							</td>
 							<td>
-								<span
+								<Chip
 									v-if="ROLE_CONFIG[code.role]"
-									class="tag"
-									:style="{
-										backgroundColor: ROLE_CONFIG[code.role].color,
-										color: ROLE_CONFIG[code.role].textColor,
-									}"
-								>
-									<Icon
-										:icon="ROLE_CONFIG[code.role].icon"
-										class="shrink-0 text-sm"
-									/>
-									{{ ROLE_CONFIG[code.role].label }}
-								</span>
+									:icon="ROLE_CONFIG[code.role].icon"
+									:label="ROLE_CONFIG[code.role].label"
+									:bg-color="ROLE_CONFIG[code.role].color"
+									:text-color="ROLE_CONFIG[code.role].textColor"
+								/>
 							</td>
 							<td>
 								<span

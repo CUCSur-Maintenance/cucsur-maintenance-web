@@ -79,7 +79,7 @@
 			</a>
 			<div ref="settingsRef" class="relative">
 				<button class="btn btn--square" @click="toggleSettings">
-					<Icon icon="ion:settings" />
+					<Icon icon="ion:settings-sharp" />
 					<span class="sr-only">Configuración</span>
 				</button>
 				<Transition

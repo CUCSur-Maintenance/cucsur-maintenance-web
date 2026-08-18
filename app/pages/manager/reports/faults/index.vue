@@ -14,6 +14,7 @@
 		CAMPUS_LABELS,
 		FAULT_TYPE_CONFIG,
 		FAULT_TYPE_LABELS,
+		IMPACT_CONFIG,
 		IMPACT_LABELS,
 		PRIORITY_LABELS,
 		STATUS_CONFIG,
@@ -166,6 +167,8 @@
 
 	const showCharts = ref(false);
 
+	const isExportModalOpen = ref(false);
+
 	onUnmounted(() => {
 		clearNuxtData('manager-faults');
 		clearNuxtData('manager-faults-stats');
@@ -175,9 +178,15 @@
 <template>
 	<div class="space-y-4">
 		<header class="header-section">
-			<div class="w-full md:w-auto">
-				<h1 class="text-h1--super text-center md:text-left">Fallas</h1>
-				<p class="text-label text-center font-bold text-on-surface-variant md:text-left">
+			<div class="w-full md:w-auto mb-5">
+				<h1 class="text-h1--super text-center md:text-left leading-none">Fallas</h1>
+				<img
+					src="/decoration/underline-06.svg"
+					alt=""
+					aria-hidden="true"
+					class="w-60 pointer-events-none select-none dark:invert mx-auto md:m-0"
+				/>
+				<p class="text-label mt-2 text-center font-bold text-on-surface-variant md:text-left">
 					Esto es lo que está pasando en el CUCSur.
 				</p>
 			</div>
@@ -387,21 +396,19 @@
 
 		<!-- filters & table -->
 		<section class="reports">
-			<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-				<div class="input-group mb-0 w-full max-w-sm">
-					<label for="search" class="input-label">Buscar</label>
-					<div class="input-box">
-						<span class="input-icon">
-							<Icon icon="ion:search-outline" :width="24" :height="24" />
-						</span>
-						<input
-							id="search"
-							v-model="searchInput"
-							type="text"
-							class="input-field"
-							placeholder="Buscar..."
-						/>
-					</div>
+			<div class="input-group mb-6 w-full max-w-sm">
+				<label for="search" class="input-label">Buscar</label>
+				<div class="input-box">
+					<span class="input-icon">
+						<Icon icon="ion:search-outline" :width="24" :height="24" />
+					</span>
+					<input
+						id="search"
+						v-model="searchInput"
+						type="text"
+						class="input-field"
+						placeholder="Buscar..."
+					/>
 				</div>
 			</div>
 
@@ -559,16 +566,12 @@
 									:options="faultTypeConfig"
 								>
 									<template #option="{ option }">
-										<span
-											class="tag"
-											:style="{
-												backgroundColor: option.color,
-												color: option.textColor,
-											}"
-										>
-											<Icon :icon="option.icon" class="shrink-0 text-xs" />
-											{{ option.label }}
-										</span>
+										<Chip
+											:icon="option.icon"
+											:label="option.label"
+											:bg-color="option.color"
+											:text-color="option.textColor"
+										/>
 									</template>
 								</TableColumnFilter>
 							</th>
@@ -611,19 +614,21 @@
 									:options="IMPACT_LABELS"
 								>
 									<template #option="{ option, optionKey }">
-										<span
-											class="tag"
-											:class="{
-												'bg-brutalist-green text-zinc-900':
-													optionKey === ImpactLevel.LOW,
-												'bg-brutalist-yellow text-zinc-900':
-													optionKey === ImpactLevel.MEDIUM,
-												'bg-danger text-white':
-													optionKey === ImpactLevel.HIGH,
-											}"
-										>
-											{{ option }}
-										</span>
+										<Chip
+											:label="option"
+											:bg-color="
+												optionKey === ImpactLevel.LOW
+													? 'bg-brutalist-green'
+													: optionKey === ImpactLevel.MEDIUM
+														? 'bg-brutalist-yellow'
+														: 'bg-danger'
+											"
+											:text-color="
+												optionKey === ImpactLevel.HIGH
+													? 'text-white'
+													: 'text-zinc-900'
+											"
+										/>
 									</template>
 								</TableColumnFilter>
 							</th>
@@ -670,20 +675,13 @@
 							@click="navigateTo(`/manager/reports/${reporte.id}`)"
 						>
 							<td>
-								<span
+								<Chip
 									v-if="reporte.faultType && faultTypeConfig[reporte.faultType]"
-									class="tag"
-									:style="{
-										backgroundColor: faultTypeConfig[reporte.faultType].color,
-										color: faultTypeConfig[reporte.faultType].textColor,
-									}"
-								>
-									<Icon
-										:icon="faultTypeConfig[reporte.faultType].icon"
-										class="shrink-0 text-sm"
-									/>
-									{{ FAULT_TYPE_LABELS[reporte.faultType] }}
-								</span>
+									:icon="faultTypeConfig[reporte.faultType].icon"
+									:label="FAULT_TYPE_LABELS[reporte.faultType]"
+									:bg-color="faultTypeConfig[reporte.faultType].color"
+									:text-color="faultTypeConfig[reporte.faultType].textColor"
+								/>
 								<span v-else>—</span>
 							</td>
 							<td class="font-bold">{{ reporte.subcategory }}</td>
@@ -717,18 +715,12 @@
 								</select>
 							</td>
 							<td>
-								<span
-									class="inline-block rounded-lg border-2 border-outline px-2.5 py-0.5 text-xs font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
-									:class="{
-										'bg-brutalist-green text-zinc-900':
-											reporte.impact === ImpactLevel.LOW,
-										'bg-brutalist-yellow text-zinc-900':
-											reporte.impact === ImpactLevel.MEDIUM,
-										'bg-danger text-white': reporte.impact === ImpactLevel.HIGH,
-									}"
-								>
-									{{ IMPACT_LABELS[reporte.impact] || reporte.impact }}
-								</span>
+								<Chip
+									v-if="IMPACT_CONFIG[reporte.impact]"
+									:label="IMPACT_LABELS[reporte.impact] || reporte.impact"
+									:bg-color="IMPACT_CONFIG[reporte.impact].bgColor"
+									:text-color="IMPACT_CONFIG[reporte.impact].textColor"
+								/>
 							</td>
 							<td>
 								<NuxtLink
@@ -783,14 +775,38 @@
 				</table>
 			</div>
 
-			<Pagination
-				v-model="page"
-				:has-next-page="meta?.hasNextPage"
-				:has-previous-page="meta?.hasPreviousPage"
-				:last-page="meta?.lastPage"
-				:pending="pending"
-			/>
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<button
+					class="btn btn--square bg-brutalist-green uppercase"
+					type="button"
+					@click="isExportModalOpen = true"
+				>
+					<Icon icon="ant-design:file-excel-filled" width="20" />
+					<span class="sr-only">Exportar Excel</span>
+				</button>
+				<Pagination
+					v-model="page"
+					:has-next-page="meta?.hasNextPage"
+					:has-previous-page="meta?.hasPreviousPage"
+					:last-page="meta?.lastPage"
+					:pending="pending"
+				/>
+			</div>
 		</section>
+
+		<ReportExportModal
+			v-model="isExportModalOpen"
+			title="Exportar Fallas a Excel"
+			:type="ReportType.FAULT"
+			:search="search"
+			:status="statusFilter === 'all' ? '' : statusFilter"
+			:priority="priorityFilter === 'all' ? '' : priorityFilter"
+			:impact="impactFilter === 'all' ? '' : impactFilter"
+			:fault-type="faultTypeFilter === 'all' ? '' : faultTypeFilter"
+			:sede="sedeFilter === 'all' ? '' : sedeFilter"
+			:start-date="startDateFilter"
+			:end-date="endDateFilter"
+		/>
 	</div>
 </template>
 

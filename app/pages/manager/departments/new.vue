@@ -13,6 +13,7 @@
 	const errorMessage = ref('');
 
 	const isSelectHeadModalOpen = ref(false);
+	const isImportModalOpen = ref(false);
 
 	const selectedHead = ref<HeadCandidate | null>(null);
 
@@ -124,6 +125,13 @@
 </script>
 
 <template>
+	<button
+		class="pill pill--gradient mx-auto mb-4 flex items-center gap-1 uppercase"
+		@click="isImportModalOpen = true"
+	>
+		<Icon icon="ant-design:file-excel-outlined" width="16" height="16" />
+		Quiero usar la plantilla de Excel
+	</button>
 	<div class="mx-auto max-w-125 space-y-4 rounded-3xl bg-surface-container p-6">
 		<header class="mb-6 space-y-2">
 			<div class="box mx-auto w-fit bg-brutalist-purple text-white">
@@ -283,6 +291,9 @@
 		description="Elige un usuario para liderar esta área."
 		@select="onSelectHead"
 	/>
+
+	<!-- Import Excel Modal -->
+	<DepartmentImportModal v-model="isImportModalOpen" />
 </template>
 
 <style scoped>

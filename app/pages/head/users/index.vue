@@ -268,21 +268,13 @@
 									:options="roleOptions"
 								>
 									<template #option="{ option, optionKey }">
-										<span
+										<Chip
 											v-if="ROLE_CONFIG[optionKey as Role]"
-											class="tag text-xs"
-											:style="{
-												backgroundColor:
-													ROLE_CONFIG[optionKey as Role].color,
-												color: ROLE_CONFIG[optionKey as Role].textColor,
-											}"
-										>
-											<Icon
-												:icon="ROLE_CONFIG[optionKey as Role].icon"
-												class="shrink-0 text-sm"
-											/>
-											{{ option }}
-										</span>
+											:icon="ROLE_CONFIG[optionKey as Role].icon"
+											:label="option"
+											:bg-color="ROLE_CONFIG[optionKey as Role].color"
+											:text-color="ROLE_CONFIG[optionKey as Role].textColor"
+										/>
 										<span v-else>{{ option }}</span>
 									</template>
 								</TableColumnFilter>
@@ -340,20 +332,13 @@
 							<td class="font-bold">{{ user.name }}</td>
 							<td>{{ user.email }}</td>
 							<td>
-								<span
+								<Chip
 									v-if="ROLE_CONFIG[user.role as Role]"
-									class="tag"
-									:style="{
-										backgroundColor: ROLE_CONFIG[user.role as Role].color,
-										color: ROLE_CONFIG[user.role as Role].textColor,
-									}"
-								>
-									<Icon
-										:icon="ROLE_CONFIG[user.role as Role].icon"
-										class="shrink-0 text-sm"
-									/>
-									{{ ROLE_CONFIG[user.role as Role].label }}
-								</span>
+									:icon="ROLE_CONFIG[user.role as Role].icon"
+									:label="ROLE_CONFIG[user.role as Role].label"
+									:bg-color="ROLE_CONFIG[user.role as Role].color"
+									:text-color="ROLE_CONFIG[user.role as Role].textColor"
+								/>
 								<span v-else class="text-on-surface-variant italic">Sin rol</span>
 							</td>
 							<td>

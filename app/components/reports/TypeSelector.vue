@@ -63,7 +63,7 @@
 		@apply w-100 space-y-3 rounded-xl bg-surface-container p-6 transition-transform;
 	}
 
-	@media (width > 768px) {
+	@media (min-width: 768px) {
 		.card:hover {
 			@apply -translate-y-2;
 		}

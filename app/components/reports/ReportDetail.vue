@@ -637,7 +637,7 @@
 
 			<!-- Header Block -->
 			<div class="brutalist-section" :class="statusBorderClass">
-				<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+				<div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 					<div class="space-y-3">
 						<div class="flex items-center gap-2">
 							<span
@@ -646,29 +646,24 @@
 								Reporte No.
 							</span>
 							<span
-								class="font-mono text-sm font-bold break-all text-on-surface-variant"
+								class="truncate font-mono text-sm font-bold text-nowrap break-all text-on-surface-variant"
 							>
 								#{{ report.id }}
 							</span>
 						</div>
-						<h2 class="text-2xl font-bold tracking-tight md:text-3xl">
+						<h2
+							class="text-center font-super text-2xl font-bold tracking-tight md:text-left md:text-3xl"
+						>
 							{{ report.subcategory }}
 						</h2>
-						<div class="flex flex-wrap items-center gap-3 pt-1">
-							<span
-								class="box inline-block px-4 py-2 text-sm font-bold tracking-wide uppercase"
-								:class="statusConfig[report.status]?.class"
-							>
-								{{ statusConfig[report.status]?.label }}
-							</span>
-							<span
-								class="text-xs font-bold tracking-wider text-on-surface-variant uppercase"
-							>
-								Última actualización: {{ formatDateShort(report.updatedAt) }}
-							</span>
+						<div class="flex justify-center md:justify-start">
+							<Chip
+								:label="statusConfig[report.status]?.label"
+								:bgColor="statusConfig[report.status]?.class"
+							/>
 						</div>
 					</div>
-					<div class="flex flex-wrap gap-2">
+					<div class="flex flex-wrap justify-center gap-2">
 						<button
 							v-if="canStart"
 							class="btn uppercase"
@@ -703,6 +698,14 @@
 						</button>
 						<slot name="actions" :report="report" />
 					</div>
+				</div>
+
+				<div class="flex justify-end pt-6">
+					<span
+						class="text-right text-xs font-bold tracking-wider text-on-surface-variant uppercase"
+					>
+						Última actualización: {{ formatDateShort(report.updatedAt) }}
+					</span>
 				</div>
 			</div>
 
@@ -1359,7 +1362,7 @@
 				<div
 					v-for="tech in technicians"
 					:key="tech.id"
-					class="box mb-2 flex cursor-pointer items-center justify-between rounded-xl bg-surface-container-high p-3 transition-colors hover:bg-sch-hover"
+					class="box mb-2 flex cursor-pointer flex-wrap items-center justify-between gap-4 rounded-xl bg-surface-container-high p-3 transition-colors hover:bg-sch-hover"
 					:class="{
 						'border-primary bg-sch-hover!': selectedTechnician?.id === tech.id,
 					}"
@@ -1550,7 +1553,7 @@
 		<Transition name="fade">
 			<div v-if="previewUrl" class="preview-overlay" @click.self="closePreview">
 				<button
-					class="preview-close btn btn--square"
+					class="preview-close btn btn--nothing btn--square"
 					type="button"
 					aria-label="Cerrar"
 					@click="closePreview"
