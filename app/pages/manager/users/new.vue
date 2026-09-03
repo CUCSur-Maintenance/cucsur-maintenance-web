@@ -2,6 +2,7 @@
 	import { Icon } from '@iconify/vue';
 	import { computed, ref, watch } from 'vue';
 	import z from 'zod';
+	import type { ApiUser } from '~/types/api';
 	import { Role, TechnicianSpecialty } from '~/types/domain.types';
 	import { TECHNICIAN_SPECIALTY_CONFIG } from '~/utils/labels';
 
@@ -24,11 +25,11 @@
 	);
 
 	// Form values & validation
-	const errors = ref({ name: '', email: '', role: '', departmentId: '', specialty: '' });
+	const errors = ref({ name: '', email: '', role: '', departmentId: '', specialties: '' });
 	const name = ref('');
 	const email = ref('');
 	const role = ref<Role | ''>('');
-	const selectedSpecialty = ref<TechnicianSpecialty | ''>('');
+	const selectedSpecialties = ref<TechnicianSpecialty[]>([]);
 
 	type SelectedDepartment = {
 		id: string;
@@ -45,8 +46,8 @@
 	watch(role, (newRole) => {
 		errorMessage.value = '';
 		if (newRole !== Role.TECHNICIAN) {
-			selectedSpecialty.value = '';
-			errors.value.specialty = '';
+			selectedSpecialties.value = [];
+			errors.value.specialties = '';
 		}
 		if (newRole !== Role.DEPARTMENT_HEAD) {
 			errors.value.departmentId = '';
@@ -54,8 +55,10 @@
 	});
 
 	function toggleSpecialty(specialty: TechnicianSpecialty) {
-		selectedSpecialty.value = selectedSpecialty.value === specialty ? '' : specialty;
-		errors.value.specialty = '';
+		selectedSpecialties.value = selectedSpecialties.value.includes(specialty)
+			? selectedSpecialties.value.filter((s) => s !== specialty)
+			: [...selectedSpecialties.value, specialty];
+		errors.value.specialties = '';
 	}
 
 	function onSelectDepartment(department: SelectedDepartment | null) {
@@ -70,9 +73,9 @@
 				message: 'Selecciona un rol.',
 			}),
 			departmentId: z.string().nullable(),
-			specialty: z.string().nullable(),
+			specialties: z.array(z.enum(TechnicianSpecialty)),
 		})
-		.superRefine(({ role, departmentId, specialty }, ctx) => {
+		.superRefine(({ role, departmentId, specialties }, ctx) => {
 			if (role === Role.DEPARTMENT_HEAD && !departmentId) {
 				ctx.addIssue({
 					code: 'custom',
@@ -80,17 +83,17 @@
 					path: ['departmentId'],
 				});
 			}
-			if (role === Role.TECHNICIAN && !specialty) {
+			if (role === Role.TECHNICIAN && specialties.length === 0) {
 				ctx.addIssue({
 					code: 'custom',
-					message: 'Selecciona la especialidad del técnico.',
-					path: ['specialty'],
+					message: 'Selecciona al menos una especialidad del técnico.',
+					path: ['specialties'],
 				});
 			}
 		});
 
 	async function handleCreate() {
-		errors.value = { name: '', email: '', role: '', departmentId: '', specialty: '' };
+		errors.value = { name: '', email: '', role: '', departmentId: '', specialties: '' };
 		errorMessage.value = '';
 
 		const departmentId = isDepartmentHeadRequester.value
@@ -102,7 +105,7 @@
 			email: email.value,
 			role: role.value,
 			departmentId,
-			specialty: selectedSpecialty.value || null,
+			specialties: selectedSpecialties.value,
 		});
 
 		if (!validation.success) {
@@ -115,17 +118,19 @@
 
 		loading.value = true;
 		try {
-			await $api('/users/create', {
+			const createdUser = await $api<ApiUser>('/users/create', {
 				method: 'POST',
 				body: {
 					name: name.value.trim(),
 					email: email.value.trim(),
 					role: role.value as Role,
 					departmentId: departmentId ?? undefined,
-					specialty: role.value === Role.TECHNICIAN ? selectedSpecialty.value : undefined,
+					specialties:
+						role.value === Role.TECHNICIAN ? selectedSpecialties.value : undefined,
 				},
 			});
-			navigateTo('/manager/users');
+			const basePath = authStore.userRole === Role.DEPARTMENT_HEAD ? 'head' : 'manager';
+			navigateTo(`/${basePath}/users/${createdUser.id}`);
 		} catch (err: any) {
 			console.error(err);
 			errorMessage.value = err.data?.message || 'Error al crear el usuario.';
@@ -209,14 +214,11 @@
 			</div>
 
 			<!-- Department -->
-			<div class="input-group">
+			<div class="input-group" v-if="role !== Role.TECHNICIAN">
 				<span class="input-label">
 					Departamento
 					<span v-if="role === Role.DEPARTMENT_HEAD" class="text-danger">*</span>
-					<span
-						v-else-if="!isDepartmentHeadRequester"
-						class="font-normal text-on-surface-variant"
-					>
+					<span v-else-if="!isDepartmentHeadRequester" class="text-on-surface uppercase">
 						(Opcional)
 					</span>
 				</span>
@@ -281,7 +283,9 @@
 			<!-- Specialty (only for TECHNICIAN) -->
 			<Transition name="fade-slide">
 				<div v-if="role === Role.TECHNICIAN" class="input-group">
-					<span class="input-label">Especialidad<span class="text-danger">*</span></span>
+					<span class="input-label"
+						>Especialidades<span class="text-danger">*</span></span
+					>
 
 					<div class="flex flex-wrap gap-2">
 						<button
@@ -289,9 +293,11 @@
 							:key="specialty"
 							type="button"
 							class="tag p-2 transition-all active:shadow-none"
-							:class="{ 'text-on-surface-variant': selectedSpecialty !== specialty }"
+							:class="{
+								'text-on-surface-variant': !selectedSpecialties.includes(specialty),
+							}"
 							:style="
-								selectedSpecialty === specialty
+								selectedSpecialties.includes(specialty)
 									? {
 											backgroundColor:
 												TECHNICIAN_SPECIALTY_CONFIG[specialty].color,
@@ -301,13 +307,16 @@
 							"
 							@click="toggleSpecialty(specialty)"
 						>
-							<Icon :icon="TECHNICIAN_SPECIALTY_CONFIG[specialty].icon" />
+							<Icon
+								:icon="TECHNICIAN_SPECIALTY_CONFIG[specialty].icon"
+								class="shrink-0 text-sm"
+							/>
 							{{ TECHNICIAN_SPECIALTY_CONFIG[specialty].label }}
 						</button>
 					</div>
 
-					<span v-if="errors.specialty" class="input-error mt-1 block">{{
-						errors.specialty
+					<span v-if="errors.specialties" class="input-error mt-1 block">{{
+						errors.specialties
 					}}</span>
 				</div>
 			</Transition>

@@ -44,6 +44,7 @@
 		data: reportsResponse,
 		pending,
 		error,
+		refresh,
 	} = await useAsyncData<ApiReportsResponse>(
 		'manager-services',
 		() =>
@@ -84,6 +85,7 @@
 
 	const hasActiveFilters = computed(() => {
 		return (
+			searchInput.value.trim() !== '' ||
 			statusFilter.value !== 'all' ||
 			serviceTypeFilter.value !== 'all' ||
 			sedeFilter.value !== 'all' ||
@@ -93,6 +95,8 @@
 	});
 
 	function clearAllFilters() {
+		searchInput.value = '';
+		search.value = '';
 		statusFilter.value = 'all';
 		serviceTypeFilter.value = 'all';
 		sedeFilter.value = 'all';
@@ -130,7 +134,7 @@
 <template>
 	<div class="space-y-4">
 		<header class="header-section">
-			<div class="w-full md:w-auto flex-col flex items-center md:items-start">
+			<div class="flex w-full flex-col items-center md:w-auto md:items-start">
 				<div class="flex items-start">
 					<h1 class="text-h1--super text-center md:text-left">Servicios</h1>
 					<img
@@ -332,8 +336,7 @@
 				<span>Mostrando</span>
 
 				<!-- Category description -->
-				<span v-if="serviceTypeFilter === 'all'">todas las solicitudes de servicio</span>
-				<template v-else>
+				<template v-if="serviceTypeFilter !== 'all'">
 					<span>solicitudes de la categoría</span>
 					<span
 						v-if="serviceTypeConfig[serviceTypeFilter as ServiceType]"
@@ -354,6 +357,21 @@
 						</button>
 					</span>
 				</template>
+
+				<!-- Search Filter -->
+				<template v-if="searchInput.trim()">
+					<span v-if="serviceTypeFilter === 'all'"
+						>solicitudes que coinciden con la búsqueda</span
+					>
+					<span v-else>que coinciden con la búsqueda</span>
+					<span class="tag">
+						{{ searchInput }}
+						<button @click="searchInput = ''" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+				<span v-else-if="serviceTypeFilter === 'all'">todas las solicitudes de servicio</span>
 
 				<!-- Sede description -->
 				<template v-if="sedeFilter !== 'all'">
@@ -419,20 +437,30 @@
 				>
 					Cargando solicitudes...
 				</div>
-				<div
+				<ErrorState
 					v-else-if="error"
-					class="box p-8 text-center font-bold text-on-surface-variant"
-				>
-					¡Algo salió mal!
-				</div>
-				<div v-else-if="reports.length === 0 && !pending" class="box p-8">
-					<div class="reports__empty-state">
-						<p class="text-body-semibold">Sin solicitudes de servicio por ahora.</p>
-						<p class="text-label text-on-surface-variant">
-							Crea tu primer reporte de servicio usando el botón de arriba.
-						</p>
-					</div>
-				</div>
+					message="Ocurrió un problema de conexión con el servidor."
+					@retry="refresh"
+				/>
+				<EmptyState
+					v-else-if="reports.length === 0 && !pending"
+					:title="
+						hasActiveFilters
+							? 'Sin resultados para estos filtros'
+							: 'Sin solicitudes de servicio por ahora'
+					"
+					:description="
+						hasActiveFilters
+							? 'Prueba modificando o eliminando los filtros seleccionados.'
+							: 'Aún no hay solicitudes de servicio registradas. Crea la primera para comenzar.'
+					"
+					:action-label="hasActiveFilters ? 'Limpiar filtros' : 'Crear solicitud'"
+					@action="
+						hasActiveFilters
+							? clearAllFilters()
+							: navigateTo('/manager/reports/services/new')
+					"
+				/>
 				<ReportCard v-for="reporte in reports" :key="reporte.id" :reporte="reporte" />
 			</div>
 
@@ -501,17 +529,33 @@
 							</td>
 						</tr>
 						<tr v-else-if="error">
-							<td colspan="10" class="py-8 text-center text-danger">
-								No se pudo cargar la lista de servicios.
+							<td colspan="10">
+								<ErrorState
+									message="Ocurrió un problema de conexión con el servidor."
+									@retry="refresh"
+								/>
 							</td>
 						</tr>
 						<tr v-else-if="reports.length === 0 && !pending">
 							<td colspan="10">
-								<div class="reports__empty-state">
-									<p class="text-body-semibold">
-										Sin solicitudes de servicio por ahora.
-									</p>
-								</div>
+								<EmptyState
+									:title="
+										hasActiveFilters
+											? 'Sin resultados para estos filtros'
+											: 'Sin solicitudes de servicio por ahora'
+									"
+									:description="
+										hasActiveFilters
+											? 'Prueba modificando o eliminando los filtros seleccionados.'
+											: 'Aún no hay solicitudes de servicio registradas. Crea la primera para comenzar.'
+									"
+									:action-label="hasActiveFilters ? 'Limpiar filtros' : 'Crear solicitud'"
+									@action="
+										hasActiveFilters
+											? clearAllFilters()
+											: navigateTo('/manager/reports/services/new')
+									"
+								/>
 							</td>
 						</tr>
 						<tr
@@ -640,9 +684,6 @@
 	/* --- Reports Block --- */
 	.reports {
 		@apply flex flex-col gap-4 rounded-3xl bg-surface-container p-4 shadow-sm;
-	}
-	.reports__empty-state {
-		@apply flex flex-col items-center gap-2 py-14 text-center;
 	}
 
 	/* --- Stats Block --- */

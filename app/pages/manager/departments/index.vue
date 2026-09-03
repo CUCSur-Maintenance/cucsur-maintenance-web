@@ -1,38 +1,10 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
-	import type { AvatarConfig } from '~/constants/avatarConfig';
-	import type { ApiDepartmentStats } from '~/types/departments.types';
-	import { DEPARTMENT_VISIBILITY_CONFIG } from '~/utils/labels';
+	import type { ApiDepartmentsListResponse } from '~/types/departments.types';
+	import type { ApiDepartmentsStats } from '~/types/stats.types';
 
 	definePageMeta({ layout: 'manager' });
 	useHead({ title: 'Áreas - Gestión' });
-
-	type ApiDepartment = {
-		id: string;
-		name: string;
-		isPublic: boolean;
-		head: {
-			id: string;
-			name: string;
-			email: string;
-			avatar?: AvatarConfig | string | null;
-		} | null;
-		_count: {
-			members: number;
-			reports: number;
-		};
-	};
-
-	type ApiDepartmentsResponse = {
-		data: ApiDepartment[];
-		meta: {
-			total: number;
-			page: number;
-			lastPage: number;
-			hasNextPage: boolean;
-			hasPreviousPage: boolean;
-		};
-	};
 
 	const { $api } = useNuxtApp();
 
@@ -73,7 +45,8 @@
 		data: departmentsResponse,
 		pending,
 		error,
-	} = await useAsyncData<ApiDepartmentsResponse>(
+		refresh,
+	} = await useAsyncData<ApiDepartmentsListResponse>(
 		'manager-departments',
 		() =>
 			$api('/departments/list', {
@@ -94,7 +67,7 @@
 	const departments = computed(() => departmentsResponse.value?.data ?? []);
 	const meta = computed(() => departmentsResponse.value?.meta);
 
-	const { data: stats } = await useAsyncData<ApiDepartmentStats>(
+	const { data: stats } = await useAsyncData<ApiDepartmentsStats>(
 		'manager-departments-stats',
 		() => $api('/departments/stats'),
 	);
@@ -109,14 +82,16 @@
 	<div class="space-y-4">
 		<header class="header-section">
 			<div class="w-full md:w-auto">
-				<h1 class="text-h1--super text-center md:text-left leading-none">Áreas</h1>
+				<h1 class="text-h1--super text-center leading-none md:text-left">Áreas</h1>
 				<img
 					src="/decoration/underline-05.svg"
 					alt=""
 					aria-hidden="true"
-					class="w-52 pointer-events-none select-none dark:invert mx-auto md:m-0"
+					class="pointer-events-none mx-auto w-52 select-none md:m-0 dark:invert"
 				/>
-				<p class="text-label text-center font-bold text-on-surface-variant md:text-left mt-2">
+				<p
+					class="text-label mt-2 text-center font-bold text-on-surface-variant md:text-left"
+				>
 					Administra los lugares del CUCSur.
 				</p>
 			</div>
@@ -256,23 +231,35 @@
 			<!-- Loading State -->
 			<div
 				v-if="pending && departments.length === 0"
-				class="py-8 text-center text-on-surface-variant"
+				class="flex items-center justify-center gap-2 py-12 text-center text-on-surface-variant"
 			>
-				Cargando áreas...
+				<Icon icon="line-md:loading-loop" class="text-2xl" />
+				<span class="font-display font-medium">Cargando áreas...</span>
 			</div>
 
 			<!-- Error State -->
-			<div v-else-if="error" class="py-8 text-center font-bold text-danger">
-				No se pudo cargar la lista de áreas.
-			</div>
+			<ErrorState
+				v-else-if="error"
+				message="Ocurrió un problema al cargar las áreas."
+				@retry="refresh"
+			/>
 
 			<!-- Empty State -->
-			<div
-				v-else-if="departments.length === 0"
-				class="py-8 text-center text-on-surface-variant"
-			>
-				No hay áreas registradas.
-			</div>
+			<EmptyState
+				v-else-if="departments.length === 0 && !pending"
+				:title="
+					hasActiveFilters
+						? 'Sin resultados para estos filtros'
+						: 'No hay áreas registradas'
+				"
+				:description="
+					hasActiveFilters
+						? 'Prueba modificando o eliminando los filtros seleccionados.'
+						: 'Aún no hay áreas registradas. Crea la primera para comenzar.'
+				"
+				:action-label="hasActiveFilters ? 'Limpiar filtros' : undefined"
+				@action="clearAllFilters"
+			/>
 
 			<!-- Cards Grid -->
 			<div
@@ -280,101 +267,7 @@
 				class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
 				:class="{ 'pointer-events-none opacity-50': pending }"
 			>
-				<div
-					v-for="dept in departments"
-					:key="dept.id"
-					class="box flex cursor-pointer flex-col justify-between rounded-xl bg-surface-container-high p-4 transition-colors hover:bg-sch-hover"
-					@click="navigateTo(`/manager/departments/${dept.id}`)"
-				>
-					<div class="space-y-3">
-						<div class="flex items-start justify-between gap-2">
-							<h3 class="text-lg font-bold text-on-surface">{{ dept.name }}</h3>
-							<Chip
-								:icon="
-									DEPARTMENT_VISIBILITY_CONFIG[
-										String(dept.isPublic) as 'true' | 'false'
-									].icon
-								"
-								:label="
-									DEPARTMENT_VISIBILITY_CONFIG[
-										String(dept.isPublic) as 'true' | 'false'
-									].label
-								"
-								:bg-color="
-									DEPARTMENT_VISIBILITY_CONFIG[
-										String(dept.isPublic) as 'true' | 'false'
-									].color
-								"
-								:text-color="
-									DEPARTMENT_VISIBILITY_CONFIG[
-										String(dept.isPublic) as 'true' | 'false'
-									].textColor
-								"
-								class="shrink-0"
-							/>
-						</div>
-
-						<!-- Head Info -->
-						<div class="border-t border-zinc-200 pt-3 dark:border-zinc-800">
-							<p
-								class="mb-2 text-[10px] font-bold tracking-wider text-on-surface-variant uppercase"
-							>
-								Jefe asignado
-							</p>
-							<div v-if="dept.head" class="flex items-center gap-3">
-								<UserAvatar
-									:avatar="dept.head.avatar"
-									size="md"
-									class="shadow-none"
-								/>
-								<div class="min-w-0">
-									<nuxt-link
-										@click.stop="navigateTo(`/manager/users/${dept.head.id}`)"
-										class="truncate font-sans text-sm font-bold text-on-surface underline"
-									>
-										{{ dept.head.name }}
-									</nuxt-link>
-									<p class="truncate text-xs text-on-surface-variant">
-										{{ dept.head.email }}
-									</p>
-								</div>
-							</div>
-							<span v-else class="text-xs text-on-surface-variant italic"
-								>Sin jefe asignado</span
-							>
-						</div>
-					</div>
-
-					<!-- Footer/Stats in Card -->
-					<div
-						class="mt-4 flex items-center justify-between border-t border-zinc-200 pt-3 dark:border-zinc-800"
-					>
-						<div class="flex gap-4">
-							<div class="flex items-center gap-1 text-xs text-on-surface-variant">
-								<Icon icon="ion:people-outline" />
-								<span class="text-xs font-semibold text-on-surface">{{
-									dept._count?.members || 0
-								}}</span>
-								Miembros
-							</div>
-							<div class="flex items-center gap-1 text-xs text-on-surface-variant">
-								<Icon icon="ion:document-text-outline" />
-								<span class="text-xs font-semibold text-on-surface">{{
-									dept._count?.reports || 0
-								}}</span>
-								Reportes
-							</div>
-						</div>
-
-						<button
-							class="btn btn--square h-8 w-8 p-1.5 text-xs"
-							@click.stop="navigateTo(`/manager/departments/${dept.id}`)"
-							title="Ver área"
-						>
-							<Icon icon="ion:eye" />
-						</button>
-					</div>
-				</div>
+				<DepartmentCard v-for="dept in departments" :key="dept.id" :department="dept" />
 			</div>
 
 			<div class="mt-6">

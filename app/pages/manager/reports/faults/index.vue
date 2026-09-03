@@ -67,6 +67,7 @@
 		data: reportsResponse,
 		pending,
 		error,
+		refresh,
 	} = await useAsyncData<ApiReportsResponse>(
 		'manager-faults',
 		() =>
@@ -110,6 +111,7 @@
 
 	const hasActiveFilters = computed(() => {
 		return (
+			searchInput.value.trim() !== '' ||
 			statusFilter.value !== 'all' ||
 			faultTypeFilter.value !== 'all' ||
 			sedeFilter.value !== 'all' ||
@@ -121,6 +123,8 @@
 	});
 
 	function clearAllFilters() {
+		searchInput.value = '';
+		search.value = '';
 		statusFilter.value = 'all';
 		faultTypeFilter.value = 'all';
 		sedeFilter.value = 'all';
@@ -178,15 +182,11 @@
 <template>
 	<div class="space-y-4">
 		<header class="header-section">
-			<div class="w-full md:w-auto mb-5">
-				<h1 class="text-h1--super text-center md:text-left leading-none">Fallas</h1>
-				<img
-					src="/decoration/underline-06.svg"
-					alt=""
-					aria-hidden="true"
-					class="w-60 pointer-events-none select-none dark:invert mx-auto md:m-0"
-				/>
-				<p class="text-label mt-2 text-center font-bold text-on-surface-variant md:text-left">
+			<div class="mb-5 w-full md:w-auto">
+				<h1 class="text-h1--super text-center leading-none md:text-left">Fallas</h1>
+				<p
+					class="text-label mt-2 text-center font-bold text-on-surface-variant md:text-left"
+				>
 					Esto es lo que está pasando en el CUCSur.
 				</p>
 			</div>
@@ -421,8 +421,7 @@
 				<span>Mostrando</span>
 
 				<!-- Category description -->
-				<span v-if="faultTypeFilter === 'all'">todas las fallas</span>
-				<template v-else>
+				<template v-if="faultTypeFilter !== 'all'">
 					<span>fallas de la categoría</span>
 					<span
 						v-if="faultTypeConfig[faultTypeFilter as FaultType]"
@@ -442,6 +441,21 @@
 						</button>
 					</span>
 				</template>
+
+				<!-- Search Filter -->
+				<template v-if="searchInput.trim()">
+					<span v-if="faultTypeFilter === 'all'"
+						>fallas que coinciden con la búsqueda</span
+					>
+					<span v-else>que coinciden con la búsqueda</span>
+					<span class="tag">
+						{{ searchInput }}
+						<button @click="searchInput = ''" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+				<span v-else-if="faultTypeFilter === 'all'">todas las fallas</span>
 
 				<!-- Sede description -->
 				<template v-if="sedeFilter !== 'all'">
@@ -537,21 +551,30 @@
 				>
 					Cargando fallas...
 				</div>
-				<div
+				<ErrorState
 					v-else-if="error"
-					class="box bg-surface-container-high p-8 text-center font-bold text-on-surface-variant"
-				>
-					¡Algo salió mal!
-				</div>
-				<div
+					message="Ocurrió un problema de conexión con el servidor."
+					@retry="refresh"
+				/>
+				<EmptyState
 					v-else-if="reports.length === 0 && !pending"
-					class="box bg-surface-container-high p-8"
-				>
-					<div class="reports__empty-state">
-						<p class="text-body-semibold">Sin fallas reportadas por ahora.</p>
-						<p class="text-label text-on-surface-variant">Crea tu primer reporte.</p>
-					</div>
-				</div>
+					:title="
+						hasActiveFilters
+							? 'Sin resultados para estos filtros'
+							: 'Sin fallas reportadas por ahora'
+					"
+					:description="
+						hasActiveFilters
+							? 'Prueba modificando o eliminando los filtros seleccionados.'
+							: 'Aún no hay fallas registradas. Reporta la primera para comenzar.'
+					"
+					:action-label="hasActiveFilters ? 'Limpiar filtros' : 'Reportar una falla'"
+					@action="
+						hasActiveFilters
+							? clearAllFilters()
+							: navigateTo('/manager/reports/faults/new')
+					"
+				/>
 				<ReportCard v-for="reporte in reports" :key="reporte.id" :reporte="reporte" />
 			</div>
 
@@ -652,20 +675,33 @@
 							</td>
 						</tr>
 						<tr v-else-if="error">
-							<td
-								colspan="12"
-								class="py-8 text-center font-bold text-on-surface-variant"
-							>
-								¡Algo salió mal!
+							<td colspan="12">
+								<ErrorState
+									message="Ocurrió un problema de conexión con el servidor."
+									@retry="refresh"
+								/>
 							</td>
 						</tr>
 						<tr v-else-if="reports.length === 0 && !pending">
 							<td colspan="12">
-								<div class="reports__empty-state">
-									<p class="text-body-semibold">
-										Sin fallas reportadas por ahora.
-									</p>
-								</div>
+								<EmptyState
+									:title="
+										hasActiveFilters
+											? 'Sin resultados para estos filtros'
+											: 'Sin fallas reportadas por ahora'
+									"
+									:description="
+										hasActiveFilters
+											? 'Prueba modificando o eliminando los filtros seleccionados.'
+											: 'Aún no hay fallas registradas. Reporta la primera para comenzar.'
+									"
+									:action-label="hasActiveFilters ? 'Limpiar filtros' : 'Reportar una falla'"
+									@action="
+										hasActiveFilters
+											? clearAllFilters()
+											: navigateTo('/manager/reports/faults/new')
+									"
+								/>
 							</td>
 						</tr>
 						<tr
@@ -820,9 +856,6 @@
 	/* --- Reports Block --- */
 	.reports {
 		@apply flex flex-col gap-4 rounded-3xl bg-surface-container p-4 shadow-sm;
-	}
-	.reports__empty-state {
-		@apply flex flex-col items-center gap-2 py-14 text-center;
 	}
 
 	/* --- Stats Block --- */

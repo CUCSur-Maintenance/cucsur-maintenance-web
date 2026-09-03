@@ -134,7 +134,7 @@
 			</div>
 
 			<p
-				class="flex mt-4 items-start gap-2 rounded-xl bg-surface-container-high text-xs text-on-surface-variant"
+				class="mt-4 flex items-start gap-2 rounded-xl bg-surface-container-high text-xs text-on-surface-variant"
 			>
 				<Icon icon="ion:information-circle-outline" class="mt-0.5 shrink-0 text-lg" />
 				La exportación puede tardar unos segundos si hay muchos reportes.

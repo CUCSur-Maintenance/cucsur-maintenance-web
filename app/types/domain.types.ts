@@ -65,5 +65,7 @@ export enum TechnicianSpecialty {
 	PLUMBING = 'PLUMBING',
 	HVAC = 'HVAC',
 	COMPUTER = 'COMPUTER',
+	CLEANING = 'CLEANING',
+	GARDENING = 'GARDENING',
 	GENERAL = 'GENERAL',
 }

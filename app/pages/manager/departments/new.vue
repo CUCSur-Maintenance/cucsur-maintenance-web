@@ -3,6 +3,7 @@
 	import { ref, watch } from 'vue';
 	import z from 'zod';
 	import type { HeadCandidate } from '~/components/department/DepartmentHeadSelectModal.vue';
+	import type { ApiCreateDepartmentResponse } from '~/types/departments.types';
 
 	definePageMeta({ layout: 'manager' });
 	useHead({ title: 'Crear Área' });
@@ -105,7 +106,7 @@
 
 		loading.value = true;
 		try {
-			await $api('/departments/create', {
+			const response = await $api<ApiCreateDepartmentResponse>('/departments/create', {
 				method: 'POST',
 				body: {
 					name: name.value,
@@ -114,7 +115,7 @@
 					headUserId: selectedHead.value?.id || null,
 				},
 			});
-			navigateTo('/manager/departments');
+			navigateTo(`/manager/departments/${response.id}`);
 		} catch (err: any) {
 			console.error(err);
 			errorMessage.value = err.data?.message || 'Error al crear el área.';

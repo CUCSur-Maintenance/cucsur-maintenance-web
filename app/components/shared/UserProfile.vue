@@ -4,7 +4,7 @@
 	import { useForm } from 'vee-validate';
 	import AvatarEditorModal from '~/components/avatar/AvatarEditorModal.vue';
 	import { useAuthStore } from '~/stores/auth';
-	import { Role, TechnicianSpecialty } from '~/types/domain.types';
+	import { Role } from '~/types/domain.types';
 	import { ROLE_CONFIG, TECHNICIAN_SPECIALTY_CONFIG, USER_STATUS_CONFIG } from '~/utils/labels';
 
 	import type { AvatarConfig } from '~/constants/avatarConfig';
@@ -21,10 +21,10 @@
 	const roleConfig = computed(() =>
 		user.value ? ROLE_CONFIG[user.value.role as Role] : undefined,
 	);
-	const specialtyConfig = computed(() =>
-		user.value
-			? TECHNICIAN_SPECIALTY_CONFIG[user.value.specialty as TechnicianSpecialty]
-			: undefined,
+	const specialtyConfigs = computed(() =>
+		(user.value?.specialties ?? [])
+			.map((specialty) => TECHNICIAN_SPECIALTY_CONFIG[specialty])
+			.filter(Boolean),
 	);
 	const statusConfig = computed(() =>
 		user.value
@@ -176,13 +176,6 @@
 						/>
 						<span v-else class="text-sm text-on-surface-variant italic">Sin rol</span>
 						<Chip
-							v-if="specialtyConfig"
-							:icon="specialtyConfig.icon"
-							:label="specialtyConfig.label"
-							:bg-color="specialtyConfig.color"
-							:text-color="specialtyConfig.textColor"
-						/>
-						<Chip
 							v-if="statusConfig"
 							:icon="statusConfig.icon"
 							:label="statusConfig.label"
@@ -190,7 +183,25 @@
 							:text-color="statusConfig.textColor"
 						/>
 					</div>
-
+					<div
+						v-if="user?.role === Role.TECHNICIAN && specialtyConfigs.length > 0"
+						class="space-y-2"
+					>
+						<p class="text-sm font-bold text-on-surface-variant">Especialidades:</p>
+						<div
+							class="flex flex-wrap items-center justify-center gap-2 sm:justify-start"
+						>
+							<Chip
+								v-for="specialtyConfig in specialtyConfigs"
+								:key="specialtyConfig.icon"
+								:icon="specialtyConfig.icon"
+								:label="specialtyConfig.label"
+								:bg-color="specialtyConfig.color"
+								:text-color="specialtyConfig.textColor"
+								icon-only
+							/>
+						</div>
+					</div>
 					<div
 						class="mt-1 flex flex-wrap items-center justify-center gap-3 sm:justify-start"
 					>

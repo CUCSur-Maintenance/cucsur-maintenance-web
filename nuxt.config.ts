@@ -1,10 +1,13 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 
-import { fileURLToPath } from 'node:url';
-import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const bannerDir = resolve(fileURLToPath(new URL('.', import.meta.url)), 'app/assets/images/banners');
+const bannerDir = resolve(
+	fileURLToPath(new URL('.', import.meta.url)),
+	'app/assets/images/banners',
+);
 
 export default defineNuxtConfig({
 	compatibilityDate: '2025-07-15',

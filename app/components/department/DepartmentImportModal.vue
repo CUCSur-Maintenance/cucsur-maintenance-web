@@ -183,7 +183,7 @@
 					<span class="box bg-brutalist-purple p-2.5 text-2xl">
 						<Icon icon="ion:cloud-upload-outline" />
 					</span>
-					<p class="font-super text-label font-bold text-on-surface">
+					<p class="text-label font-super font-bold text-on-surface">
 						Arrastra tu archivo aquí o haz clic para elegirlo
 					</p>
 					<p class="text-xs text-on-surface-variant">.xlsx · Máximo 2 MB</p>
@@ -267,7 +267,7 @@
 					/>
 				</p>
 				<p
-					class="mt-1.5 flex flex-wrap items-center gap-1.5 text-caption text-on-surface font-bold"
+					class="text-caption mt-1.5 flex flex-wrap items-center gap-1.5 font-bold text-on-surface"
 				>
 					<Icon icon="ion:information-circle-outline" class="inline size-5" />
 					<span>Vacío = </span>
@@ -278,9 +278,7 @@
 						:text-color="DEPARTMENT_VISIBILITY_CONFIG['true'].textColor"
 					/>
 				</p>
-				<p
-					class="mt-1.5 flex flex-wrap items-center gap-1.5 text-on-surface-variant"
-				>
+				<p class="mt-1.5 flex flex-wrap items-center gap-1.5 text-on-surface-variant">
 					<Icon icon="ion:information-circle-outline" class="inline size-5" />
 					<span class="tag">NO</span>
 					<span class="tag">FALSO</span>
@@ -344,8 +342,7 @@
 						icon="ion:checkmark-circle"
 						class="mt-0.5 shrink-0 text-xl text-brutalist-green"
 					/>
-					¡Importación completada! Se crearon {{ result.created }} áreas
-					correctamente.
+					¡Importación completada! Se crearon {{ result.created }} áreas correctamente.
 				</p>
 				<p
 					v-else

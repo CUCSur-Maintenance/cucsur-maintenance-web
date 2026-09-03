@@ -4,6 +4,7 @@
 	import { useForm } from 'vee-validate';
 	import z from 'zod';
 	import { Role, TechnicianSpecialty } from '~/types/domain.types';
+	import { TECHNICIAN_SPECIALTY_CONFIG } from '~/utils/labels';
 
 	definePageMeta({ layout: 'auth' });
 	useHead({ title: 'Registro con Código' });
@@ -15,6 +16,7 @@
 	const isValidated = ref(false);
 	const userRole = ref<Role | null>(null);
 	const deptName = ref('');
+	const specialties = Object.values(TechnicianSpecialty);
 
 	const showPassword = ref(false);
 	const showConfirmPassword = ref(false);
@@ -34,7 +36,7 @@
 						val.endsWith('@academicos.udg.mx'),
 					{ message: 'Debe ingresar un correo institucional válido (red UdeG).' },
 				),
-			specialty: z.enum(TechnicianSpecialty).optional().nullable(),
+			specialties: z.array(z.enum(TechnicianSpecialty)).optional(),
 			password: z
 				.string()
 				.min(6, 'La contraseña debe tener al menos 6 caracteres.')
@@ -46,21 +48,24 @@
 			path: ['confirmPassword'],
 		})
 		.superRefine((data, ctx) => {
-			if (userRole.value === Role.TECHNICIAN && !data.specialty) {
+			if (
+				userRole.value === Role.TECHNICIAN &&
+				(!data.specialties || data.specialties.length === 0)
+			) {
 				ctx.addIssue({
 					code: z.ZodIssueCode.custom,
-					message: 'La especialidad técnica es obligatoria.',
-					path: ['specialty'],
+					message: 'Selecciona al menos una especialidad técnica.',
+					path: ['specialties'],
 				});
 			}
 		});
 
-	const { handleSubmit, errors, defineField, setFieldValue } = useForm({
+	const { handleSubmit, errors, defineField, setFieldValue, setFieldError } = useForm({
 		validationSchema: toTypedSchema(registerSchema),
 		initialValues: {
 			name: '',
 			email: '',
-			specialty: null,
+			specialties: [] as TechnicianSpecialty[],
 			password: '',
 			confirmPassword: '',
 		},
@@ -68,9 +73,22 @@
 
 	const [name] = defineField('name');
 	const [email] = defineField('email');
-	const [specialty] = defineField('specialty');
+	const [selectedSpecialties] = defineField('specialties', {
+		validateOnModelUpdate: false,
+	});
 	const [password] = defineField('password');
 	const [confirmPassword] = defineField('confirmPassword');
+
+	const toggleSpecialty = (specialty: TechnicianSpecialty) => {
+		const current = selectedSpecialties.value || [];
+		const updated = current.includes(specialty)
+			? current.filter((s) => s !== specialty)
+			: [...current, specialty];
+		setFieldValue('specialties', updated, false);
+		if (errors.value.specialties && updated.length > 0) {
+			setFieldError('specialties', undefined);
+		}
+	};
 
 	const validateCode = async () => {
 		isLoading.value = true;
@@ -87,9 +105,9 @@
 
 			userRole.value = res.role;
 			deptName.value = res.departmentName || '';
+			// Reset specialties without triggering immediate validation error
+			setFieldValue('specialties', [], false);
 			isValidated.value = true;
-			// Reset specialty if changing roles
-			setFieldValue('specialty', null);
 		} catch (err: any) {
 			console.error('Error al validar código:', err);
 			errorMessage.value = err.data?.message || 'El código de acceso no es válido.';
@@ -110,7 +128,8 @@
 					email: values.email.toLowerCase().trim(),
 					password: values.password,
 					accessCode: activationCode.value.trim(),
-					specialty: userRole.value === Role.TECHNICIAN ? values.specialty : undefined,
+					specialties:
+						userRole.value === Role.TECHNICIAN ? values.specialties : undefined,
 				},
 			});
 
@@ -291,30 +310,48 @@
 					</Transition>
 				</div>
 
-				<!-- Especialidad solo para Técnicos -->
-				<div v-if="userRole === Role.TECHNICIAN" class="mb-4">
-					<label class="input-label"
-						>Especialidad Técnica<span class="text-danger">*</span></label
+				<!-- Especialidades solo para Técnicos -->
+				<div v-if="userRole === Role.TECHNICIAN" class="input-group">
+					<span class="input-label"
+						>Especialidades<span class="text-danger">*</span></span
 					>
-					<select
-						v-model="specialty"
-						class="select mt-1 block"
-						required
-						:disabled="isLoading"
-					>
-						<option value="" disabled selected>Seleccione su especialidad</option>
-						<option v-for="s in Object.values(TechnicianSpecialty)" :key="s" :value="s">
-							{{ s }}
-						</option>
-					</select>
+
+					<div class="flex flex-wrap gap-2">
+						<button
+							v-for="s in specialties"
+							:key="s"
+							type="button"
+							class="tag p-2 transition-all active:shadow-none"
+							:class="{
+								'text-on-surface-variant': !(selectedSpecialties || []).includes(s),
+							}"
+							:style="
+								(selectedSpecialties || []).includes(s)
+									? {
+											backgroundColor: TECHNICIAN_SPECIALTY_CONFIG[s].color,
+											color: TECHNICIAN_SPECIALTY_CONFIG[s].textColor,
+										}
+									: undefined
+							"
+							:disabled="isLoading"
+							@click="toggleSpecialty(s)"
+						>
+							<Icon
+								:icon="TECHNICIAN_SPECIALTY_CONFIG[s].icon"
+								class="shrink-0 text-sm"
+							/>
+							{{ TECHNICIAN_SPECIALTY_CONFIG[s].label }}
+						</button>
+					</div>
+
 					<Transition
 						enter-active-class="transition-all duration-200 ease-out"
 						enter-from-class="opacity-0 -translate-y-1"
 						leave-active-class="transition-all duration-150 ease-in"
 						leave-to-class="opacity-0 -translate-y-1"
 					>
-						<span v-if="errors.specialty" class="input-error mt-1 block">{{
-							errors.specialty
+						<span v-if="errors.specialties" class="input-error mt-1 block">{{
+							errors.specialties
 						}}</span>
 					</Transition>
 				</div>

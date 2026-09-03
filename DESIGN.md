@@ -227,3 +227,19 @@ Base class `.btn` sets `rounded-xl`, `border-2 border-outline`, `font-display fo
 
 - `.report-status-badge`, `.user-status-badge`: Inline status indicator with dot pseudo-element (`::before`).
 - Status modifiers: `--pending-approval` (Yellow dot), `--approved` / `--resolved` / `--active` (Green dot), `--rejected` / `--inactive` (Danger red dot), `--assigned` (Purple dot), `--in-progress` (Primary blue dot), `--cancelled` / `--closed` (Zinc dot).
+
+### Feedback & State Views (Empty & Error States)
+
+Consistent user feedback when data is missing or operations fail:
+
+- **Empty State (`EmptyState.vue` / `.empty-state`):**
+  - **Visuals:** 3D Emojis (`/emojis/hole_3d.png`, `ticket_3d.webp`, etc.) or Iconify badge.
+  - **Structure:** Title (`font-display font-bold`), descriptive explanation (`text-on-surface-variant text-sm`), and Call to Action (`.btn--primary` / `.btn--secondary`).
+  - **Accessibility:** `role="status"` and `aria-live="polite"`.
+  - **Contexts:** Used in tables (`<td colspan="...">`), search filter zero-results, and initial empty dashboards.
+- **Error State (`ErrorState.vue` / `.error-state`):**
+  - **Visuals:** Danger-tinted badge (`bg-danger/15 text-danger border-2 border-outline`) with warning icon.
+  - **Structure:** Error title (`text-danger font-display font-bold`), friendly explanation, and Retry button (`.btn--danger`).
+  - **Accessibility:** `role="alert"` and `aria-live="assertive"`.
+- **Anti "Box in a Box" Rule:** Do not wrap `EmptyState` or `ErrorState` in an extra `.box` when placed inside an existing table or section container. Use clean centered padding (`py-10`).
+

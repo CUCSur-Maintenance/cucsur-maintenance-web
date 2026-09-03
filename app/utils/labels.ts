@@ -99,6 +99,8 @@ export const SPECIALTY_LABELS: Record<TechnicianSpecialty, string> = {
 	[TechnicianSpecialty.PLUMBING]: 'Fontanero',
 	[TechnicianSpecialty.HVAC]: 'Climatización',
 	[TechnicianSpecialty.COMPUTER]: 'Soporte Técnico',
+	[TechnicianSpecialty.CLEANING]: 'Intendencia',
+	[TechnicianSpecialty.GARDENING]: 'Jardinería',
 	[TechnicianSpecialty.GENERAL]: 'Mantenimiento General',
 };
 
@@ -228,6 +230,18 @@ export const TECHNICIAN_SPECIALTY_CONFIG: Record<
 	[TechnicianSpecialty.COMPUTER]: {
 		label: 'Soporte Técnico',
 		icon: 'ion:desktop-outline',
+		color: 'var(--color-brutalist-green)',
+		textColor: '#18181b',
+	},
+	[TechnicianSpecialty.CLEANING]: {
+		label: 'Intendencia',
+		icon: 'ion:color-wand-outline',
+		color: 'var(--color-brutalist-cyan)',
+		textColor: '#18181b',
+	},
+	[TechnicianSpecialty.GARDENING]: {
+		label: 'Jardinería',
+		icon: 'ion:cut-outline',
 		color: 'var(--color-brutalist-green)',
 		textColor: '#18181b',
 	},

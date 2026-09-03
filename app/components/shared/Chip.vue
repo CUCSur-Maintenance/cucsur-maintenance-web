@@ -7,12 +7,14 @@
 			icon?: string;
 			bgColor?: string;
 			textColor?: string;
+			iconOnly?: boolean;
 		}>(),
 		{
 			label: '',
 			icon: '',
 			bgColor: '',
 			textColor: '',
+			iconOnly: false,
 		},
 	);
 
@@ -31,8 +33,11 @@
 </script>
 
 <template>
-	<span class="tag" :class="[bgClass, textClass]" :style="style">
+	<span class="tag" :class="[bgClass, textClass, { 'group relative': iconOnly }]" :style="style">
 		<Icon v-if="icon" :icon="icon" class="shrink-0 text-sm" />
-		<slot>{{ label }}</slot>
+		<slot v-if="!iconOnly">{{ label }}</slot>
+		<span v-if="iconOnly && label" class="chip-tooltip" role="tooltip">
+			{{ label }}
+		</span>
 	</span>
 </template>

@@ -79,6 +79,7 @@
 		data: reportsResponse,
 		pending,
 		error,
+		refresh,
 	} = await useAsyncData<ApiReportsResponse>(
 		'member-reports',
 		() =>
@@ -122,6 +123,7 @@
 
 	const hasActiveFilters = computed(() => {
 		return (
+			searchInput.value.trim() !== '' ||
 			statusFilter.value !== 'all' ||
 			faultTypeFilter.value !== 'all' ||
 			serviceTypeFilter.value !== 'all' ||
@@ -133,6 +135,8 @@
 	});
 
 	function clearAllFilters() {
+		searchInput.value = '';
+		search.value = '';
 		statusFilter.value = 'all';
 		faultTypeFilter.value = 'all';
 		serviceTypeFilter.value = 'all';
@@ -369,7 +373,7 @@
 				Limpiar
 			</button>
 
-			<!-- Mobile Fault Reports Cards View -->
+			<!-- Mobile Faults Cards View -->
 			<div
 				v-if="activeTab === ReportType.FAULT"
 				class="grid grid-cols-1 gap-4 sm:hidden"
@@ -377,25 +381,33 @@
 			>
 				<div
 					v-if="pending && reports.length === 0"
-					class="box bg-surface-container-high p-8 text-center text-on-surface-variant"
+					class="flex items-center justify-center gap-2 py-12 text-center text-on-surface-variant"
 				>
-					Cargando fallas...
+					<Icon icon="line-md:loading-loop" class="text-2xl" />
+					<span class="font-display font-medium">Cargando fallas...</span>
 				</div>
-				<div
+				<ErrorState
 					v-else-if="error"
-					class="box bg-surface-container-high p-8 text-center font-bold text-on-surface-variant"
-				>
-					¡Algo salió mal!
-				</div>
-				<div
+					message="Ocurrió un problema de conexión con el servidor."
+					@retry="refresh"
+				/>
+				<EmptyState
 					v-else-if="reports.length === 0 && !pending"
-					class="box bg-surface-container-high p-8"
-				>
-					<div class="reports__empty-state">
-						<p class="text-body-semibold">Sin fallas reportadas por ahora.</p>
-						<p class="text-label text-on-surface-variant">Crea tu primer reporte.</p>
-					</div>
-				</div>
+					:title="
+						hasActiveFilters ? 'Sin resultados para estos filtros' : 'Nada por aquí'
+					"
+					:description="
+						hasActiveFilters
+							? 'Prueba modificando o eliminando los filtros seleccionados.'
+							: 'Aún no has reportado ninguna falla. Crea tu primer reporte para comenzar.'
+					"
+					:action-label="hasActiveFilters ? 'Limpiar filtros' : 'Reportar una falla'"
+					@action="
+						hasActiveFilters
+							? clearAllFilters()
+							: navigateTo('/member/reports/new-fault')
+					"
+				/>
 				<ReportCard v-for="reporte in reports" :key="reporte.id" :reporte="reporte" />
 			</div>
 
@@ -407,24 +419,33 @@
 			>
 				<div
 					v-if="pending && reports.length === 0"
-					class="box p-8 text-center text-on-surface-variant"
+					class="flex items-center justify-center gap-2 py-12 text-center text-on-surface-variant"
 				>
-					Cargando solicitudes...
+					<Icon icon="line-md:loading-loop" class="text-2xl" />
+					<span class="font-display font-medium">Cargando solicitudes...</span>
 				</div>
-				<div
+				<ErrorState
 					v-else-if="error"
-					class="box p-8 text-center font-bold text-on-surface-variant"
-				>
-					¡Algo salió mal!
-				</div>
-				<div v-else-if="reports.length === 0 && !pending" class="box p-8">
-					<div class="reports__empty-state">
-						<p class="text-body-semibold">Sin solicitudes de servicio por ahora.</p>
-						<p class="text-label text-on-surface-variant">
-							Crea tu primer reporte de servicio usando el botón de arriba.
-						</p>
-					</div>
-				</div>
+					message="Ocurrió un problema de conexión con el servidor."
+					@retry="refresh"
+				/>
+				<EmptyState
+					v-else-if="reports.length === 0 && !pending"
+					:title="
+						hasActiveFilters
+							? 'Sin resultados para estos filtros'
+							: 'Sin solicitudes de servicio por ahora'
+					"
+					:description="
+						hasActiveFilters
+							? 'Prueba modificando o eliminando los filtros seleccionados.'
+							: 'Aún no has solicitado ningún servicio. Crea tu primera solicitud para comenzar.'
+					"
+					:action-label="hasActiveFilters ? 'Limpiar filtros' : 'Solicitar un servicio'"
+					@action="
+						hasActiveFilters ? clearAllFilters() : navigateTo('/member/new-service')
+					"
+				/>
 				<ReportCard v-for="reporte in reports" :key="reporte.id" :reporte="reporte" />
 			</div>
 
@@ -511,28 +532,43 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': pending }">
 						<tr v-if="pending && reports.length === 0">
-							<td colspan="8" class="py-8 text-center text-on-surface-variant">
-								Cargando fallas...
+							<td colspan="8" class="py-12 text-center text-on-surface-variant">
+								<div class="flex items-center justify-center gap-2">
+									<Icon icon="line-md:loading-loop" class="text-2xl" />
+									<span class="font-display font-medium">Cargando fallas...</span>
+								</div>
 							</td>
 						</tr>
 						<tr v-else-if="error">
-							<td
-								colspan="8"
-								class="py-8 text-center font-bold text-on-surface-variant"
-							>
-								¡Algo salió mal!
+							<td colspan="8">
+								<ErrorState
+									message="Ocurrió un problema de conexión con el servidor."
+									@retry="refresh"
+								/>
 							</td>
 						</tr>
 						<tr v-else-if="reports.length === 0 && !pending">
 							<td colspan="8">
-								<div class="reports__empty-state">
-									<p class="text-body-semibold">
-										Sin fallas reportadas por ahora.
-									</p>
-									<p class="text-label text-on-surface-variant">
-										Crea tu primer reporte.
-									</p>
-								</div>
+								<EmptyState
+									:title="
+										hasActiveFilters
+											? 'Sin resultados para estos filtros'
+											: 'Nada por aquí'
+									"
+									:description="
+										hasActiveFilters
+											? 'Prueba modificando o eliminando los filtros seleccionados.'
+											: 'Aún no has reportado ninguna falla. Crea tu primer reporte para comenzar.'
+									"
+									:action-label="
+										hasActiveFilters ? 'Limpiar filtros' : 'Reportar una falla'
+									"
+									@action="
+										hasActiveFilters
+											? clearAllFilters()
+											: navigateTo('/member/reports/new-fault')
+									"
+								/>
 							</td>
 						</tr>
 						<tr
@@ -647,26 +683,47 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': pending }">
 						<tr v-if="pending && reports.length === 0">
-							<td colspan="7" class="py-8 text-center text-on-surface-variant">
-								Cargando servicios...
+							<td colspan="7" class="py-12 text-center text-on-surface-variant">
+								<div class="flex items-center justify-center gap-2">
+									<Icon icon="line-md:loading-loop" class="text-2xl" />
+									<span class="font-display font-medium"
+										>Cargando servicios...</span
+									>
+								</div>
 							</td>
 						</tr>
 						<tr v-else-if="error">
-							<td colspan="7" class="py-8 text-center text-danger">
-								No se pudo cargar la lista de servicios.
+							<td colspan="7">
+								<ErrorState
+									message="Ocurrió un problema de conexión con el servidor."
+									@retry="refresh"
+								/>
 							</td>
 						</tr>
 						<tr v-else-if="reports.length === 0 && !pending">
 							<td colspan="7">
-								<div class="reports__empty-state">
-									<p class="text-body-semibold">
-										Sin solicitudes de servicio por ahora.
-									</p>
-									<p class="text-label text-on-surface-variant">
-										Crea tu primer reporte de servicio usando el botón de
-										arriba.
-									</p>
-								</div>
+								<EmptyState
+									:title="
+										hasActiveFilters
+											? 'Sin resultados para estos filtros'
+											: 'Sin solicitudes de servicio por ahora'
+									"
+									:description="
+										hasActiveFilters
+											? 'Prueba modificando o eliminando los filtros seleccionados.'
+											: 'Aún no has solicitado ningún servicio. Crea tu primera solicitud para comenzar.'
+									"
+									:action-label="
+										hasActiveFilters
+											? 'Limpiar filtros'
+											: 'Solicitar un servicio'
+									"
+									@action="
+										hasActiveFilters
+											? clearAllFilters()
+											: navigateTo('/member/new-service')
+									"
+								/>
 							</td>
 						</tr>
 						<tr
@@ -759,8 +816,5 @@
 	/* --- Reports Block --- */
 	.reports {
 		@apply flex flex-col gap-4 rounded-3xl bg-surface-container p-4 shadow-sm;
-	}
-	.reports__empty-state {
-		@apply flex flex-col items-center gap-2 py-14 text-center;
 	}
 </style>

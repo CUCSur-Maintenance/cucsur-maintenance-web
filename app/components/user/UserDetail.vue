@@ -59,10 +59,10 @@
 	const roleConfig = computed(() =>
 		user.value ? ROLE_CONFIG[user.value.role as Role] : undefined,
 	);
-	const specialtyConfig = computed(() =>
-		user.value
-			? TECHNICIAN_SPECIALTY_CONFIG[user.value.specialty as TechnicianSpecialty]
-			: undefined,
+	const specialtyConfigs = computed(() =>
+		(user.value?.specialties ?? [])
+			.map((specialty) => TECHNICIAN_SPECIALTY_CONFIG[specialty])
+			.filter(Boolean),
 	);
 	const userStatusConfig = computed(() =>
 		user.value
@@ -131,18 +131,18 @@
 	const roleSchema = z
 		.object({
 			role: z.enum(Role),
-			specialty: z.enum(TechnicianSpecialty).optional(),
+			specialties: z.array(z.enum(TechnicianSpecialty)).optional(),
 		})
 		.refine(
 			(data) => {
 				if (data.role === Role.TECHNICIAN) {
-					return !!data.specialty;
+					return !!data.specialties?.length;
 				}
 				return true;
 			},
 			{
-				message: 'La especialidad es obligatoria al seleccionar el rol de Técnico',
-				path: ['specialty'],
+				message: 'Selecciona al menos una especialidad para el rol de Técnico',
+				path: ['specialties'],
 			},
 		);
 
@@ -154,40 +154,55 @@
 	} = useForm({ validationSchema: toTypedSchema(roleSchema) });
 
 	const [role, roleProps] = defineRoleField('role');
-	const [specialty, specialtyProps] = defineRoleField('specialty');
+	const [specialties] = defineRoleField('specialties');
 
 	const startEditingRole = () => {
 		roleErrorMsg.value = '';
 		setRoleValues({
 			role: user.value?.role,
-			specialty: (user.value as any)?.specialty || TechnicianSpecialty.GENERAL,
+			specialties: user.value?.specialties ?? [],
 		});
 		isEditingRole.value = true;
 	};
 
 	watch(role, (newRole) => {
-		if (newRole === Role.TECHNICIAN && !specialty.value) {
-			specialty.value = TechnicianSpecialty.GENERAL;
+		if (newRole === Role.TECHNICIAN && !specialties.value?.length) {
+			specialties.value = [TechnicianSpecialty.GENERAL];
 		}
 	});
+
+	const allSpecialties = Object.values(TechnicianSpecialty);
+
+	function toggleSpecialty(spec: TechnicianSpecialty) {
+		const current = specialties.value ?? [];
+		specialties.value = current.includes(spec)
+			? current.filter((s) => s !== spec)
+			: [...current, spec];
+	}
 
 	const cancelEditingRole = () => {
 		roleErrorMsg.value = '';
 		isEditingRole.value = false;
 	};
 
+	const sameSpecialties = (
+		a: TechnicianSpecialty[] | undefined,
+		b: TechnicianSpecialty[] | undefined,
+	) => (a ?? []).length === (b ?? []).length && (a ?? []).every((s) => (b ?? []).includes(s));
+
 	const saveRole = handleRoleSubmit(async (values) => {
 		roleErrorMsg.value = '';
 		if (
 			values.role !== user.value?.role ||
-			values.specialty !== (user.value as any)?.specialty
+			!sameSpecialties(values.specialties, user.value?.specialties)
 		) {
 			try {
 				await $api(`/users/${props.userId}/edit/role`, {
 					method: 'PATCH',
 					body: {
 						role: values.role,
-						specialty: values.role === Role.TECHNICIAN ? values.specialty : undefined,
+						specialties:
+							values.role === Role.TECHNICIAN ? values.specialties : undefined,
 					},
 				});
 				await refresh();
@@ -500,19 +515,32 @@
 						/>
 						<span v-else class="text-sm text-on-surface-variant italic">Sin rol</span>
 						<Chip
-							v-if="specialtyConfig"
-							:icon="specialtyConfig.icon"
-							:label="specialtyConfig.label"
-							:bg-color="specialtyConfig.color"
-							:text-color="specialtyConfig.textColor"
-						/>
-						<Chip
 							v-if="userStatusConfig"
 							:icon="userStatusConfig.icon"
 							:label="userStatusConfig.label"
 							:bg-color="userStatusConfig.color"
 							:text-color="userStatusConfig.textColor"
 						/>
+					</div>
+
+					<div
+						v-if="user?.role === Role.TECHNICIAN && specialtyConfigs.length > 0"
+						class="space-y-2"
+					>
+						<p class="text-sm font-bold text-on-surface-variant">Especialidades:</p>
+						<div
+							class="flex flex-wrap items-center justify-center gap-2 sm:justify-start"
+						>
+							<Chip
+								v-for="specialtyConfig in specialtyConfigs"
+								:key="specialtyConfig.icon"
+								:icon="specialtyConfig.icon"
+								:label="specialtyConfig.label"
+								:bg-color="specialtyConfig.color"
+								:text-color="specialtyConfig.textColor"
+								icon-only
+							/>
+						</div>
 					</div>
 
 					<div
@@ -710,7 +738,7 @@
 				<div class="mt-6 flex justify-end gap-2 pt-4">
 					<button
 						type="button"
-						class="btn btn--secondary uppercase"
+						class="btn btn--nothing uppercase"
 						@click="cancelEditingAccount"
 					>
 						Cancelar
@@ -748,14 +776,19 @@
 					<span class="font-bold text-on-surface-variant">Rol Actual</span>
 					<p class="text-base font-medium">{{ ROLE_LABELS[user?.role as Role] }}</p>
 				</div>
-				<div v-if="user?.role === Role.TECHNICIAN && (user as any)?.specialty">
+				<div v-if="user?.role === Role.TECHNICIAN && user?.specialties?.length">
 					<span class="font-bold text-on-surface-variant">Especialidad</span>
-					<p class="text-base font-medium">
-						{{
-							SPECIALTY_LABELS[(user as any).specialty as TechnicianSpecialty] ||
-							(user as any).specialty
-						}}
-					</p>
+					<div class="mt-1 flex flex-wrap gap-1.5">
+						<Chip
+							v-for="spec in user.specialties"
+							:key="spec"
+							:icon="TECHNICIAN_SPECIALTY_CONFIG[spec]?.icon"
+							:label="SPECIALTY_LABELS[spec] || spec"
+							:bg-color="TECHNICIAN_SPECIALTY_CONFIG[spec]?.color"
+							:text-color="TECHNICIAN_SPECIALTY_CONFIG[spec]?.textColor"
+							icon-only
+						/>
+					</div>
 				</div>
 			</div>
 
@@ -773,25 +806,35 @@
 						</select>
 					</div>
 
-					<div v-if="role === Role.TECHNICIAN" class="input-group mb-0 max-w-sm">
-						<label class="input-label">Especialidad del Técnico<span>*</span></label>
-						<select
-							id="specialty"
-							v-model="specialty"
-							v-bind="specialtyProps"
-							class="select w-full"
-						>
-							<option value="" disabled>Selecciona una especialidad...</option>
-							<option
-								v-for="(specLabel, specKey) in SPECIALTY_LABELS"
-								:key="specKey"
-								:value="specKey"
+					<div v-if="role === Role.TECHNICIAN" class="input-group mb-0">
+						<label class="input-label">Especialidades del Técnico<span>*</span></label>
+						<div class="flex flex-wrap gap-2">
+							<button
+								v-for="spec in allSpecialties"
+								:key="spec"
+								type="button"
+								class="tag p-2 transition-all active:shadow-none"
+								:class="{ 'text-on-surface-variant': !specialties?.includes(spec) }"
+								:style="
+									specialties?.includes(spec)
+										? {
+												backgroundColor:
+													TECHNICIAN_SPECIALTY_CONFIG[spec].color,
+												color: TECHNICIAN_SPECIALTY_CONFIG[spec].textColor,
+											}
+										: {}
+								"
+								@click="toggleSpecialty(spec)"
 							>
-								{{ specLabel }}
-							</option>
-						</select>
-						<span v-if="roleErrors.specialty" class="input-error">
-							{{ roleErrors.specialty }}
+								<Icon
+									:icon="TECHNICIAN_SPECIALTY_CONFIG[spec].icon"
+									class="shrink-0 text-sm"
+								/>
+								{{ TECHNICIAN_SPECIALTY_CONFIG[spec].label }}
+							</button>
+						</div>
+						<span v-if="roleErrors.specialties" class="input-error">
+							{{ roleErrors.specialties }}
 						</span>
 					</div>
 				</div>
@@ -852,7 +895,7 @@
 				<div class="mt-6 flex justify-end gap-2 pt-4">
 					<button
 						type="button"
-						class="btn btn--secondary uppercase"
+						class="btn btn--nothing uppercase"
 						@click="cancelEditingRole"
 					>
 						Cancelar
@@ -908,7 +951,7 @@
 
 						<button
 							type="button"
-							class="btn btn--secondary btn--square"
+							class="btn btn--square"
 							@click="isDepartmentModalOpen = true"
 						>
 							<Icon icon="ion:swap-horizontal-outline" :width="20" :height="20" />
@@ -950,7 +993,7 @@
 				<div class="mt-6 flex justify-end gap-2 pt-4">
 					<button
 						type="button"
-						class="btn btn--secondary uppercase"
+						class="btn btn--nothing uppercase"
 						@click="cancelEditingDepartment"
 					>
 						Cancelar
@@ -1364,7 +1407,10 @@
 							</td>
 							<td>
 								<Chip
-									v-if="reporte.impact && IMPACT_CONFIG[reporte.impact as ImpactLevel]"
+									v-if="
+										reporte.impact &&
+										IMPACT_CONFIG[reporte.impact as ImpactLevel]
+									"
 									:label="
 										IMPACT_LABELS[reporte.impact as ImpactLevel] ||
 										reporte.impact
@@ -1424,9 +1470,7 @@
 									<template #option="{ option, optionKey }">
 										<Chip
 											v-if="serviceTypeConfig[optionKey as ServiceType]"
-											:icon="
-												serviceTypeConfig[optionKey as ServiceType].icon
-											"
+											:icon="serviceTypeConfig[optionKey as ServiceType].icon"
 											:label="option"
 											:bg-color="
 												serviceTypeConfig[optionKey as ServiceType].color
@@ -1516,9 +1560,7 @@
 									:icon="
 										serviceTypeConfig[reporte.serviceType as ServiceType].icon
 									"
-									:label="
-										SERVICE_TYPE_LABELS[reporte.serviceType as ServiceType]
-									"
+									:label="SERVICE_TYPE_LABELS[reporte.serviceType as ServiceType]"
 									:bg-color="
 										serviceTypeConfig[reporte.serviceType as ServiceType].color
 									"

@@ -2,8 +2,10 @@
 	import { Icon } from '@iconify/vue';
 	import { toTypedSchema } from '@vee-validate/zod';
 	import { useForm } from 'vee-validate';
-	import z from 'zod';
+	import { registerSchema } from '~/schemas/auth.zod';
+	import type { ApiSuccessResponse } from '~/types/common.types';
 	import { Role } from '~/types/domain.types';
+	import type { ApiUser } from '~/types/users.types';
 
 	definePageMeta({ layout: 'auth' });
 	useHead({ title: '¡Regístrate!' });
@@ -35,32 +37,6 @@
 	);
 
 	const departments = computed(() => departmentsResponse.value ?? []);
-
-	const registerSchema = z
-		.object({
-			name: z.string().min(1, 'El nombre completo es obligatorio.'),
-			email: z
-				.email('El correo electrónico no es válido.')
-				.min(1, 'El correo electrónico es obligatorio.')
-				.refine(
-					(val) =>
-						val.endsWith('@cucsur.udg.mx') ||
-						val.endsWith('@alumnos.udg.mx') ||
-						val.endsWith('@academicos.udg.mx'),
-					{ message: 'Debe ingresar un correo institucional válido (red UdeG).' },
-				),
-			departmentId: z.string().optional(),
-			enrollmentCode: z.string().optional(),
-			password: z
-				.string()
-				.min(6, 'La contraseña debe tener al menos 6 caracteres.')
-				.min(1, 'La contraseña es obligatoria.'),
-			confirmPassword: z.string().min(1, 'La confirmación de contraseña es obligatoria.'),
-		})
-		.refine((data) => data.password === data.confirmPassword, {
-			message: 'Las contraseñas no coinciden.',
-			path: ['confirmPassword'],
-		});
 
 	const { handleSubmit, errors, defineField, validateField, setFieldValue } = useForm({
 		validationSchema: toTypedSchema(registerSchema),
@@ -130,7 +106,7 @@
 		errorMessage.value = '';
 
 		try {
-			await $api('/auth/register', {
+			await $api<ApiSuccessResponse>('/auth/register', {
 				method: 'POST',
 				body: {
 					name: values.name.trim(),
@@ -146,7 +122,7 @@
 			});
 
 			// Auto-login
-			const data = await $api<{ token: string; user: any }>('/auth/login', {
+			const data = await $api<{ token: string; user: ApiUser }>('/auth/login', {
 				method: 'POST',
 				body: {
 					email: values.email.toLowerCase().trim(),

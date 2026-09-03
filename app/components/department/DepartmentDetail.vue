@@ -7,11 +7,16 @@
 	import type { HeadCandidate } from '~/components/department/DepartmentHeadSelectModal.vue';
 	import ReportCard from '~/components/reports/ReportCard.vue';
 	import UserCard from '~/components/user/UserCard.vue';
-	import type { AvatarConfig } from '~/constants/avatarConfig';
 	import { DEFAULT_BANNER_ID, getBannerById } from '~/constants/banners';
 	import { formatDateShort } from '~/lib/utils';
 	import { useAuthStore } from '~/stores/auth';
-	import type { ApiResponse } from '~/types/api';
+	import type {
+		ApiDepartment,
+		ApiResponse,
+		ApiSuccessResponse,
+		ApiUpdateDepartmentRequest,
+		ApiUser,
+	} from '~/types/api';
 	import {
 		Campus,
 		FaultType,
@@ -61,36 +66,6 @@
 	const [isPublic, isPublicProps] = defineField('isPublic');
 	const [enrollmentCode, enrollmentCodeProps] = defineField('enrollmentCode');
 	const [requiresApproval] = defineField('requiresApproval');
-
-	type ApiUser = {
-		id: string;
-		name: string;
-		email: string;
-		role: Role;
-		isActive: boolean;
-		avatar?: string | null;
-	};
-
-	type ApiDepartment = {
-		id: string;
-		name: string;
-		isPublic: boolean;
-		enrollmentCode: string | null;
-		bannerId: string | null;
-		createdAt: string;
-		requiresApproval: boolean;
-		head: {
-			id: string;
-			name: string;
-			email: string;
-			role: string;
-			avatar?: AvatarConfig | string | null;
-		} | null;
-		_count: {
-			members: number;
-			reports: number;
-		};
-	};
 
 	type ApiMembersResponse = ApiResponse<ApiUser>;
 
@@ -358,18 +333,18 @@
 	const saveChanges = handleSubmit(async (values) => {
 		if (!department.value) return;
 
-		const payload: Record<string, any> = {};
+		const payload: ApiUpdateDepartmentRequest = {};
 
 		if (values.name !== initialData.value.name) payload.name = values.name;
 		if (values.isPublic !== initialData.value.isPublic) payload.isPublic = values.isPublic;
 		if (values.enrollmentCode !== initialData.value.enrollmentCode)
-			payload.enrollmentCode = values.enrollmentCode;
+			payload.enrollmentCode = values.enrollmentCode ?? undefined;
 		if (values.requiresApproval !== initialData.value.requiresApproval)
 			payload.requiresApproval = values.requiresApproval;
 
 		const initialHeadId = initialData.value.head?.id ?? null;
 		const currentHeadId = selectedHead.value?.id ?? null;
-		if (currentHeadId !== initialHeadId) payload.headUserId = currentHeadId;
+		if (currentHeadId !== initialHeadId) payload.headUserId = currentHeadId ?? undefined;
 
 		if (Object.keys(payload).length === 0) {
 			isEditing.value = false;
@@ -377,7 +352,7 @@
 		}
 
 		try {
-			await $api(`/departments/${props.departmentId}/edit`, {
+			await $api<ApiSuccessResponse>(`/departments/${props.departmentId}/edit`, {
 				method: 'PATCH',
 				body: payload,
 			});
@@ -414,7 +389,7 @@
 
 	async function saveBanner(bannerId: string | null) {
 		try {
-			await $api(`/departments/${props.departmentId}/edit`, {
+			await $api<ApiSuccessResponse>(`/departments/${props.departmentId}/edit`, {
 				method: 'PATCH',
 				body: { bannerId },
 			});

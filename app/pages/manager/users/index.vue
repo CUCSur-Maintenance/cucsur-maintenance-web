@@ -36,11 +36,16 @@
 
 	const hasActiveFilters = computed(() => {
 		return (
-			role.value !== 'all' || statusFilter.value !== 'all' || specialtyFilter.value !== 'all'
+			searchInput.value.trim() !== '' ||
+			role.value !== 'all' ||
+			statusFilter.value !== 'all' ||
+			specialtyFilter.value !== 'all'
 		);
 	});
 
 	function clearAllFilters() {
+		searchInput.value = '';
+		search.value = '';
 		role.value = 'all';
 		statusFilter.value = 'all';
 		specialtyFilter.value = 'all';
@@ -129,14 +134,8 @@
 	<div class="space-y-4">
 		<header class="flex flex-wrap items-start justify-between gap-4 px-2">
 			<div class="w-full md:w-auto">
-				<div class="flex gap-1 items-center justify-center">
-					<h1 class="text-h1--super text-center md:text-left leading-none">Usuarios</h1>
-					<img
-						src="/decoration/highlight-02.svg"
-						alt=""
-						aria-hidden="true"
-						class="pointer-events-none w-8 select-none dark:invert"
-					/>
+				<div class="flex items-center justify-center gap-1">
+					<h1 class="text-h1--super text-center leading-none md:text-left">Usuarios</h1>
 				</div>
 				<p class="text-label text-center font-bold text-on-surface-variant md:text-left">
 					Administra los usuarios de la aplicación.
@@ -231,6 +230,17 @@
 			>
 				<span class="font-bold text-on-surface-variant">Filtros:</span>
 				<span>Mostrando</span>
+
+				<!-- Search Filter -->
+				<template v-if="searchInput.trim()">
+					<span>usuarios que coinciden con la búsqueda</span>
+					<span class="tag">
+						{{ searchInput }}
+						<button @click="searchInput = ''" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
 
 				<!-- Role Filter -->
 				<template v-if="role !== 'all'">
@@ -332,23 +342,33 @@
 				>
 					Cargando usuarios...
 				</div>
-				<div
+				<ErrorState
 					v-else-if="error"
-					class="box bg-surface-container-high p-8 text-center font-bold text-on-surface-variant"
-				>
-					¡Algo salió mal!
-				</div>
-				<div
+					message="Ocurrió un problema de conexión con el servidor."
+					@retry="refresh"
+				/>
+				<EmptyState
 					v-else-if="users.length === 0 && !pending"
-					class="box bg-surface-container-high p-8 text-center text-on-surface-variant"
-				>
-					No hay usuarios registrados.
-				</div>
+					:title="
+						hasActiveFilters
+							? 'Sin resultados para estos filtros'
+							: 'No hay usuarios registrados'
+					"
+					:description="
+						hasActiveFilters
+							? 'Prueba modificando o eliminando los filtros seleccionados.'
+							: 'Aún no hay usuarios registrados. Crea el primer usuario para comenzar.'
+					"
+					:action-label="hasActiveFilters ? 'Limpiar filtros' : 'Crear usuario'"
+					@action="
+						hasActiveFilters ? clearAllFilters() : navigateTo('/manager/users/new')
+					"
+				/>
 				<UserCard
 					v-for="user in users"
 					:key="user.id"
 					:user="user"
-					@deactivate="openDeactivateModal"
+					@deactivate="openDeactivateModal(user)"
 					@activate="activateUser"
 				/>
 			</div>
@@ -444,16 +464,33 @@
 							</td>
 						</tr>
 						<tr v-else-if="error">
-							<td
-								colspan="8"
-								class="py-8 text-center font-bold text-on-surface-variant"
-							>
-								¡Algo salió mal!
+							<td colspan="8">
+								<ErrorState
+									message="Ocurrió un problema de conexión con el servidor."
+									@retry="refresh"
+								/>
 							</td>
 						</tr>
 						<tr v-else-if="users.length === 0 && !pending">
-							<td colspan="8" class="py-8 text-center text-on-surface-variant">
-								No hay usuarios registrados.
+							<td colspan="8">
+								<EmptyState
+									:title="
+										hasActiveFilters
+											? 'Sin resultados para estos filtros'
+											: 'No hay usuarios registrados'
+									"
+									:description="
+										hasActiveFilters
+											? 'Prueba modificando o eliminando los filtros seleccionados.'
+											: 'Aún no hay usuarios registrados. Crea el primer usuario para comenzar.'
+									"
+									:action-label="hasActiveFilters ? 'Limpiar filtros' : 'Crear usuario'"
+									@action="
+										hasActiveFilters
+											? clearAllFilters()
+											: navigateTo('/manager/users/new')
+									"
+								/>
 							</td>
 						</tr>
 						<tr
@@ -488,30 +525,22 @@
 								<span v-else class="text-on-surface-variant italic">Sin área</span>
 							</td>
 							<td>
-								<Chip
-									v-if="
-										user.specialty &&
-										TECHNICIAN_SPECIALTY_CONFIG[
-											user.specialty as TechnicianSpecialty
-										]
-									"
-									:icon="
-										TECHNICIAN_SPECIALTY_CONFIG[
-											user.specialty as TechnicianSpecialty
-										].icon
-									"
-									:label="SPECIALTY_LABELS[user.specialty as TechnicianSpecialty]"
-									:bg-color="
-										TECHNICIAN_SPECIALTY_CONFIG[
-											user.specialty as TechnicianSpecialty
-										].color
-									"
-									:text-color="
-										TECHNICIAN_SPECIALTY_CONFIG[
-											user.specialty as TechnicianSpecialty
-										].textColor
-									"
-								/>
+								<div
+									v-if="user.specialties?.length"
+									class="flex flex-wrap items-center gap-1.5"
+								>
+									<Chip
+										v-for="specialty in user.specialties"
+										:key="specialty"
+										:icon="TECHNICIAN_SPECIALTY_CONFIG[specialty].icon"
+										:label="SPECIALTY_LABELS[specialty]"
+										:bg-color="TECHNICIAN_SPECIALTY_CONFIG[specialty].color"
+										:text-color="
+											TECHNICIAN_SPECIALTY_CONFIG[specialty].textColor
+										"
+										icon-only
+									/>
+								</div>
 								<span v-else>—</span>
 							</td>
 							<td>

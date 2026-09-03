@@ -1,12 +1,10 @@
-export type ApiMeta = {
-	total: number;
-	page: number;
-	lastPage: number;
-	hasNextPage: boolean;
-	hasPreviousPage: boolean;
-};
+import type { PaginationMeta } from './pagination.types';
 
 export type ApiResponse<T> = {
 	data: T[];
-	meta: ApiMeta;
+	meta: PaginationMeta;
+};
+
+export type ApiSuccessResponse = {
+	success: boolean;
 };

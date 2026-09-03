@@ -90,6 +90,7 @@
 
 	const hasActiveFilters = computed(() => {
 		return (
+			searchInput.value.trim() !== '' ||
 			statusFilter.value !== 'all' ||
 			serviceTypeFilter.value !== 'all' ||
 			sedeFilter.value !== 'all' ||
@@ -99,6 +100,8 @@
 	});
 
 	function clearAllFilters() {
+		searchInput.value = '';
+		search.value = '';
 		statusFilter.value = 'all';
 		serviceTypeFilter.value = 'all';
 		sedeFilter.value = 'all';
@@ -194,8 +197,7 @@
 				<span>Mostrando</span>
 
 				<!-- Category description -->
-				<span v-if="serviceTypeFilter === 'all'">todas las solicitudes de servicio</span>
-				<template v-else>
+				<template v-if="serviceTypeFilter !== 'all'">
 					<span>solicitudes de la categoría</span>
 					<span
 						v-if="serviceTypeConfig[serviceTypeFilter as ServiceType]"
@@ -216,6 +218,21 @@
 						</button>
 					</span>
 				</template>
+
+				<!-- Search Filter -->
+				<template v-if="searchInput.trim()">
+					<span v-if="serviceTypeFilter === 'all'"
+						>solicitudes que coinciden con la búsqueda</span
+					>
+					<span v-else>que coinciden con la búsqueda</span>
+					<span class="tag">
+						{{ searchInput }}
+						<button @click="searchInput = ''" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
+				<span v-else-if="serviceTypeFilter === 'all'">todas las solicitudes de servicio</span>
 
 				<!-- Sede description -->
 				<template v-if="sedeFilter !== 'all'">
@@ -281,20 +298,27 @@
 				>
 					Cargando solicitudes...
 				</div>
-				<div
+				<ErrorState
 					v-else-if="error"
-					class="box p-8 text-center font-bold text-on-surface-variant"
-				>
-					¡Algo salió mal!
-				</div>
-				<div v-else-if="reports.length === 0 && !pending" class="box p-8">
-					<div class="reports__empty-state">
-						<p class="text-body-semibold">Sin solicitudes de servicio por ahora.</p>
-						<p class="text-label text-on-surface-variant">
-							Crea tu primer reporte de servicio usando el botón de arriba.
-						</p>
-					</div>
-				</div>
+					message="Ocurrió un problema de conexión con el servidor."
+					@retry="refresh"
+				/>
+				<EmptyState
+					v-else-if="reports.length === 0 && !pending"
+					:title="
+						hasActiveFilters
+							? 'Sin resultados para estos filtros'
+							: 'Sin registros archivados'
+					"
+					:description="
+						hasActiveFilters
+							? 'Prueba modificando o eliminando los filtros seleccionados.'
+							: 'Las solicitudes resueltas, canceladas o rechazadas aparecerán en esta sección.'
+					"
+					:icon="'ion:archive-outline'"
+					:action-label="hasActiveFilters ? 'Limpiar filtros' : undefined"
+					@action="clearAllFilters"
+				/>
 				<ReportCard
 					v-for="reporte in visibleReports"
 					:key="reporte.id"
@@ -372,22 +396,30 @@
 							</td>
 						</tr>
 						<tr v-else-if="error">
-							<td colspan="10" class="py-8 text-center font-bold text-danger">
-								No se pudo cargar la lista de servicios en el historial.
+							<td colspan="10">
+								<ErrorState
+									message="Ocurrió un problema de conexión con el servidor."
+									@retry="refresh"
+								/>
 							</td>
 						</tr>
 						<tr v-else-if="reports.length === 0 && !pending">
 							<td colspan="10">
-								<div class="reports__empty-state">
-									<div class="empty-state-icon">
-										<Icon icon="ion:archive-outline" />
-									</div>
-									<p class="text-h3 mt-4">Sin registros archivados</p>
-									<p class="text-sm text-on-surface-variant">
-										Las solicitudes resueltas, canceladas o rechazadas
-										aparecerán en esta sección.
-									</p>
-								</div>
+								<EmptyState
+									:title="
+										hasActiveFilters
+											? 'Sin resultados para estos filtros'
+											: 'Sin registros archivados'
+									"
+									:description="
+										hasActiveFilters
+											? 'Prueba modificando o eliminando los filtros seleccionados.'
+											: 'Las solicitudes resueltas, canceladas o rechazadas aparecerán en esta sección.'
+									"
+									:icon="'ion:archive-outline'"
+									:action-label="hasActiveFilters ? 'Limpiar filtros' : undefined"
+									@action="clearAllFilters"
+								/>
 							</td>
 						</tr>
 						<tr
@@ -554,13 +586,5 @@
 	/* --- Reports Block --- */
 	.reports {
 		@apply flex flex-col gap-4 rounded-3xl bg-surface-container p-4 shadow-sm;
-	}
-
-	.reports__empty-state {
-		@apply flex flex-col items-center justify-center py-16 text-center;
-	}
-
-	.empty-state-icon {
-		@apply flex size-20 items-center justify-center rounded-2xl border-2 border-zinc-900 bg-zinc-100 text-4xl text-zinc-900 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:border-zinc-100 dark:bg-zinc-800 dark:text-zinc-100 dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)];
 	}
 </style>

@@ -1,5 +1,5 @@
 import type { AvatarConfig } from '~/constants/avatarConfig';
-import type { Role } from './domain.types';
+import type { Role, TechnicianSpecialty } from './domain.types';
 
 export type ApiUserSummary = {
 	id: string;
@@ -17,7 +17,7 @@ export type ApiUser = {
 	isActive: boolean;
 	avatar?: AvatarConfig | string | null;
 	departmentId?: string | null;
-	specialty: string | null;
+	specialties: TechnicianSpecialty[];
 	department: {
 		id: string;
 		name: string;
@@ -32,4 +32,12 @@ export type ApiUsersStats = {
 	members?: number;
 	actives: number;
 	inactives: number;
+};
+
+// ==========================================
+// create
+// ==========================================
+export type ApiCreateUserResponse = {
+	success: true;
+	id: string;
 };

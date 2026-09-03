@@ -188,9 +188,7 @@
 	<div class="mx-auto max-w-125">
 		<section class="rounded-3xl bg-surface-container p-6">
 			<header v-if="!generated" class="mb-6 space-y-2">
-				<div
-					class="box mx-auto w-fit bg-brutalist-purple text-white"
-				>
+				<div class="box mx-auto w-fit bg-brutalist-purple text-white">
 					<Icon icon="ion:key" width="42" height="42" />
 				</div>
 				<h1>Claves de Registro</h1>

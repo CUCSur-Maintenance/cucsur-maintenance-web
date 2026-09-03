@@ -155,14 +155,10 @@
 	<div class="space-y-4">
 		<header class="flex flex-wrap items-start justify-between gap-4 px-2">
 			<div class="w-full md:w-auto">
-				<h1 class="text-h1--super text-center md:text-left leading-none">Claves</h1>
-				<img
-					src="/decoration/underline-04.svg"
-					alt=""
-					aria-hidden="true"
-					class="w-60 pointer-events-none select-none dark:invert mx-auto md:m-0"
-				/>
-				<p class="text-label mt-2 text-center font-bold text-on-surface-variant md:text-left">
+				<h1 class="text-h1--super text-center leading-none md:text-left">Claves</h1>
+				<p
+					class="text-label mt-2 text-center font-bold text-on-surface-variant md:text-left"
+				>
 					Gestiona las claves de registro de nuevos
 					<span class="italic">Jefes de Área</span> y
 					<span class="italic">Personal de Mantenimiento</span>.
@@ -331,18 +327,30 @@
 				>
 					Cargando claves de acceso...
 				</div>
-				<div
+				<ErrorState
 					v-else-if="error"
-					class="box p-8 text-center font-bold text-on-surface-variant"
-				>
-					¡Algo salió mal al cargar los datos!
-				</div>
-				<div
+					message="Ocurrió un problema de conexión con el servidor."
+					@retry="refresh"
+				/>
+				<EmptyState
 					v-else-if="codes.length === 0 && !pending"
-					class="box p-8 text-center text-on-surface-variant"
-				>
-					No hay claves de registro creadas con los filtros actuales.
-				</div>
+					:title="
+						hasActiveFilters
+							? 'Sin resultados para estos filtros'
+							: 'No hay claves de registro'
+					"
+					:description="
+						hasActiveFilters
+							? 'Prueba modificando o eliminando los filtros seleccionados.'
+							: 'Aún no has creado ninguna clave de registro. Crea la primera para comenzar.'
+					"
+					:action-label="hasActiveFilters ? 'Limpiar filtros' : 'Crear clave'"
+					@action="
+						hasActiveFilters
+							? clearAllFilters()
+							: navigateTo('/manager/access-codes/new')
+					"
+				/>
 				<div
 					v-for="code in visibleCodes"
 					:key="code.id"
@@ -524,16 +532,33 @@
 							</td>
 						</tr>
 						<tr v-else-if="error">
-							<td
-								colspan="7"
-								class="py-8 text-center font-bold text-on-surface-variant"
-							>
-								¡Algo salió mal al cargar los datos!
+							<td colspan="7">
+								<ErrorState
+									message="Ocurrió un problema de conexión con el servidor."
+									@retry="refresh"
+								/>
 							</td>
 						</tr>
 						<tr v-else-if="codes.length === 0 && !pending">
-							<td colspan="7" class="py-8 text-center text-on-surface-variant">
-								No hay claves de registro creadas con los filtros actuales.
+							<td colspan="7">
+								<EmptyState
+									:title="
+										hasActiveFilters
+											? 'Sin resultados para estos filtros'
+											: 'No hay claves de registro'
+									"
+									:description="
+										hasActiveFilters
+											? 'Prueba modificando o eliminando los filtros seleccionados.'
+											: 'Aún no has creado ninguna clave de registro. Crea la primera para comenzar.'
+									"
+									:action-label="hasActiveFilters ? 'Limpiar filtros' : 'Crear clave'"
+									@action="
+										hasActiveFilters
+											? clearAllFilters()
+											: navigateTo('/manager/access-codes/new')
+									"
+								/>
 							</td>
 						</tr>
 						<tr v-for="code in visibleCodes" :key="code.id" class="cursor-pointer">

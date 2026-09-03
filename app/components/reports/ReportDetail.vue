@@ -431,42 +431,6 @@
 		}
 	}
 
-	const SPECIALTY_CONFIG: Record<
-		TechnicianSpecialty,
-		{ label: string; icon: string; color: string; textColor: string }
-	> = {
-		[TechnicianSpecialty.ELECTRICAL]: {
-			label: 'Eléctrica',
-			icon: 'ion:flash-outline',
-			color: 'var(--color-brutalist-yellow)',
-			textColor: '#18181b',
-		},
-		[TechnicianSpecialty.PLUMBING]: {
-			label: 'Plomería',
-			icon: 'ion:water-outline',
-			color: 'var(--color-brutalist-cyan)',
-			textColor: '#18181b',
-		},
-		[TechnicianSpecialty.HVAC]: {
-			label: 'Climatización',
-			icon: 'ion:snow-outline',
-			color: 'var(--color-brutalist-purple)',
-			textColor: '#ffffff',
-		},
-		[TechnicianSpecialty.COMPUTER]: {
-			label: 'Cómputo',
-			icon: 'ion:desktop-outline',
-			color: 'var(--color-brutalist-green)',
-			textColor: '#18181b',
-		},
-		[TechnicianSpecialty.GENERAL]: {
-			label: 'General',
-			icon: 'ion:construct-outline',
-			color: 'var(--color-brutalist-orange)',
-			textColor: '#18181b',
-		},
-	};
-
 	const isManagerOrTechnician = computed(() => {
 		const role = authStore.user?.role;
 		return role === Role.MANAGER || role === Role.TECHNICIAN;
@@ -1308,7 +1272,7 @@
 					Todos
 				</button>
 				<button
-					v-for="(config, key) in SPECIALTY_CONFIG"
+					v-for="(config, key) in TECHNICIAN_SPECIALTY_CONFIG"
 					:key="key"
 					type="button"
 					class="pill inline-flex items-center gap-1 border-2 border-outline font-bold"
@@ -1378,25 +1342,22 @@
 						</div>
 					</div>
 					<div class="flex items-center gap-2">
-						<span
-							v-if="
-								tech.specialty &&
-								SPECIALTY_CONFIG[tech.specialty as TechnicianSpecialty]
+						<Chip
+							v-for="spec in tech.specialties"
+							:key="spec"
+							:icon="TECHNICIAN_SPECIALTY_CONFIG[spec as TechnicianSpecialty]?.icon"
+							:label="
+								TECHNICIAN_SPECIALTY_CONFIG[spec as TechnicianSpecialty]?.label ||
+								spec
 							"
-							class="inline-flex items-center gap-1 rounded-lg border-2 border-outline px-2 py-0.5 text-[10px] font-bold shadow-[1px_1px_0px_0px_var(--color-shadow)]"
-							:style="{
-								backgroundColor:
-									SPECIALTY_CONFIG[tech.specialty as TechnicianSpecialty].color,
-								color: SPECIALTY_CONFIG[tech.specialty as TechnicianSpecialty]
-									.textColor,
-							}"
-						>
-							<Icon
-								:icon="SPECIALTY_CONFIG[tech.specialty as TechnicianSpecialty].icon"
-								class="text-xs"
-							/>
-							{{ SPECIALTY_CONFIG[tech.specialty as TechnicianSpecialty].label }}
-						</span>
+							:bg-color="
+								TECHNICIAN_SPECIALTY_CONFIG[spec as TechnicianSpecialty]?.color
+							"
+							:text-color="
+								TECHNICIAN_SPECIALTY_CONFIG[spec as TechnicianSpecialty]?.textColor
+							"
+							icon-only
+						/>
 						<Icon
 							v-if="selectedTechnician?.id === tech.id"
 							icon="ion:checkmark-circle"
@@ -1574,7 +1535,7 @@
 		@apply flex flex-col items-center gap-8;
 	}
 	.images__card {
-		@apply flex flex-col items-center gap-2 rounded-xl border-2 border-dashed;
+		@apply flex flex-col items-center gap-2 rounded-xl border-2 border-dashed bg-surface-container;
 		box-shadow: 2px 2px 0px 0px var(--color-shadow);
 	}
 	.images__card--nothing {

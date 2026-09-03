@@ -29,10 +29,12 @@
 	};
 
 	const hasActiveFilters = computed(() => {
-		return role.value !== 'all' || statusFilter.value !== 'all';
+		return searchInput.value.trim() !== '' || role.value !== 'all' || statusFilter.value !== 'all';
 	});
 
 	function clearAllFilters() {
+		searchInput.value = '';
+		search.value = '';
 		role.value = 'all';
 		statusFilter.value = 'all';
 	}
@@ -228,27 +230,36 @@
 			>
 				<div
 					v-if="pending && users.length === 0"
-					class="box bg-surface-container-high p-8 text-center text-on-surface-variant"
+					class="flex items-center justify-center gap-2 py-12 text-center text-on-surface-variant"
 				>
-					Cargando usuarios...
+					<Icon icon="line-md:loading-loop" class="text-2xl" />
+					<span class="font-display font-medium">Cargando usuarios...</span>
 				</div>
-				<div
+				<ErrorState
 					v-else-if="error"
-					class="box bg-surface-container-high p-8 text-center font-bold text-on-surface-variant"
-				>
-					¡Algo salió mal!
-				</div>
-				<div
+					message="Ocurrió un problema al cargar los usuarios."
+					@retry="refresh"
+				/>
+				<EmptyState
 					v-else-if="users.length === 0 && !pending"
-					class="box bg-surface-container-high p-8 text-center text-on-surface-variant"
-				>
-					No hay usuarios registrados.
-				</div>
+					:title="
+						hasActiveFilters
+							? 'Sin resultados para estos filtros'
+							: 'No hay usuarios registrados'
+					"
+					:description="
+						hasActiveFilters
+							? 'Prueba modificando o eliminando los filtros seleccionados.'
+							: 'Aún no hay usuarios en este departamento.'
+					"
+					:action-label="hasActiveFilters ? 'Limpiar filtros' : undefined"
+					@action="clearAllFilters"
+				/>
 				<UserCard
 					v-for="user in users"
 					:key="user.id"
 					:user="user"
-					@deactivate="openDeactivateModal"
+					@deactivate="openDeactivateModal(user)"
 					@activate="activateUser"
 				/>
 			</div>
@@ -304,21 +315,39 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': pending }">
 						<tr v-if="pending && users.length === 0">
-							<td colspan="6" class="py-8 text-center text-on-surface-variant">
-								Cargando usuarios...
+							<td colspan="6" class="py-12 text-center text-on-surface-variant">
+								<div class="flex items-center justify-center gap-2">
+									<Icon icon="line-md:loading-loop" class="text-2xl" />
+									<span class="font-display font-medium"
+										>Cargando usuarios...</span
+									>
+								</div>
 							</td>
 						</tr>
 						<tr v-else-if="error">
-							<td
-								colspan="6"
-								class="py-8 text-center font-bold text-on-surface-variant"
-							>
-								¡Algo salió mal!
+							<td colspan="6">
+								<ErrorState
+									message="Ocurrió un problema al cargar los usuarios."
+									@retry="refresh"
+								/>
 							</td>
 						</tr>
 						<tr v-else-if="users.length === 0 && !pending">
-							<td colspan="6" class="py-8 text-center text-on-surface-variant">
-								No hay usuarios registrados.
+							<td colspan="6">
+								<EmptyState
+									:title="
+										hasActiveFilters
+											? 'Sin resultados para estos filtros'
+											: 'No hay usuarios registrados'
+									"
+									:description="
+										hasActiveFilters
+											? 'Prueba modificando o eliminando los filtros seleccionados.'
+											: 'Aún no hay usuarios en este departamento.'
+									"
+									:action-label="hasActiveFilters ? 'Limpiar filtros' : undefined"
+									@action="clearAllFilters"
+								/>
 							</td>
 						</tr>
 						<tr
