@@ -45,6 +45,15 @@
 
 	const authStore = useAuthStore();
 	const viewerRole = computed(() => (authStore.user?.role as Role) || Role.MEMBER);
+	const router = useRouter();
+
+	function handleBack() {
+		if (typeof window !== 'undefined' && window.history.state?.back) {
+			router.back();
+		} else {
+			navigateTo(viewerRole.value === Role.MANAGER ? '/manager/users' : '/head/users');
+		}
+	}
 
 	const { $api } = useNuxtApp();
 	const {
@@ -473,15 +482,19 @@
 			>
 				<span class="text-sm font-medium text-on-surface-variant">
 					<template v-if="viewerRole === Role.MANAGER">
-						<NuxtLink to="/manager/users" class="underline hover:text-on-surface"
-							>Usuarios</NuxtLink
-						>
+						<NuxtLink
+							to="/manager/users"
+							@click.prevent="handleBack"
+							class="underline hover:text-on-surface cursor-pointer"
+						>Usuarios</NuxtLink>
 						/ {{ user?.name || 'Usuario' }}
 					</template>
 					<template v-else>
-						<NuxtLink to="/head/users" class="underline hover:text-on-surface"
-							>Usuarios</NuxtLink
-						>
+						<NuxtLink
+							to="/head/users"
+							@click.prevent="handleBack"
+							class="underline hover:text-on-surface cursor-pointer"
+						>Usuarios</NuxtLink>
 						/ {{ user?.name || 'Usuario' }}
 					</template>
 				</span>

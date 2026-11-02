@@ -1,6 +1,7 @@
 <script setup lang="ts">
 	import { Icon } from '@iconify/vue';
-	import { useRoute } from 'vue-router';
+	import { useEventListener } from '@vueuse/core';
+	import { useRoute, useRouter } from 'vue-router';
 	import { formatDateShort } from '~/lib/utils';
 	import { useAuthStore } from '~/stores/auth';
 	import type { ApiReport } from '~/types/api';
@@ -59,19 +60,29 @@
 		}
 	});
 
-	const homePath = computed(() => {
-		switch (authStore.user?.role) {
-			case Role.DEPARTMENT_HEAD:
-				return '/head';
-			case Role.TECHNICIAN:
-				return '/technician';
-			case Role.MANAGER:
-				return '/manager';
-			case Role.MEMBER:
-			default:
-				return '/member';
+	const router = useRouter();
+
+	const parentRoute = computed(() => {
+		if (route.path.startsWith('/manager')) {
+			if (!report.value) {
+				return { label: 'Reportes', path: '/manager' };
+			}
+			return report.value.type === ReportType.FAULT
+				? { label: 'Fallas', path: '/manager/reports/faults' }
+				: { label: 'Servicios', path: '/manager/reports/services' };
 		}
+		if (route.path.startsWith('/head')) return { label: 'Reportes', path: '/head' };
+		if (route.path.startsWith('/technician')) return { label: 'Tareas', path: '/technician' };
+		return { label: 'Mis Reportes', path: '/member' };
 	});
+
+	function handleBack() {
+		if (typeof window !== 'undefined' && window.history.state?.back) {
+			router.back();
+		} else {
+			navigateTo(parentRoute.value.path);
+		}
+	}
 
 	const formattedDate = (dateStr: string) => {
 		const date = new Date(dateStr);
@@ -96,6 +107,14 @@
 	const closePreview = () => {
 		previewUrl.value = null;
 	};
+
+	if (import.meta.client) {
+		useEventListener('keydown', (e: KeyboardEvent) => {
+			if (e.key === 'Escape' && previewUrl.value) {
+				closePreview();
+			}
+		});
+	}
 
 	const hasImageError = (url: string | undefined) => {
 		return !!(url && imageErrors.value[url]);
@@ -494,10 +513,11 @@
 		<!-- Navigation -->
 		<div class="flex items-center gap-2 px-1">
 			<NuxtLink
-				:to="homePath"
-				class="text-sm font-medium text-on-surface-variant underline hover:text-on-surface"
+				:to="parentRoute.path"
+				@click.prevent="handleBack"
+				class="cursor-pointer text-sm font-medium text-on-surface-variant underline hover:text-on-surface"
 			>
-				Inicio
+				{{ parentRoute.label }}
 			</NuxtLink>
 			<span class="text-sm text-on-surface-variant">/</span>
 			<span class="text-sm font-medium text-on-surface-variant"
@@ -505,11 +525,7 @@
 			>
 		</div>
 
-		<section v-if="pending" class="flex justify-center py-12">
-			<span class="animate-pulse font-bold text-on-surface-variant"
-				>Cargando detalles del reporte...</span
-			>
-		</section>
+		<ReportDetailSkeleton v-if="pending" />
 
 		<section
 			v-else-if="error"
@@ -521,10 +537,14 @@
 			<p class="error-description">
 				No pudimos cargar la información de este reporte o no tienes permisos para verlo.
 			</p>
-			<NuxtLink :to="homePath" class="btn btn--primary mt-4 uppercase">
-				<Icon icon="ion:home" />
-				Volver al Inicio
-			</NuxtLink>
+			<button
+				type="button"
+				@click="handleBack"
+				class="btn btn--primary mt-4 cursor-pointer uppercase"
+			>
+				<Icon icon="ion:arrow-back" />
+				Volver a {{ parentRoute.label }}
+			</button>
 		</section>
 
 		<div v-else-if="report" class="space-y-8">
@@ -1121,7 +1141,11 @@
 							v-if="report.workLogs && report.workLogs.length > 0"
 							class="relative ml-4 space-y-4 border-l-2 border-dashed border-outline/20 py-2 pl-8"
 						>
-							<div v-for="log in report.workLogs" :key="log.id" class="box mr-0.5">
+							<div
+								v-for="log in report.workLogs"
+								:key="log.id"
+								class="box mr-0.5 bg-surface-container-high"
+							>
 								<!-- Timeline Bullet -->
 								<div
 									class="absolute top-1.5 -left-3 flex h-5 w-5 items-center justify-center rounded-full border-2 border-outline bg-primary shadow-[1px_1px_0px_0px_var(--color-shadow)]"
@@ -1140,10 +1164,11 @@
 										</span>
 									</div>
 
-									<MarkdownViewer
-										:content="log.comment"
-										class="pl-0.5 text-sm font-medium text-on-surface"
-									/>
+									<p
+										class="pl-0.5 text-sm font-medium whitespace-pre-line text-on-surface"
+									>
+										{{ log.comment }}
+									</p>
 
 									<div
 										class="mt-1 flex items-center gap-2 pl-0.5 text-xs text-on-surface-variant"
@@ -1445,10 +1470,13 @@
 			<!-- Comment -->
 			<div class="input-group">
 				<label class="input-label">Descripción<span class="text-danger">*</span></label>
-				<MarkdownTextarea
+				<textarea
 					v-model="workLogComment"
+					name="workLogComment"
+					id="workLogComment"
+					class="textarea min-h-35"
 					placeholder="EJ. En pausa a causa de..., se realizó lo siguiente..."
-				/>
+				></textarea>
 				<span v-if="workLogComment.trim().length > 500" class="input-error mt-1">
 					El comentario es muy largo, máximo 500 caracteres.
 				</span>

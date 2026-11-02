@@ -1,8 +1,29 @@
 <script setup lang="ts">
-	import { useEventListener } from '@vueuse/core';
-	import { computed, onUnmounted, watch } from 'vue';
+	import { Icon } from '@iconify/vue';
+	import { useEventListener, useScroll } from '@vueuse/core';
+	import { computed, onUnmounted, ref, watch } from 'vue';
 
 	const isOpen = defineModel<boolean>({ default: false });
+
+	const bodyRef = ref<HTMLElement | null>(null);
+	const { y: scrollY, arrivedState } = useScroll(bodyRef);
+
+	const canScroll = ref(false);
+
+	function checkCanScroll() {
+		if (bodyRef.value) {
+			canScroll.value = bodyRef.value.scrollHeight > bodyRef.value.clientHeight;
+		}
+	}
+
+	watch(isOpen, (value) => {
+		if (value) {
+			setTimeout(checkCanScroll, 50);
+		}
+	});
+
+	const hasTopShadow = computed(() => canScroll.value && scrollY.value > 2);
+	const hasBottomShadow = computed(() => canScroll.value && !arrivedState.bottom);
 
 	const props = withDefaults(
 		defineProps<{
@@ -86,13 +107,26 @@
 				class="fixed inset-0 z-300 flex items-center justify-center bg-surface-bright/30 px-4 py-8 backdrop-blur-sm"
 				@click="closeOnBackdrop ? close() : null"
 			>
+				<button
+					class="btn btn--nothing btn--square absolute top-4 right-4 text-on-surface"
+					type="button"
+					aria-label="Cerrar"
+					@click="close"
+				>
+					<Icon icon="ion:close" width="20px" height="20px" />
+				</button>
+
 				<div
-					class="modal-content max-h-full w-full overflow-y-auto rounded-3xl bg-surface-dim p-6 shadow-2xl"
+					class="modal-content relative flex max-h-full w-full flex-col overflow-hidden rounded-3xl bg-surface-dim shadow-2xl"
 					:class="sizeClasses"
 					@click.stop
 				>
-					<!-- Header/Title -->
-					<div class="mb-2 flex items-start justify-between gap-4">
+					<!-- Header/Title (Fixed on top) -->
+					<div
+						v-if="title || $slots.header"
+						class="relative z-10 flex shrink-0 items-start justify-between gap-4 p-6 pb-3 transition-shadow duration-200"
+						:class="{ 'shadow-[0_4px_12px_-2px_rgba(0,0,0,0.15)] dark:shadow-[0_4px_12px_-2px_rgba(0,0,0,0.5)]': hasTopShadow }"
+					>
 						<slot name="header">
 							<h3 v-if="title" class="font-super text-xl font-extrabold">
 								{{ title }}
@@ -100,13 +134,25 @@
 						</slot>
 					</div>
 
-					<!-- Body Content -->
-					<div>
+					<!-- Body Content (Scrollable) -->
+					<div
+						ref="bodyRef"
+						class="modal-body flex-1 overflow-y-auto px-6"
+						:class="{
+							'pt-6': !title && !$slots.header,
+							'pb-6': !$slots.footer,
+							'py-2': (title || $slots.header) && $slots.footer,
+						}"
+					>
 						<slot />
 					</div>
 
-					<!-- Footer/Actions -->
-					<div v-if="$slots.footer" class="mt-6 flex justify-end gap-3">
+					<!-- Footer/Actions (Fixed on bottom) -->
+					<div
+						v-if="$slots.footer"
+						class="relative z-10 flex shrink-0 justify-end gap-3 p-6 pt-4 transition-shadow duration-200"
+						:class="{ 'shadow-[0_-4px_12px_-2px_rgba(0,0,0,0.15)] dark:shadow-[0_-4px_12px_-2px_rgba(0,0,0,0.5)]': hasBottomShadow }"
+					>
 						<slot name="footer" />
 					</div>
 				</div>
@@ -116,12 +162,12 @@
 </template>
 
 <style scoped>
-	/* Hide scrollbar on the modal content */
-	.modal-content {
+	/* Hide scrollbar on the modal body */
+	.modal-body {
 		scrollbar-width: none;
 		-ms-overflow-style: none;
 	}
-	.modal-content::-webkit-scrollbar {
+	.modal-body::-webkit-scrollbar {
 		display: none;
 	}
 

@@ -2,12 +2,19 @@
 	import { Icon } from '@iconify/vue';
 	import { cn } from '~/lib/utils';
 
-	const props = defineProps<{
-		label: string;
-		value: string | number;
-		icon: string;
-		iconClass?: string;
-	}>();
+	const props = withDefaults(
+		defineProps<{
+			label: string;
+			value?: string | number;
+			icon: string;
+			iconClass?: string;
+			pending?: boolean;
+		}>(),
+		{
+			value: 0,
+			pending: false,
+		},
+	);
 </script>
 
 <template>
@@ -18,7 +25,8 @@
 				<Icon :icon="icon" />
 			</div>
 		</div>
-		<span class="stat-card__value">{{ value }}</span>
+		<Skeleton v-if="pending" rounded="rounded-lg" class="mt-2 h-9 w-16" />
+		<span v-else class="stat-card__value">{{ value }}</span>
 	</article>
 </template>
 

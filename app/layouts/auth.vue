@@ -46,7 +46,7 @@
 	@reference "@/assets/css/main.css";
 
 	.settings-button-container {
-		@apply fixed top-2 right-2 z-200 flex h-fit w-fit gap-2 self-end rounded-xl bg-surface-container pt-2 pr-3 pb-3 pl-2;
+		@apply fixed top-2 right-2 z-200 flex h-fit w-fit gap-2 self-end rounded-[20px] bg-surface-container pt-2 pr-3 pb-3 pl-2;
 	}
 	.settings-menu {
 		@apply absolute top-[130%] -right-3 mt-2 flex w-48 flex-col overflow-hidden rounded-xl bg-surface-container py-1;

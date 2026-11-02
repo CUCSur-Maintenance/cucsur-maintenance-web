@@ -7,11 +7,13 @@
 	useHead({ title: 'Áreas - Gestión' });
 
 	const { $api } = useNuxtApp();
+	const route = useRoute();
+	const router = useRouter();
 
-	const page = ref(1);
-	const searchInput = ref('');
-	const search = ref('');
-	const accessFilter = ref('all');
+	const page = ref(Number(route.query.page) || 1);
+	const searchInput = ref((route.query.search as string) || '');
+	const search = ref(searchInput.value);
+	const accessFilter = ref((route.query.access as string) || 'all');
 
 	const accessOptions = {
 		public: 'Público',
@@ -23,6 +25,7 @@
 	});
 
 	function clearAllFilters() {
+		page.value = 1;
 		accessFilter.value = 'all';
 		search.value = '';
 		searchInput.value = '';
@@ -40,6 +43,43 @@
 	watch([accessFilter], () => {
 		page.value = 1;
 	});
+
+	watch(
+		[page, search, accessFilter],
+		() => {
+			const query: Record<string, string | number | undefined> = {};
+			if (page.value > 1) query.page = page.value;
+			if (search.value) query.search = search.value;
+			if (accessFilter.value !== 'all') query.access = accessFilter.value;
+
+			const current = route.query;
+			const isSame =
+				(query.page?.toString() ?? '1') === (current.page?.toString() ?? '1') &&
+				(query.search ?? '') === (current.search ?? '') &&
+				(query.access ?? 'all') === (current.access ?? 'all');
+
+			if (!isSame) {
+				router.replace({ query });
+			}
+		},
+	);
+
+	watch(
+		() => route.query,
+		(newQuery) => {
+			const qPage = Number(newQuery.page) || 1;
+			if (page.value !== qPage) page.value = qPage;
+
+			const qSearch = (newQuery.search as string) || '';
+			if (search.value !== qSearch) {
+				search.value = qSearch;
+				searchInput.value = qSearch;
+			}
+
+			const qAccess = (newQuery.access as string) || 'all';
+			if (accessFilter.value !== qAccess) accessFilter.value = qAccess;
+		},
+	);
 
 	const {
 		data: departmentsResponse,
@@ -67,7 +107,7 @@
 	const departments = computed(() => departmentsResponse.value?.data ?? []);
 	const meta = computed(() => departmentsResponse.value?.meta);
 
-	const { data: stats } = await useAsyncData<ApiDepartmentsStats>(
+	const { data: stats, pending: statsPending } = await useAsyncData<ApiDepartmentsStats>(
 		'manager-departments-stats',
 		() => $api('/departments/stats'),
 	);
@@ -108,25 +148,29 @@
 			<div class="stats__grid">
 				<StatCard
 					label="Totales"
-					:value="stats?.total ?? 0"
+					:value="stats?.total"
+					:pending="statsPending"
 					icon="ion:business"
 					icon-class="bg-primary"
 				/>
 				<StatCard
 					label="Públicos"
-					:value="stats?.public ?? 0"
+					:value="stats?.public"
+					:pending="statsPending"
 					icon="ion:earth"
 					icon-class="bg-brutalist-green"
 				/>
 				<StatCard
 					label="Privados"
-					:value="stats?.private ?? 0"
+					:value="stats?.private"
+					:pending="statsPending"
 					icon="ion:lock-closed"
 					icon-class="bg-brutalist-purple"
 				/>
 				<StatCard
 					label="Sin Jefe"
-					:value="stats?.withoutHead ?? 0"
+					:value="stats?.withoutHead"
+					:pending="statsPending"
 					icon="ion:sad"
 					icon-class="bg-brutalist-orange"
 				/>

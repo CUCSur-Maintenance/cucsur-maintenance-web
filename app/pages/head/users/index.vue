@@ -11,12 +11,14 @@
 	type ApiUsersResponse = ApiResponse<ApiUser>;
 
 	const { $api } = useNuxtApp();
+	const route = useRoute();
+	const router = useRouter();
 
-	const page = ref(1);
-	const searchInput = ref('');
-	const search = ref('');
-	const role = ref('all');
-	const statusFilter = ref('all');
+	const page = ref(Number(route.query.page) || 1);
+	const searchInput = ref((route.query.search as string) || '');
+	const search = ref(searchInput.value);
+	const role = ref((route.query.role as string) || 'all');
+	const statusFilter = ref((route.query.status as string) || 'all');
 
 	const roleOptions = {
 		[Role.DEPARTMENT_HEAD]: 'Jefe',
@@ -29,10 +31,13 @@
 	};
 
 	const hasActiveFilters = computed(() => {
-		return searchInput.value.trim() !== '' || role.value !== 'all' || statusFilter.value !== 'all';
+		return (
+			searchInput.value.trim() !== '' || role.value !== 'all' || statusFilter.value !== 'all'
+		);
 	});
 
 	function clearAllFilters() {
+		page.value = 1;
 		searchInput.value = '';
 		search.value = '';
 		role.value = 'all';
@@ -51,6 +56,48 @@
 	watch([role, statusFilter], () => {
 		page.value = 1;
 	});
+
+	watch(
+		[page, search, role, statusFilter],
+		() => {
+			const query: Record<string, string | number | undefined> = {};
+			if (page.value > 1) query.page = page.value;
+			if (search.value) query.search = search.value;
+			if (role.value !== 'all') query.role = role.value;
+			if (statusFilter.value !== 'all') query.status = statusFilter.value;
+
+			const current = route.query;
+			const isSame =
+				(query.page?.toString() ?? '1') === (current.page?.toString() ?? '1') &&
+				(query.search ?? '') === (current.search ?? '') &&
+				(query.role ?? 'all') === (current.role ?? 'all') &&
+				(query.status ?? 'all') === (current.status ?? 'all');
+
+			if (!isSame) {
+				router.replace({ query });
+			}
+		},
+	);
+
+	watch(
+		() => route.query,
+		(newQuery) => {
+			const qPage = Number(newQuery.page) || 1;
+			if (page.value !== qPage) page.value = qPage;
+
+			const qSearch = (newQuery.search as string) || '';
+			if (search.value !== qSearch) {
+				search.value = qSearch;
+				searchInput.value = qSearch;
+			}
+
+			const qRole = (newQuery.role as string) || 'all';
+			if (role.value !== qRole) role.value = qRole;
+
+			const qStatus = (newQuery.status as string) || 'all';
+			if (statusFilter.value !== qStatus) statusFilter.value = qStatus;
+		},
+	);
 
 	const {
 		data: usersResponse,
@@ -72,10 +119,11 @@
 		{ watch: [page, search, role, statusFilter] },
 	);
 
-	const { data: stats, refresh: refreshStats } = await useAsyncData<ApiUsersStats>(
-		'head-users-stats',
-		() => $api('/users/stats'),
-	);
+	const {
+		data: stats,
+		refresh: refreshStats,
+		pending: statsPending,
+	} = await useAsyncData<ApiUsersStats>('head-users-stats', () => $api('/users/stats'));
 
 	const users = computed(() => usersResponse.value?.data ?? []);
 	const meta = computed(() => usersResponse.value?.meta);
@@ -131,17 +179,20 @@
 			<StatCard
 				:value="totalUsers"
 				label="Totales"
+				:pending="statsPending"
 				icon="ion:people"
 				icon-class="bg-primary"
 			/>
 			<StatCard
 				:value="totalActive"
 				label="Activos"
+				:pending="statsPending"
 				icon="ion:checkmark-circle"
 				icon-class="bg-brutalist-green"
 			/>
 			<StatCard
 				:value="totalInactive"
+				:pending="statsPending"
 				label="Inactivos"
 				icon="ion:close-circle"
 				icon-class="bg-danger"

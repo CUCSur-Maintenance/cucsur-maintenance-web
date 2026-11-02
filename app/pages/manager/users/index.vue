@@ -14,14 +14,15 @@
 
 	const { $api } = useNuxtApp();
 	const route = useRoute();
+	const router = useRouter();
 	const departmentId = computed(() => route.query.departmentId as string | undefined);
 
-	const page = ref(1);
-	const searchInput = ref('');
-	const search = ref('');
-	const role = ref('all');
-	const statusFilter = ref('all');
-	const specialtyFilter = ref('all');
+	const page = ref(Number(route.query.page) || 1);
+	const searchInput = ref((route.query.search as string) || '');
+	const search = ref(searchInput.value);
+	const role = ref((route.query.role as string) || 'all');
+	const statusFilter = ref((route.query.status as string) || 'all');
+	const specialtyFilter = ref((route.query.specialty as string) || 'all');
 
 	const roleOptions = {
 		[Role.DEPARTMENT_HEAD]: 'Jefe',
@@ -44,6 +45,7 @@
 	});
 
 	function clearAllFilters() {
+		page.value = 1;
 		searchInput.value = '';
 		search.value = '';
 		role.value = 'all';
@@ -63,6 +65,55 @@
 	watch([role, statusFilter, departmentId, specialtyFilter], () => {
 		page.value = 1;
 	});
+
+	watch(
+		[page, search, role, statusFilter, specialtyFilter],
+		() => {
+			const query: Record<string, string | number | undefined> = {};
+			if (departmentId.value) query.departmentId = departmentId.value;
+			if (page.value > 1) query.page = page.value;
+			if (search.value) query.search = search.value;
+			if (role.value !== 'all') query.role = role.value;
+			if (statusFilter.value !== 'all') query.status = statusFilter.value;
+			if (specialtyFilter.value !== 'all') query.specialty = specialtyFilter.value;
+
+			const current = route.query;
+			const isSame =
+				(query.departmentId ?? '') === (current.departmentId ?? '') &&
+				(query.page?.toString() ?? '1') === (current.page?.toString() ?? '1') &&
+				(query.search ?? '') === (current.search ?? '') &&
+				(query.role ?? 'all') === (current.role ?? 'all') &&
+				(query.status ?? 'all') === (current.status ?? 'all') &&
+				(query.specialty ?? 'all') === (current.specialty ?? 'all');
+
+			if (!isSame) {
+				router.replace({ query });
+			}
+		},
+	);
+
+	watch(
+		() => route.query,
+		(newQuery) => {
+			const qPage = Number(newQuery.page) || 1;
+			if (page.value !== qPage) page.value = qPage;
+
+			const qSearch = (newQuery.search as string) || '';
+			if (search.value !== qSearch) {
+				search.value = qSearch;
+				searchInput.value = qSearch;
+			}
+
+			const qRole = (newQuery.role as string) || 'all';
+			if (role.value !== qRole) role.value = qRole;
+
+			const qStatus = (newQuery.status as string) || 'all';
+			if (statusFilter.value !== qStatus) statusFilter.value = qStatus;
+
+			const qSpecialty = (newQuery.specialty as string) || 'all';
+			if (specialtyFilter.value !== qSpecialty) specialtyFilter.value = qSpecialty;
+		},
+	);
 
 	const {
 		data: usersResponse,
@@ -120,8 +171,9 @@
 		}
 	}
 
-	const { data: stats } = await useAsyncData<ApiUsersStats>('manager-users-stats', () =>
-		$api('/users/stats'),
+	const { data: stats, pending: statsPending } = await useAsyncData<ApiUsersStats>(
+		'manager-users-stats',
+		() => $api('/users/stats'),
 	);
 
 	onUnmounted(() => {
@@ -170,37 +222,43 @@
 			<div class="stats__grid">
 				<StatCard
 					label="Totales"
-					:value="stats?.total ?? 0"
+					:value="stats?.total"
+					:pending="statsPending"
 					icon="ion:people"
 					icon-class="bg-primary"
 				/>
 				<StatCard
 					label="Jefes de Área"
-					:value="stats?.departmentHeads ?? 0"
+					:value="stats?.departmentHeads"
+					:pending="statsPending"
 					icon="ion:briefcase"
 					icon-class="bg-brutalist-purple"
 				/>
 				<StatCard
 					label="Técnicos"
-					:value="stats?.technicians ?? 0"
+					:value="stats?.technicians"
+					:pending="statsPending"
 					icon="ion:build"
 					icon-class="bg-brutalist-orange"
 				/>
 				<StatCard
 					label="Miembros"
-					:value="stats?.members ?? 0"
+					:value="stats?.members"
+					:pending="statsPending"
 					icon="ion:person"
 					icon-class="bg-brutalist-cyan"
 				/>
 				<StatCard
 					label="Activos"
-					:value="stats?.actives ?? 0"
+					:value="stats?.actives"
+					:pending="statsPending"
 					icon="ion:checkmark-circle"
 					icon-class="bg-brutalist-green"
 				/>
 				<StatCard
 					label="Inactivos"
-					:value="stats?.inactives ?? 0"
+					:value="stats?.inactives"
+					:pending="statsPending"
 					icon="ion:close-circle"
 					icon-class="bg-danger"
 				/>
@@ -484,7 +542,9 @@
 											? 'Prueba modificando o eliminando los filtros seleccionados.'
 											: 'Aún no hay usuarios registrados. Crea el primer usuario para comenzar.'
 									"
-									:action-label="hasActiveFilters ? 'Limpiar filtros' : 'Crear usuario'"
+									:action-label="
+										hasActiveFilters ? 'Limpiar filtros' : 'Crear usuario'
+									"
 									@action="
 										hasActiveFilters
 											? clearAllFilters()

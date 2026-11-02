@@ -21,10 +21,20 @@ export default defineNuxtRouteMiddleware((to, from) => {
 		return navigateTo(`/${expectedRolePrefix}`);
 	}
 
+	if (to.path.startsWith('/reports/') || to.path === '/notifications') {
+		return navigateTo(`/${expectedRolePrefix}${to.fullPath}`);
+	}
+
 	const protectedRoles = ['member', 'head', 'technician', 'manager'];
-	const requestedRole = protectedRoles.find((role) => to.path.startsWith(`/${role}`));
+	const requestedRole = protectedRoles.find(
+		(role) => to.path === `/${role}` || to.path.startsWith(`/${role}/`),
+	);
 
 	if (requestedRole && requestedRole !== expectedRolePrefix) {
+		const subPath = to.fullPath.slice(`/${requestedRole}`.length);
+		if (subPath.startsWith('/reports/') || subPath.startsWith('/notifications')) {
+			return navigateTo(`/${expectedRolePrefix}${subPath}`);
+		}
 		return navigateTo(`/${expectedRolePrefix}`);
 	}
 });

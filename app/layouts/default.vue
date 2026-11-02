@@ -62,7 +62,7 @@
 		@apply flex w-fit cursor-pointer items-center gap-2 rounded-[20px] bg-surface-container p-2;
 	}
 	.navbar__buttons-group {
-		@apply flex h-fit w-fit gap-2 rounded-xl bg-surface-container pt-2 pr-3 pb-3 pl-2;
+		@apply flex h-fit w-fit gap-2 rounded-[20px] bg-surface-container pt-2 pr-3 pb-3 pl-2;
 	}
 	.settings-menu {
 		@apply absolute top-[130%] -right-3 mt-2 flex w-48 flex-col overflow-hidden rounded-xl bg-surface-container py-1;

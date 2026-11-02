@@ -13,17 +13,19 @@
 	useHead({ title: 'Claves de Registro - Gestión' });
 
 	const { $api } = useNuxtApp();
+	const route = useRoute();
+	const router = useRouter();
 
-	const page = ref(1);
-	const searchInput = ref('');
-	const search = ref('');
-	const role = ref('all');
+	const page = ref(Number(route.query.page) || 1);
+	const searchInput = ref((route.query.search as string) || '');
+	const search = ref(searchInput.value);
+	const role = ref((route.query.role as string) || 'all');
 
 	// Date filters
-	const startDate = ref('');
-	const endDate = ref('');
-	const expiryStartDate = ref('');
-	const expiryEndDate = ref('');
+	const startDate = ref((route.query.startDate as string) || '');
+	const endDate = ref((route.query.endDate as string) || '');
+	const expiryStartDate = ref((route.query.expiryStartDate as string) || '');
+	const expiryEndDate = ref((route.query.expiryEndDate as string) || '');
 
 	const roleOptions = {
 		[Role.DEPARTMENT_HEAD]: 'Jefe',
@@ -42,6 +44,7 @@
 	});
 
 	function clearAllFilters() {
+		page.value = 1;
 		role.value = 'all';
 		search.value = '';
 		searchInput.value = '';
@@ -63,6 +66,60 @@
 	watch([role, startDate, endDate, expiryStartDate, expiryEndDate], () => {
 		page.value = 1;
 	});
+
+	watch([page, search, role, startDate, endDate, expiryStartDate, expiryEndDate], () => {
+		const query: Record<string, string | number | undefined> = {};
+		if (page.value > 1) query.page = page.value;
+		if (search.value) query.search = search.value;
+		if (role.value !== 'all') query.role = role.value;
+		if (startDate.value) query.startDate = startDate.value;
+		if (endDate.value) query.endDate = endDate.value;
+		if (expiryStartDate.value) query.expiryStartDate = expiryStartDate.value;
+		if (expiryEndDate.value) query.expiryEndDate = expiryEndDate.value;
+
+		const current = route.query;
+		const isSame =
+			(query.page?.toString() ?? '1') === (current.page?.toString() ?? '1') &&
+			(query.search ?? '') === (current.search ?? '') &&
+			(query.role ?? 'all') === (current.role ?? 'all') &&
+			(query.startDate ?? '') === (current.startDate ?? '') &&
+			(query.endDate ?? '') === (current.endDate ?? '') &&
+			(query.expiryStartDate ?? '') === (current.expiryStartDate ?? '') &&
+			(query.expiryEndDate ?? '') === (current.expiryEndDate ?? '');
+
+		if (!isSame) {
+			router.replace({ query });
+		}
+	});
+
+	watch(
+		() => route.query,
+		(newQuery) => {
+			const qPage = Number(newQuery.page) || 1;
+			if (page.value !== qPage) page.value = qPage;
+
+			const qSearch = (newQuery.search as string) || '';
+			if (search.value !== qSearch) {
+				search.value = qSearch;
+				searchInput.value = qSearch;
+			}
+
+			const qRole = (newQuery.role as string) || 'all';
+			if (role.value !== qRole) role.value = qRole;
+
+			const qStart = (newQuery.startDate as string) || '';
+			if (startDate.value !== qStart) startDate.value = qStart;
+
+			const qEnd = (newQuery.endDate as string) || '';
+			if (endDate.value !== qEnd) endDate.value = qEnd;
+
+			const qExpStart = (newQuery.expiryStartDate as string) || '';
+			if (expiryStartDate.value !== qExpStart) expiryStartDate.value = qExpStart;
+
+			const qExpEnd = (newQuery.expiryEndDate as string) || '';
+			if (expiryEndDate.value !== qExpEnd) expiryEndDate.value = qExpEnd;
+		},
+	);
 
 	const {
 		data: codesResponse,
@@ -140,7 +197,7 @@
 		}
 	}
 
-	const { data: stats } = await useAsyncData<ApiAccessCodeStats>(
+	const { data: stats, pending: statsPending } = await useAsyncData<ApiAccessCodeStats>(
 		'manager-access-codes-stats',
 		() => $api('/access-codes/stats'),
 	);
@@ -175,25 +232,29 @@
 			<div class="stats__grid">
 				<StatCard
 					label="Totales"
-					:value="stats?.total ?? 0"
+					:value="stats?.total"
+					:pending="statsPending"
 					icon="ion:key"
 					icon-class="bg-primary"
 				/>
 				<StatCard
 					label="Para Jefes de Área"
-					:value="stats?.forDepartmentHeads ?? 0"
+					:value="stats?.forDepartmentHeads"
+					:pending="statsPending"
 					icon="ion:briefcase"
 					icon-class="bg-brutalist-purple"
 				/>
 				<StatCard
 					label="Para Técnicos"
-					:value="stats?.forTechnicians ?? 0"
+					:value="stats?.forTechnicians"
+					:pending="statsPending"
 					icon="ion:build"
 					icon-class="bg-brutalist-orange"
 				/>
 				<StatCard
 					label="Expirados"
-					:value="stats?.expired ?? 0"
+					:value="stats?.expired"
+					:pending="statsPending"
 					icon="ion:alert-circle"
 					icon-class="bg-danger"
 				/>
@@ -312,7 +373,7 @@
 				@click="clearAllFilters"
 				class="btn mb-4 px-3 py-1 text-sm"
 			>
-				<Icon icon="ion:trash-outline" />
+				<Icon icon="ion:close-circle" />
 				Limpiar
 			</button>
 
@@ -474,7 +535,11 @@
 								@click="handleDeleteClick(code)"
 							>
 								<Icon
-									:icon="confirmingId === code.id ? 'ion:checkmark' : 'ion:trash'"
+									:icon="
+										confirmingId === code.id
+											? 'ion:checkmark'
+											: 'ion:close-circle'
+									"
 								/>
 							</button>
 						</div>
@@ -552,7 +617,9 @@
 											? 'Prueba modificando o eliminando los filtros seleccionados.'
 											: 'Aún no has creado ninguna clave de registro. Crea la primera para comenzar.'
 									"
-									:action-label="hasActiveFilters ? 'Limpiar filtros' : 'Crear clave'"
+									:action-label="
+										hasActiveFilters ? 'Limpiar filtros' : 'Crear clave'
+									"
 									@action="
 										hasActiveFilters
 											? clearAllFilters()
@@ -638,7 +705,9 @@
 								>
 									<Icon
 										:icon="
-											confirmingId === code.id ? 'ion:checkmark' : 'ion:trash'
+											confirmingId === code.id
+												? 'ion:checkmark'
+												: 'ion:close-circle'
 										"
 									/>
 								</button>

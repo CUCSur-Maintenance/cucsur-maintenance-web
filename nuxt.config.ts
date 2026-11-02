@@ -62,7 +62,10 @@ export default defineNuxtConfig({
 
 	pwa: {
 		registerType: 'autoUpdate',
-		injectRegister: 'script',
+		injectRegister: 'auto',
+		strategies: 'injectManifest',
+		srcDir: 'service-worker',
+		filename: 'sw.ts',
 		manifest: {
 			name: 'CUCSur - Reportes de Mantenimiento',
 			short_name: 'CUCSur Reportes',
@@ -101,18 +104,19 @@ export default defineNuxtConfig({
 				},
 			],
 		},
-		workbox: {
-			navigateFallback: '/',
+		injectManifest: {
 			globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}'],
 		},
 		devOptions: {
 			enabled: false,
+			type: 'module',
 		},
 	},
 
 	runtimeConfig: {
 		public: {
 			apiBase: process.env.API_BASE_URL || 'http://localhost:3000/api',
+			vapidPublicKey: process.env.NUXT_PUBLIC_VAPID_PUBLIC_KEY || '',
 		},
 	},
 });

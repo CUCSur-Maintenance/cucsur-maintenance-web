@@ -165,11 +165,11 @@
 		@apply absolute top-2 left-1/2 hidden h-fit -translate-x-1/2 rounded-[20px] bg-surface-container px-2 py-2 lg:block;
 	}
 	.navbar__buttons-group {
-		@apply flex h-fit w-fit gap-2 rounded-xl bg-surface-container pt-2 pr-3 pb-3 pl-2;
+		@apply flex h-fit w-fit gap-2 rounded-[20px] bg-surface-container pt-2 pr-3 pb-3 pl-2;
 	}
 
 	.settings-menu {
-		@apply absolute top-[130%] -right-3 mt-2 flex w-52 flex-col overflow-hidden rounded-xl bg-surface-container py-1;
+		@apply absolute top-[130%] -right-3 mt-2 flex w-52 flex-col overflow-hidden rounded-[20px] bg-surface-container py-1;
 	}
 	.settings-menu__item {
 		@apply flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium text-on-surface transition-colors duration-100 hover:bg-sc-hover;

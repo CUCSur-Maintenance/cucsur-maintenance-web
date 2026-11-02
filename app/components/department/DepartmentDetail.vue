@@ -50,6 +50,15 @@
 
 	const authStore = useAuthStore();
 	const role = computed(() => (authStore.user?.role as Role) || Role.MEMBER);
+	const router = useRouter();
+
+	function handleBack() {
+		if (typeof window !== 'undefined' && window.history.state?.back) {
+			router.back();
+		} else {
+			navigateTo('/manager/departments');
+		}
+	}
 
 	const validationSchema = z.object({
 		name: z.string().min(1, 'El nombre es requerido'),
@@ -467,7 +476,11 @@
 					v-if="role === Role.MANAGER"
 					class="text-sm font-medium text-on-surface-variant"
 				>
-					<NuxtLink to="/manager/departments" class="underline">Áreas</NuxtLink>
+					<NuxtLink
+						to="/manager/departments"
+						@click.prevent="handleBack"
+						class="underline hover:text-on-surface cursor-pointer"
+					>Áreas</NuxtLink>
 					/ {{ department?.name || 'Área' }}
 				</span>
 			</div>

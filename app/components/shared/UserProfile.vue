@@ -3,20 +3,29 @@
 	import { toTypedSchema } from '@vee-validate/zod';
 	import { useForm } from 'vee-validate';
 	import AvatarEditorModal from '~/components/avatar/AvatarEditorModal.vue';
+	import type { AvatarConfig } from '~/constants/avatarConfig';
+	import { myProfileSchema } from '~/schemas/users.zod';
 	import { useAuthStore } from '~/stores/auth';
+	import type { ApiUser } from '~/types/api';
 	import { Role } from '~/types/domain.types';
 	import { ROLE_CONFIG, TECHNICIAN_SPECIALTY_CONFIG, USER_STATUS_CONFIG } from '~/utils/labels';
 
-	import type { AvatarConfig } from '~/constants/avatarConfig';
-	import { myProfileSchema } from '~/schemas/users.zod';
-	import type { ApiUser } from '~/types/api';
-
 	useHead({ title: 'Mi Perfil' });
+
+	const props = withDefaults(
+		defineProps<{
+			pending?: boolean;
+		}>(),
+		{
+			pending: false,
+		},
+	);
 
 	const authStore = useAuthStore();
 	const { $api } = useNuxtApp();
 
 	const user = computed(() => authStore.user);
+	const isLoading = computed(() => props.pending || !user.value);
 
 	const roleConfig = computed(() =>
 		user.value ? ROLE_CONFIG[user.value.role as Role] : undefined,
@@ -133,277 +142,301 @@
 <template>
 	<div class="space-y-8 pb-12">
 		<h1 class="text-h1--super">Mi Perfil</h1>
-		<header
-			class="shadow-medium relative overflow-hidden rounded-3xl border border-outline/20 bg-surface-container p-6 transition-all sm:p-8"
-		>
-			<!-- Top Gradient Accent Line -->
-			<div
-				class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary to-brutalist-purple"
-			></div>
 
-			<div class="flex flex-col gap-6 sm:flex-row sm:items-center">
-				<!-- Avatar Display -->
-				<div class="relative shrink-0 self-center sm:self-start">
-					<UserAvatar :avatar="user?.avatar" size="2xl" />
-					<button
-						type="button"
-						class="btn btn--nothing btn--square absolute right-0 bottom-0 transition-transform hover:scale-105"
-						title="Cambiar avatar"
-						@click="isAvatarModalOpen = true"
-					>
-						<Icon icon="ion:camera-outline" class="text-lg text-on-surface" />
-					</button>
-				</div>
+		<UserProfileSkeleton v-if="isLoading" />
 
-				<!-- User Info -->
-				<div class="flex flex-1 flex-col gap-3 text-center sm:text-left">
-					<div>
-						<h2
-							class="font-super text-2xl leading-tight font-black text-on-surface md:text-3xl"
+		<template v-else>
+			<header
+				class="shadow-medium relative overflow-hidden rounded-3xl border border-outline/20 bg-surface-container p-6 transition-all sm:p-8"
+			>
+				<!-- Top Gradient Accent Line -->
+				<div
+					class="absolute inset-x-0 top-0 h-1.5 bg-linear-to-r from-primary to-brutalist-purple"
+				></div>
+
+				<div class="flex flex-col gap-6 sm:flex-row sm:items-center">
+					<!-- Avatar Display -->
+					<div class="relative shrink-0 self-center sm:self-start">
+						<UserAvatar :avatar="user?.avatar" size="2xl" />
+						<button
+							type="button"
+							class="btn btn--nothing btn--square absolute right-0 bottom-0 transition-transform hover:scale-105"
+							title="Cambiar avatar"
+							@click="isAvatarModalOpen = true"
 						>
-							{{ user?.name || 'Usuario' }}
-						</h2>
-						<p class="text-sm font-medium text-on-surface-variant">{{ user?.email }}</p>
+							<Icon icon="ion:camera-outline" class="text-lg text-on-surface" />
+						</button>
 					</div>
 
-					<div class="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-						<Chip
-							v-if="roleConfig"
-							:icon="roleConfig.icon"
-							:label="roleConfig.label"
-							:bg-color="roleConfig.color"
-							:text-color="roleConfig.textColor"
-						/>
-						<span v-else class="text-sm text-on-surface-variant italic">Sin rol</span>
-						<Chip
-							v-if="statusConfig"
-							:icon="statusConfig.icon"
-							:label="statusConfig.label"
-							:bg-color="statusConfig.color"
-							:text-color="statusConfig.textColor"
-						/>
-					</div>
-					<div
-						v-if="user?.role === Role.TECHNICIAN && specialtyConfigs.length > 0"
-						class="space-y-2"
-					>
-						<p class="text-sm font-bold text-on-surface-variant">Especialidades:</p>
+					<!-- User Info -->
+					<div class="flex flex-1 flex-col gap-3 text-center sm:text-left">
+						<div>
+							<h2
+								class="font-super text-2xl leading-tight font-black text-on-surface md:text-3xl"
+							>
+								{{ user?.name || 'Usuario' }}
+							</h2>
+							<p class="text-sm font-medium text-on-surface-variant">
+								{{ user?.email }}
+							</p>
+						</div>
+
 						<div
 							class="flex flex-wrap items-center justify-center gap-2 sm:justify-start"
 						>
 							<Chip
-								v-for="specialtyConfig in specialtyConfigs"
-								:key="specialtyConfig.icon"
-								:icon="specialtyConfig.icon"
-								:label="specialtyConfig.label"
-								:bg-color="specialtyConfig.color"
-								:text-color="specialtyConfig.textColor"
-								icon-only
+								v-if="roleConfig"
+								:icon="roleConfig.icon"
+								:label="roleConfig.label"
+								:bg-color="roleConfig.color"
+								:text-color="roleConfig.textColor"
+							/>
+							<span v-else class="text-sm text-on-surface-variant italic"
+								>Sin rol</span
+							>
+							<Chip
+								v-if="statusConfig"
+								:icon="statusConfig.icon"
+								:label="statusConfig.label"
+								:bg-color="statusConfig.color"
+								:text-color="statusConfig.textColor"
 							/>
 						</div>
+						<div
+							v-if="user?.role === Role.TECHNICIAN && specialtyConfigs.length > 0"
+							class="space-y-2"
+						>
+							<p class="text-sm font-bold text-on-surface-variant">Especialidades:</p>
+							<div
+								class="flex flex-wrap items-center justify-center gap-2 sm:justify-start"
+							>
+								<Chip
+									v-for="specialtyConfig in specialtyConfigs"
+									:key="specialtyConfig.icon"
+									:icon="specialtyConfig.icon"
+									:label="specialtyConfig.label"
+									:bg-color="specialtyConfig.color"
+									:text-color="specialtyConfig.textColor"
+									icon-only
+								/>
+							</div>
+						</div>
+						<div
+							class="mt-1 flex flex-wrap items-center justify-center gap-3 sm:justify-start"
+						>
+							<div
+								class="inline-flex items-center gap-2 rounded-xl border border-outline/15 bg-surface-bright px-3 py-1.5 text-xs font-semibold text-on-surface shadow-sm"
+							>
+								<Icon
+									icon="ion:business-outline"
+									width="18"
+									class="shrink-0 text-on-surface"
+								/>
+								<span>{{ user?.department?.name || 'Sin departamento' }}</span>
+							</div>
+							<div
+								class="inline-flex items-center gap-2 rounded-xl border border-outline/15 bg-surface-bright px-3 py-1.5 text-xs font-semibold text-on-surface shadow-sm"
+							>
+								<Icon
+									icon="ion:calendar-outline"
+									width="18"
+									class="shrink-0 text-on-surface"
+								/>
+								<span>{{ joinedDate }}</span>
+							</div>
+						</div>
 					</div>
-					<div
-						class="mt-1 flex flex-wrap items-center justify-center gap-3 sm:justify-start"
+				</div>
+			</header>
+
+			<!-- Section 1: Account Info -->
+			<section class="brutalist-section border-b-brutalist-cyan">
+				<div class="mb-6 flex justify-end">
+					<button
+						v-if="!isEditing"
+						class="btn btn--compact uppercase"
+						@click="startEditing"
 					>
-						<div
-							class="inline-flex items-center gap-2 rounded-xl border border-outline/15 bg-surface-bright px-3 py-1.5 text-xs font-semibold text-on-surface shadow-sm"
-						>
-							<Icon
-								icon="ion:business-outline"
-								width="18"
-								class="shrink-0 text-on-surface"
-							/>
-							<span>{{ user?.department?.name || 'Sin departamento' }}</span>
-						</div>
-						<div
-							class="inline-flex items-center gap-2 rounded-xl border border-outline/15 bg-surface-bright px-3 py-1.5 text-xs font-semibold text-on-surface shadow-sm"
-						>
-							<Icon
-								icon="ion:calendar-outline"
-								width="18"
-								class="shrink-0 text-on-surface"
-							/>
-							<span>{{ joinedDate }}</span>
-						</div>
-					</div>
-				</div>
-			</div>
-		</header>
-
-		<!-- Section 1: Account Info -->
-		<section class="brutalist-section border-b-brutalist-cyan">
-			<div class="mb-6 flex justify-end">
-				<button v-if="!isEditing" class="btn btn--compact uppercase" @click="startEditing">
-					<Icon icon="ion:pencil" width="20" />
-					Editar
-				</button>
-			</div>
-			<div class="mb-6 flex items-center gap-2">
-				<Icon icon="ion:person-outline" class="text-lg text-on-surface" />
-				<h2 class="text-xl font-bold">Información de la Cuenta</h2>
-			</div>
-
-			<div v-if="!isEditing" class="grid grid-cols-1 gap-6 text-sm md:grid-cols-2">
-				<div class="flex flex-col gap-1">
-					<span class="text-on-surface-variantnt font-bold">Nombre Completo</span>
-					<span class="text-base font-medium">{{ user?.name }}</span>
-				</div>
-				<div class="flex flex-col gap-1">
-					<span class="text-on-surface-variantnt font-bold">Correo Electrónico</span>
-					<span class="text-base font-medium">{{ user?.email }}</span>
-				</div>
-				<div class="flex flex-col gap-1">
-					<span class="font-bold text-on-surface-variant">Contraseña</span>
-					<span class="text-base font-medium">••••••••</span>
-				</div>
-				<div class="flex flex-col gap-1">
-					<span class="font-bold text-on-surface-variant">Avatar Seleccionado</span>
-					<span class="text-base font-medium">Avatar Personalizado</span>
-				</div>
-			</div>
-
-			<form v-else class="space-y-4" @submit.prevent="saveProfile">
-				<div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-					<!-- Name -->
-					<div class="input-group mb-0">
-						<label class="input-label">Nombre Completo</label>
-						<div class="input-box" :class="{ 'input-box--error': errors.name }">
-							<span class="input-icon">
-								<Icon icon="ion:person-outline" width="24" />
-							</span>
-							<input
-								v-model="name"
-								v-bind="nameProps"
-								type="text"
-								class="input-field"
-								placeholder="Nombre"
-							/>
-						</div>
-						<span v-if="errors.name" class="input-error">{{ errors.name }}</span>
-					</div>
-
-					<!-- Email -->
-					<div class="input-group mb-0">
-						<label class="input-label">Correo Electrónico</label>
-						<div class="input-box" :class="{ 'input-box--error': errors.email }">
-							<span class="input-icon">
-								<Icon icon="ion:mail-outline" width="24" />
-							</span>
-							<input
-								v-model="email"
-								v-bind="emailProps"
-								type="email"
-								class="input-field"
-								placeholder="Correo"
-							/>
-						</div>
-						<span v-if="errors.email" class="input-error">{{ errors.email }}</span>
-					</div>
-
-					<!-- Avatar Selection trigger -->
-					<div class="input-group mb-0">
-						<label class="input-label">Avatar</label>
-						<div class="flex items-center gap-4">
-							<UserAvatar :avatar="user?.avatar" size="lg" />
-							<button
-								type="button"
-								class="btn btn--secondary btn--compact uppercase"
-								@click="isAvatarModalOpen = true"
-							>
-								Cambiar Avatar
-							</button>
-						</div>
-					</div>
-				</div>
-
-				<hr class="my-6 border-t-2 border-dashed border-outline-variant" />
-				<h3 class="mb-4 text-lg font-bold">Actualizar Contraseña</h3>
-
-				<div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-					<div class="input-group mb-0">
-						<label class="input-label">Nueva Contraseña</label>
-						<div class="input-box" :class="{ 'input-box--error': errors.password }">
-							<span class="input-icon">
-								<Icon icon="ion:key-outline" width="24" />
-							</span>
-							<input
-								v-model="passwordValue"
-								v-bind="passwordProps"
-								:type="showPassword ? 'text' : 'password'"
-								class="input-field"
-								placeholder="Opcional (mín. 8 caracteres)"
-							/>
-							<button
-								type="button"
-								class="input-toggle"
-								@click="showPassword = !showPassword"
-							>
-								<Icon
-									:icon="showPassword ? 'ion:eye-off-outline' : 'ion:eye-outline'"
-									width="24"
-								/>
-							</button>
-						</div>
-						<span v-if="errors.password" class="input-error">{{
-							errors.password
-						}}</span>
-					</div>
-
-					<div class="input-group mb-0">
-						<label class="input-label">Confirmar Contraseña</label>
-						<div
-							class="input-box"
-							:class="{ 'input-box--error': errors.confirmPassword }"
-						>
-							<span class="input-icon">
-								<Icon icon="ion:shield-checkmark-outline" width="24" />
-							</span>
-							<input
-								v-model="confirmPasswordValue"
-								v-bind="confirmPasswordProps"
-								:type="showConfirmPassword ? 'text' : 'password'"
-								class="input-field"
-								placeholder="••••••••"
-							/>
-							<button
-								type="button"
-								class="input-toggle"
-								@click="showConfirmPassword = !showConfirmPassword"
-							>
-								<Icon
-									:icon="
-										showConfirmPassword
-											? 'ion:eye-off-outline'
-											: 'ion:eye-outline'
-									"
-									width="24"
-								/>
-							</button>
-						</div>
-						<span v-if="errors.confirmPassword" class="input-error">{{
-							errors.confirmPassword
-						}}</span>
-					</div>
-				</div>
-
-				<div class="mt-6 flex justify-end gap-2 pt-4">
-					<button type="button" class="btn btn--nothing uppercase" @click="cancelEditing">
-						Cancelar
-					</button>
-					<button type="submit" class="btn btn--primary uppercase">
-						<Icon icon="ion:save" width="24" />
-						Guardar
+						<Icon icon="ion:pencil" width="20" />
+						Editar
 					</button>
 				</div>
-			</form>
-		</section>
+				<div class="mb-6 flex items-center gap-2">
+					<Icon icon="ion:person-outline" class="text-lg text-on-surface" />
+					<h2 class="text-xl font-bold">Información de la Cuenta</h2>
+				</div>
 
-		<!-- Avatar Selector Modal -->
-		<AvatarEditorModal
-			v-model="isAvatarModalOpen"
-			:initial-config="parsedAvatarConfig"
-			@save="handleAvatarSave"
-		/>
+				<div v-if="!isEditing" class="grid grid-cols-1 gap-6 text-sm md:grid-cols-2">
+					<div class="flex flex-col gap-1">
+						<span class="text-on-surface-variantnt font-bold">Nombre Completo</span>
+						<span class="text-base font-medium">{{ user?.name }}</span>
+					</div>
+					<div class="flex flex-col gap-1">
+						<span class="text-on-surface-variantnt font-bold">Correo Electrónico</span>
+						<span class="text-base font-medium">{{ user?.email }}</span>
+					</div>
+					<div class="flex flex-col gap-1">
+						<span class="font-bold text-on-surface-variant">Contraseña</span>
+						<span class="text-base font-medium">••••••••</span>
+					</div>
+					<div class="flex flex-col gap-1">
+						<span class="font-bold text-on-surface-variant">Avatar Seleccionado</span>
+						<span class="text-base font-medium">Avatar Personalizado</span>
+					</div>
+				</div>
+
+				<form v-else class="space-y-4" @submit.prevent="saveProfile">
+					<div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+						<!-- Name -->
+						<div class="input-group mb-0">
+							<label class="input-label">Nombre Completo</label>
+							<div class="input-box" :class="{ 'input-box--error': errors.name }">
+								<span class="input-icon">
+									<Icon icon="ion:person-outline" width="24" />
+								</span>
+								<input
+									v-model="name"
+									v-bind="nameProps"
+									type="text"
+									class="input-field"
+									placeholder="Nombre"
+								/>
+							</div>
+							<span v-if="errors.name" class="input-error">{{ errors.name }}</span>
+						</div>
+
+						<!-- Email -->
+						<div class="input-group mb-0">
+							<label class="input-label">Correo Electrónico</label>
+							<div class="input-box" :class="{ 'input-box--error': errors.email }">
+								<span class="input-icon">
+									<Icon icon="ion:mail-outline" width="24" />
+								</span>
+								<input
+									v-model="email"
+									v-bind="emailProps"
+									type="email"
+									class="input-field"
+									placeholder="Correo"
+								/>
+							</div>
+							<span v-if="errors.email" class="input-error">{{ errors.email }}</span>
+						</div>
+
+						<!-- Avatar Selection trigger -->
+						<div class="input-group mb-0">
+							<label class="input-label">Avatar</label>
+							<div class="flex items-center gap-4">
+								<UserAvatar :avatar="user?.avatar" size="lg" />
+								<button
+									type="button"
+									class="btn btn--secondary btn--compact uppercase"
+									@click="isAvatarModalOpen = true"
+								>
+									Cambiar Avatar
+								</button>
+							</div>
+						</div>
+					</div>
+
+					<hr class="my-6 border-t-2 border-dashed border-outline-variant" />
+					<h3 class="mb-4 text-lg font-bold">Actualizar Contraseña</h3>
+
+					<div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+						<div class="input-group mb-0">
+							<label class="input-label">Nueva Contraseña</label>
+							<div class="input-box" :class="{ 'input-box--error': errors.password }">
+								<span class="input-icon">
+									<Icon icon="ion:key-outline" width="24" />
+								</span>
+								<input
+									v-model="passwordValue"
+									v-bind="passwordProps"
+									:type="showPassword ? 'text' : 'password'"
+									class="input-field"
+									placeholder="Opcional (mín. 8 caracteres)"
+								/>
+								<button
+									type="button"
+									class="input-toggle"
+									@click="showPassword = !showPassword"
+								>
+									<Icon
+										:icon="
+											showPassword ? 'ion:eye-off-outline' : 'ion:eye-outline'
+										"
+										width="24"
+									/>
+								</button>
+							</div>
+							<span v-if="errors.password" class="input-error">{{
+								errors.password
+							}}</span>
+						</div>
+
+						<div class="input-group mb-0">
+							<label class="input-label">Confirmar Contraseña</label>
+							<div
+								class="input-box"
+								:class="{ 'input-box--error': errors.confirmPassword }"
+							>
+								<span class="input-icon">
+									<Icon icon="ion:shield-checkmark-outline" width="24" />
+								</span>
+								<input
+									v-model="confirmPasswordValue"
+									v-bind="confirmPasswordProps"
+									:type="showConfirmPassword ? 'text' : 'password'"
+									class="input-field"
+									placeholder="••••••••"
+								/>
+								<button
+									type="button"
+									class="input-toggle"
+									@click="showConfirmPassword = !showConfirmPassword"
+								>
+									<Icon
+										:icon="
+											showConfirmPassword
+												? 'ion:eye-off-outline'
+												: 'ion:eye-outline'
+										"
+										width="24"
+									/>
+								</button>
+							</div>
+							<span v-if="errors.confirmPassword" class="input-error">{{
+								errors.confirmPassword
+							}}</span>
+						</div>
+					</div>
+
+					<div class="mt-6 flex justify-end gap-2 pt-4">
+						<button
+							type="button"
+							class="btn btn--nothing uppercase"
+							@click="cancelEditing"
+						>
+							Cancelar
+						</button>
+						<button type="submit" class="btn btn--primary uppercase">
+							<Icon icon="ion:save" width="24" />
+							Guardar
+						</button>
+					</div>
+				</form>
+			</section>
+
+			<!-- Section 2: Push Notifications -->
+			<PushNotificationToggle />
+
+			<!-- Avatar Selector Modal -->
+			<AvatarEditorModal
+				v-model="isAvatarModalOpen"
+				:initial-config="parsedAvatarConfig"
+				@save="handleAvatarSave"
+			/>
+		</template>
 	</div>
 </template>
 

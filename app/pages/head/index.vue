@@ -30,24 +30,31 @@
 
 	const authStore = useAuthStore();
 	const { $api } = useNuxtApp();
+	const route = useRoute();
+	const router = useRouter();
 
 	// ponytail: fetch head stats directly from the api
-	const { data: stats } = await useAsyncData<ApiHeadReportStats>('head-faults-stats', () =>
-		$api('/reports/faults/stats'),
+	const { data: stats, pending: statsPending } = await useAsyncData<ApiHeadReportStats>(
+		'head-faults-stats',
+		() => $api('/reports/faults/stats'),
 	);
 
-	const activeTab = ref<ReportType>(ReportType.FAULT);
-	const page = ref(1);
-	const searchInput = ref('');
-	const search = ref('');
-	const statusFilter = ref('all');
-	const faultTypeFilter = ref('all');
-	const serviceTypeFilter = ref('all');
-	const sedeFilter = ref('all');
-	const priorityFilter = ref('all');
-	const impactFilter = ref('all');
-	const startDateFilter = ref('');
-	const endDateFilter = ref('');
+	const activeTab = ref<ReportType>(
+		route.query.type === ReportType.SERVICE_REQUEST
+			? ReportType.SERVICE_REQUEST
+			: ReportType.FAULT,
+	);
+	const page = ref(Number(route.query.page) || 1);
+	const searchInput = ref((route.query.search as string) || '');
+	const search = ref(searchInput.value);
+	const statusFilter = ref((route.query.status as string) || 'all');
+	const faultTypeFilter = ref((route.query.faultType as string) || 'all');
+	const serviceTypeFilter = ref((route.query.serviceType as string) || 'all');
+	const sedeFilter = ref((route.query.sede as string) || 'all');
+	const priorityFilter = ref((route.query.priority as string) || 'all');
+	const impactFilter = ref((route.query.impact as string) || 'all');
+	const startDateFilter = ref((route.query.startDate as string) || '');
+	const endDateFilter = ref((route.query.endDate as string) || '');
 
 	let searchTimeout: any;
 	watch(searchInput, (newVal) => {
@@ -75,6 +82,98 @@
 		},
 	);
 
+	watch(
+		[
+			activeTab,
+			page,
+			search,
+			statusFilter,
+			faultTypeFilter,
+			serviceTypeFilter,
+			sedeFilter,
+			priorityFilter,
+			impactFilter,
+			startDateFilter,
+			endDateFilter,
+		],
+		() => {
+			const query: Record<string, string | number | undefined> = {};
+			if (activeTab.value !== ReportType.FAULT) query.type = activeTab.value;
+			if (page.value > 1) query.page = page.value;
+			if (search.value) query.search = search.value;
+			if (statusFilter.value !== 'all') query.status = statusFilter.value;
+			if (faultTypeFilter.value !== 'all') query.faultType = faultTypeFilter.value;
+			if (serviceTypeFilter.value !== 'all') query.serviceType = serviceTypeFilter.value;
+			if (sedeFilter.value !== 'all') query.sede = sedeFilter.value;
+			if (priorityFilter.value !== 'all') query.priority = priorityFilter.value;
+			if (impactFilter.value !== 'all') query.impact = impactFilter.value;
+			if (startDateFilter.value) query.startDate = startDateFilter.value;
+			if (endDateFilter.value) query.endDate = endDateFilter.value;
+
+			const current = route.query;
+			const isSame =
+				(query.type ?? ReportType.FAULT) === (current.type ?? ReportType.FAULT) &&
+				(query.page?.toString() ?? '1') === (current.page?.toString() ?? '1') &&
+				(query.search ?? '') === (current.search ?? '') &&
+				(query.status ?? 'all') === (current.status ?? 'all') &&
+				(query.faultType ?? 'all') === (current.faultType ?? 'all') &&
+				(query.serviceType ?? 'all') === (current.serviceType ?? 'all') &&
+				(query.sede ?? 'all') === (current.sede ?? 'all') &&
+				(query.priority ?? 'all') === (current.priority ?? 'all') &&
+				(query.impact ?? 'all') === (current.impact ?? 'all') &&
+				(query.startDate ?? '') === (current.startDate ?? '') &&
+				(query.endDate ?? '') === (current.endDate ?? '');
+
+			if (!isSame) {
+				router.replace({ query });
+			}
+		},
+	);
+
+	watch(
+		() => route.query,
+		(newQuery) => {
+			const qType =
+				newQuery.type === ReportType.SERVICE_REQUEST
+					? ReportType.SERVICE_REQUEST
+					: ReportType.FAULT;
+			if (activeTab.value !== qType) activeTab.value = qType;
+
+			const qPage = Number(newQuery.page) || 1;
+			if (page.value !== qPage) page.value = qPage;
+
+			const qSearch = (newQuery.search as string) || '';
+			if (search.value !== qSearch) {
+				search.value = qSearch;
+				searchInput.value = qSearch;
+			}
+
+			const qStatus = (newQuery.status as string) || 'all';
+			if (statusFilter.value !== qStatus) statusFilter.value = qStatus;
+
+			const qFaultType = (newQuery.faultType as string) || 'all';
+			if (faultTypeFilter.value !== qFaultType) faultTypeFilter.value = qFaultType;
+
+			const qServiceType = (newQuery.serviceType as string) || 'all';
+			if (serviceTypeFilter.value !== qServiceType) serviceTypeFilter.value = qServiceType;
+
+			const qSede = (newQuery.sede as string) || 'all';
+			if (sedeFilter.value !== qSede) sedeFilter.value = qSede;
+
+			const qPriority = (newQuery.priority as string) || 'all';
+			if (priorityFilter.value !== qPriority) priorityFilter.value = qPriority;
+
+			const qImpact = (newQuery.impact as string) || 'all';
+			if (impactFilter.value !== qImpact) impactFilter.value = qImpact;
+
+			const qStart = (newQuery.startDate as string) || '';
+			if (startDateFilter.value !== qStart) startDateFilter.value = qStart;
+
+			const qEnd = (newQuery.endDate as string) || '';
+			if (endDateFilter.value !== qEnd) endDateFilter.value = qEnd;
+		},
+	);
+
 	const hasActiveFilters = computed(() => {
 		return (
 			searchInput.value.trim() !== '' ||
@@ -90,6 +189,7 @@
 	});
 
 	function clearAllFilters() {
+		page.value = 1;
 		searchInput.value = '';
 		search.value = '';
 		statusFilter.value = 'all';
@@ -172,24 +272,28 @@
 			<StatCard
 				label="Totales"
 				:value="stats?.total ?? 0"
+				:pending="statsPending"
 				icon="ion:bar-chart"
 				icon-class="bg-primary"
 			/>
 			<StatCard
 				label="En atención"
 				:value="stats?.inProgress ?? 0"
+				:pending="statsPending"
 				icon="ion:play-circle"
 				icon-class="bg-brutalist-purple"
 			/>
 			<StatCard
 				label="Pendientes"
 				:value="stats?.pending ?? 0"
+				:pending="statsPending"
 				icon="ion:hourglass"
 				icon-class="bg-brutalist-orange"
 			/>
 			<StatCard
 				label="Resueltos"
 				:value="stats?.resolved ?? 0"
+				:pending="statsPending"
 				icon="ion:checkmark-done"
 				icon-class="bg-brutalist-green"
 			/>
