@@ -9,6 +9,22 @@ const bannerDir = resolve(
 	'app/assets/images/banners',
 );
 
+const localeFiles = [
+	'access-codes.json',
+	'auth.json',
+	'common.json',
+	'departments.json',
+	'enums.json',
+	'head.json',
+	'layout.json',
+	'manager.json',
+	'member.json',
+	'notifications.json',
+	'reports.json',
+	'technician.json',
+	'users.json',
+];
+
 export default defineNuxtConfig({
 	compatibilityDate: '2025-07-15',
 	app: {
@@ -46,7 +62,7 @@ export default defineNuxtConfig({
 		plugins: [tailwindcss()],
 	},
 
-	modules: ['@nuxt/image', '@nuxtjs/color-mode', '@pinia/nuxt', '@vite-pwa/nuxt'],
+	modules: ['@nuxt/image', '@nuxtjs/color-mode', '@pinia/nuxt', '@vite-pwa/nuxt', '@nuxtjs/i18n'],
 
 	image: {
 		provider: 'ipx',
@@ -111,6 +127,16 @@ export default defineNuxtConfig({
 			enabled: false,
 			type: 'module',
 		},
+	},
+
+	i18n: {
+		defaultLocale: 'es',
+		strategy: 'no_prefix',
+		langDir: 'locales/',
+		locales: [
+			{ code: 'es', files: localeFiles.map((f) => `es/${f}`), name: 'Español' },
+			{ code: 'en', files: localeFiles.map((f) => `en/${f}`), name: 'English' },
+		],
 	},
 
 	runtimeConfig: {
