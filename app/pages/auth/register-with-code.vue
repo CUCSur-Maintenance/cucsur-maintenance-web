@@ -60,7 +60,7 @@
 			}
 		});
 
-	const { handleSubmit, errors, defineField, setFieldValue, setFieldError } = useForm({
+	const { handleSubmit, errors, defineField, validateField, setFieldValue, setFieldError } = useForm({
 		validationSchema: toTypedSchema(registerSchema),
 		initialValues: {
 			name: '',
@@ -72,7 +72,7 @@
 	});
 
 	const [name] = defineField('name');
-	const [email] = defineField('email');
+	const [email, emailAttrs] = defineField('email', { validateOnModelUpdate: false });
 	const [selectedSpecialties] = defineField('specialties', {
 		validateOnModelUpdate: false,
 	});
@@ -291,7 +291,9 @@
 						</span>
 						<input
 							v-model="email"
+							v-bind="emailAttrs"
 							type="email"
+							@input="errors.email && validateField('email')"
 							class="input-field"
 							placeholder="tu.correo@cucsur.udg.mx"
 							required

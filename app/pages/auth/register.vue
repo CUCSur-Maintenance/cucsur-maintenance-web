@@ -51,7 +51,7 @@
 	});
 
 	const [name] = defineField('name');
-	const [email] = defineField('email');
+	const [email, emailAttrs] = defineField('email', { validateOnModelUpdate: false });
 	const [departmentId] = defineField('departmentId');
 	const [enrollmentCode] = defineField('enrollmentCode');
 	const [password] = defineField('password');
@@ -216,7 +216,9 @@
 						</span>
 						<input
 							v-model="email"
+							v-bind="emailAttrs"
 							class="input-field"
+							@input="errors.email && validateField('email')"
 							type="email"
 							placeholder="tu.correo@dominio.com"
 							required

@@ -18,7 +18,7 @@
 
 	const rememberMe = ref(false);
 
-	const { handleSubmit, errors, defineField } = useForm({
+	const { handleSubmit, errors, defineField, validateField } = useForm({
 		validationSchema: toTypedSchema(loginSchema),
 		initialValues: {
 			email: '',
@@ -26,7 +26,7 @@
 		},
 	});
 
-	const [email, emailAttrs] = defineField('email');
+	const [email, emailAttrs] = defineField('email', { validateOnModelUpdate: false });
 	const [password, passwordAttrs] = defineField('password');
 
 	onMounted(() => {
@@ -104,7 +104,9 @@
 							</span>
 							<input
 								v-model="email"
+								v-bind="emailAttrs"
 								class="input-field"
+								@input="errors.email && validateField('email')"
 								type="text"
 								autocorrect="off"
 								autocapitalize="none"
