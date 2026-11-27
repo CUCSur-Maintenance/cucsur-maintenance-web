@@ -62,7 +62,7 @@ export default defineNuxtConfig({
 		plugins: [tailwindcss()],
 	},
 
-	modules: ['@nuxt/image', '@nuxtjs/color-mode', '@pinia/nuxt', '@vite-pwa/nuxt', '@nuxtjs/i18n'],
+	modules: ['@nuxt/content', '@nuxt/image', '@nuxtjs/color-mode', '@pinia/nuxt', '@vite-pwa/nuxt', '@nuxtjs/i18n'],
 
 	image: {
 		provider: 'ipx',

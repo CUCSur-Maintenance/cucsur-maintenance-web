@@ -8,8 +8,6 @@
 		profileHref: string;
 	}>();
 
-	const colorMode = useColorMode();
-
 	const mobileMenuOpen = ref(false);
 
 	const settingsOpen = ref(false);
@@ -94,14 +92,7 @@
 							Mi perfil
 						</a>
 						<div class="settings-menu__divider" />
-						<div class="settings-menu__item settings-menu__item--no-hover">
-							<Icon icon="ion:contrast-outline" :width="18" :height="18" />
-							<select v-model="colorMode.preference" class="select flex-1">
-								<option value="light">Claro</option>
-								<option value="dark">Oscuro</option>
-								<option value="system">Sistema</option>
-							</select>
-						</div>
+						<NavbarSettingsPreferences />
 						<div class="mt-6 w-full py-2 pr-4 pl-3">
 							<button
 								class="btn w-full text-sm uppercase"

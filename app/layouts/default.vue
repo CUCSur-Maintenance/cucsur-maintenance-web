@@ -3,7 +3,6 @@
 
 	import { onClickOutside } from '@vueuse/core';
 
-	const colorMode = useColorMode();
 	const menuOpen = ref(false);
 	const menuRef = ref<HTMLElement | null>(null);
 	onClickOutside(menuRef, () => (menuOpen.value = false));
@@ -29,14 +28,7 @@
 						leave-to-class="opacity-0 translate-y-1"
 					>
 						<div v-if="menuOpen" class="settings-menu shadow-low">
-							<div class="settings-menu__item settings-menu__item--no-hover">
-								<Icon icon="ion:contrast-outline" :width="18" :height="18" />
-								<select v-model="colorMode.preference" class="select flex-1">
-									<option value="light">Claro</option>
-									<option value="dark">Oscuro</option>
-									<option value="system">Sistema</option>
-								</select>
-							</div>
+							<NavbarSettingsPreferences />
 						</div>
 					</Transition>
 				</div>
