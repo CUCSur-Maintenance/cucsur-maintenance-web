@@ -89,8 +89,8 @@
 				class="login__logo"
 			/>
 			<div class="flex flex-col">
-				<h1 class="text-4xl">CUCSur</h1>
-				<h2 class="text-xl text-on-surface-variant">Reportes de Mantenimiento</h2>
+				<h1 class="text-4xl font-extrabold">CUCSur</h1>
+				<h2 class="text-lg text-on-surface-variant">Reportes de Mantenimiento</h2>
 			</div>
 			<form class="login__form" @submit.prevent="handleLogin">
 				<div class="flex flex-1 flex-col justify-center">
