@@ -222,6 +222,14 @@
 		return isResolved && isManager;
 	});
 
+	const canReopen = computed(() => {
+		if (!report.value) return false;
+		return (
+			report.value.status === ReportStatus.RESOLVED &&
+			authStore.user?.role === Role.MANAGER
+		);
+	});
+
 	const canCancel = computed(() => {
 		if (!report.value) return false;
 		const status = report.value.status;
@@ -256,21 +264,33 @@
 	});
 
 	// Transitions state
+	type TransitionAction = 'START' | 'RESOLVE' | 'CLOSE' | 'REOPEN' | 'CANCEL';
 	const isTransitionModalOpen = ref(false);
-	const transitionTargetStatus = ref<ReportStatus | null>(null);
+	const transitionAction = ref<TransitionAction | null>(null);
 	const transitionComment = ref('');
 	const transitionError = ref('');
 	const transitionLoading = ref(false);
 
+	const isTransitionCommentRequired = computed(() => transitionAction.value === 'REOPEN');
+
+	const isTransitionCommentInvalid = computed(() => {
+		const trimmed = transitionComment.value.trim();
+		if (isTransitionCommentRequired.value && !trimmed) return true;
+		if (trimmed && (trimmed.length < 5 || trimmed.length > 500)) return true;
+		return false;
+	});
+
 	const transitionModalTitle = computed(() => {
-		switch (transitionTargetStatus.value) {
-			case ReportStatus.IN_PROGRESS:
+		switch (transitionAction.value) {
+			case 'START':
 				return 'Iniciar Trabajo';
-			case ReportStatus.RESOLVED:
+			case 'RESOLVE':
 				return 'Marcar como Resuelto';
-			case ReportStatus.CLOSED:
+			case 'CLOSE':
 				return 'Cerrar Reporte';
-			case ReportStatus.CANCELLED:
+			case 'REOPEN':
+				return 'Reabrir Reporte';
+			case 'CANCEL':
 				return 'Cancelar Reporte';
 			default:
 				return 'Confirmar Acción';
@@ -278,35 +298,39 @@
 	});
 
 	const transitionModalDescription = computed(() => {
-		switch (transitionTargetStatus.value) {
-			case ReportStatus.IN_PROGRESS:
+		switch (transitionAction.value) {
+			case 'START':
 				return '¿Estás seguro de que deseas iniciar el trabajo en este reporte? El estado cambiará a En Progreso.';
-			case ReportStatus.RESOLVED:
+			case 'RESOLVE':
 				return '¿Estás seguro de que la falla o servicio ha sido resuelto?';
-			case ReportStatus.CLOSED:
+			case 'CLOSE':
 				return '¿Estás seguro de que deseas cerrar este reporte? Esta acción es definitiva.';
-			case ReportStatus.CANCELLED:
+			case 'REOPEN':
+				return 'El reporte volverá a estado En Progreso para que el técnico atienda las observaciones. Indica el motivo de la reapertura.';
+			case 'CANCEL':
 				return '¿Estás seguro de que deseas cancelar este reporte?';
 			default:
 				return '';
 		}
 	});
 
-	function openTransitionModal(status: ReportStatus) {
-		transitionTargetStatus.value = status;
+	function openTransitionModal(action: TransitionAction) {
+		transitionAction.value = action;
 		transitionComment.value = '';
 		transitionError.value = '';
 		isTransitionModalOpen.value = true;
 	}
 
 	async function handleTransition() {
-		if (!transitionTargetStatus.value || transitionLoading.value) return;
+		if (!transitionAction.value || transitionLoading.value) return;
 
-		if (
-			transitionComment.value.trim() &&
-			(transitionComment.value.trim().length < 5 ||
-				transitionComment.value.trim().length > 500)
-		) {
+		const trimmed = transitionComment.value.trim();
+		if (isTransitionCommentRequired.value && !trimmed) {
+			transitionError.value = 'El motivo de la reapertura es obligatorio.';
+			return;
+		}
+
+		if (trimmed && (trimmed.length < 5 || trimmed.length > 500)) {
 			transitionError.value = 'El comentario debe tener entre 5 y 500 caracteres.';
 			return;
 		}
@@ -315,17 +339,20 @@
 		transitionError.value = '';
 
 		let endpoint = '';
-		switch (transitionTargetStatus.value) {
-			case ReportStatus.IN_PROGRESS:
+		switch (transitionAction.value) {
+			case 'START':
 				endpoint = `/reports/${id}/start`;
 				break;
-			case ReportStatus.RESOLVED:
+			case 'RESOLVE':
 				endpoint = `/reports/${id}/resolve`;
 				break;
-			case ReportStatus.CLOSED:
+			case 'CLOSE':
 				endpoint = `/reports/${id}/close`;
 				break;
-			case ReportStatus.CANCELLED:
+			case 'REOPEN':
+				endpoint = `/reports/${id}/reopen`;
+				break;
+			case 'CANCEL':
 				endpoint = `/reports/${id}/cancel`;
 				break;
 		}
@@ -333,7 +360,7 @@
 		try {
 			await $api(endpoint, {
 				method: 'PATCH',
-				body: { comment: transitionComment.value.trim() || undefined },
+				body: { comment: trimmed || undefined },
 			});
 			await refreshNuxtData(`report-detail-${id}`);
 			isTransitionModalOpen.value = false;
@@ -652,7 +679,7 @@
 							v-if="canStart"
 							class="btn uppercase"
 							type="button"
-							@click="openTransitionModal(ReportStatus.IN_PROGRESS)"
+							@click="openTransitionModal('START')"
 						>
 							Iniciar Trabajo
 						</button>
@@ -660,7 +687,7 @@
 							v-if="canResolve"
 							class="btn uppercase"
 							type="button"
-							@click="openTransitionModal(ReportStatus.RESOLVED)"
+							@click="openTransitionModal('RESOLVE')"
 						>
 							Resolver
 						</button>
@@ -668,15 +695,23 @@
 							v-if="canClose"
 							class="btn uppercase"
 							type="button"
-							@click="openTransitionModal(ReportStatus.CLOSED)"
+							@click="openTransitionModal('CLOSE')"
 						>
 							Cerrar Reporte
+						</button>
+						<button
+							v-if="canReopen"
+							class="btn btn--danger uppercase"
+							type="button"
+							@click="openTransitionModal('REOPEN')"
+						>
+							Reabrir
 						</button>
 						<button
 							v-if="canCancel"
 							class="btn btn--nothing uppercase"
 							type="button"
-							@click="openTransitionModal(ReportStatus.CANCELLED)"
+							@click="openTransitionModal('CANCEL')"
 						>
 							Cancelar
 						</button>
@@ -1095,20 +1130,29 @@
 										class="mt-1 flex items-center gap-2 pl-0.5 text-xs text-on-surface-variant"
 									>
 										<span>Cambio por</span>
-										<UserAvatar
-											:avatar="history.changedBy.avatar"
-											size="sm"
-											class="border-none shadow-none"
-										/>
-										<NuxtLink
-											v-if="authStore.user?.role === Role.MANAGER"
-											:to="`/manager/users/${history.changedBy.id}`"
-											class="font-bold text-on-surface underline"
+										<template v-if="history.changedBy">
+											<UserAvatar
+												:avatar="history.changedBy.avatar"
+												size="sm"
+												class="border-none shadow-none"
+											/>
+											<NuxtLink
+												v-if="authStore.user?.role === Role.MANAGER"
+												:to="`/manager/users/${history.changedBy.id}`"
+												class="font-bold text-on-surface underline"
+											>
+												{{ history.changedBy.name }}
+											</NuxtLink>
+											<span v-else class="font-bold text-on-surface">
+												{{ history.changedBy.name }}
+											</span>
+										</template>
+										<span
+											v-else
+											class="inline-flex items-center gap-1 font-bold text-on-surface"
 										>
-											{{ history.changedBy.name }}
-										</NuxtLink>
-										<span v-else class="font-bold text-on-surface">
-											{{ history.changedBy.name }}
+											<Icon icon="ion:time-outline" width="14" height="14" />
+											Sistema / Escalación automática de SLA
 										</span>
 									</div>
 								</div>
@@ -1233,13 +1277,23 @@
 		</Transition>
 
 		<div class="input-group">
-			<label class="input-label">Comentario (OPCIONAL)</label>
+			<label class="input-label">
+				{{
+					isTransitionCommentRequired
+						? 'Motivo de la reapertura (OBLIGATORIO)'
+						: 'Comentario (OPCIONAL)'
+				}}
+			</label>
 			<textarea
 				v-model="transitionComment"
 				name="transitionComment"
 				id="transitionComment"
 				class="textarea min-h-35"
-				placeholder="Escribe un comentario opcional sobre este cambio..."
+				:placeholder="
+					isTransitionCommentRequired
+						? 'Describe por qué se reabre el reporte (5 a 500 caracteres)...'
+						: 'Escribe un comentario opcional sobre este cambio...'
+				"
 			></textarea>
 			<span
 				v-if="
@@ -1258,12 +1312,8 @@
 			</button>
 			<button
 				class="btn uppercase"
-				:disabled="
-					transitionLoading ||
-					(!!transitionComment.trim() &&
-						(transitionComment.trim().length < 5 ||
-							transitionComment.trim().length > 500))
-				"
+				:class="{ 'btn--danger': isTransitionCommentRequired }"
+				:disabled="transitionLoading || isTransitionCommentInvalid"
 				@click="handleTransition"
 			>
 				{{ transitionLoading ? 'Confirmando...' : 'Confirmar' }}
