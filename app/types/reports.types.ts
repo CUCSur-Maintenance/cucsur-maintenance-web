@@ -28,7 +28,7 @@ export type ApiStatusHistoryItem = {
 	status: ReportStatus;
 	comment: string | null;
 	createdAt: string;
-	changedBy: ApiUserSummary;
+	changedBy: ApiUserSummary | null;
 };
 
 export type ApiWorkLogItem = {
