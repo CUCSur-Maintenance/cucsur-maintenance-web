@@ -124,7 +124,7 @@
 
 @layer base {
 	body {
-		@apply bg-surface-bright font-sans text-base text-on-surface;
+		@apply font-sans text-base text-on-surface;
 	}
 
 	h1 {
