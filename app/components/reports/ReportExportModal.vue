@@ -13,8 +13,7 @@
 			status?: string;
 			priority?: string;
 			impact?: string;
-			faultType?: string;
-			serviceType?: string;
+			category?: string;
 			sede?: string;
 			startDate?: string;
 			endDate?: string;
@@ -25,8 +24,7 @@
 			status: '',
 			priority: '',
 			impact: '',
-			faultType: '',
-			serviceType: '',
+			category: '',
 			sede: '',
 			startDate: '',
 			endDate: '',
@@ -63,8 +61,7 @@
 			status: props.status || undefined,
 			priority: props.priority || undefined,
 			impact: props.impact || undefined,
-			faultType: props.faultType || undefined,
-			serviceType: props.serviceType || undefined,
+			category: props.category || undefined,
 			sede: props.sede || undefined,
 			period: period.value || undefined,
 			startDate: period.value ? undefined : props.startDate || undefined,

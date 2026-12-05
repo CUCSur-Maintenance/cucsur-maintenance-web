@@ -1,10 +1,10 @@
-import { ServiceType, type FaultType } from './domain.types';
+import type { ReportCategory, ReportType } from './domain.types';
 
 export interface NotificationReportSummary {
 	id: string;
-	faultType?: FaultType;
-	serviceType?: ServiceType;
-	subcategory: string;
+	type?: ReportType;
+	category?: ReportCategory;
+	subject: string;
 }
 
 export interface NotificationItem {

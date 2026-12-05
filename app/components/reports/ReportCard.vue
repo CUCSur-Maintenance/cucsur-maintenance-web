@@ -4,19 +4,14 @@
 	import { formatDateShort } from '~/lib/utils';
 	import {
 		Campus,
-		FaultType,
 		ImpactLevel,
 		ReportStatus,
 		Role,
-		ServiceType,
 	} from '~/types/domain.types';
 	import {
 		CAMPUS_LABELS,
-		FAULT_TYPE_CONFIG,
-		FAULT_TYPE_LABELS,
+		getCategoryConfig,
 		IMPACT_LABELS,
-		SERVICE_TYPE_CONFIG,
-		SERVICE_TYPE_LABELS,
 		STATUS_CONFIG,
 	} from '~/utils/labels';
 
@@ -25,6 +20,8 @@
 	const props = defineProps<{
 		reporte: any;
 	}>();
+
+	const categoryConfig = computed(() => getCategoryConfig(props.reporte?.category));
 
 	const reportUrl = computed(() => {
 		let basePath = 'member';
@@ -46,7 +43,7 @@
 		<div class="report-card__body">
 			<header class="report-card__header">
 				<div class="report-card__heading">
-					<h3 class="report-card__title">{{ reporte.subcategory }}</h3>
+					<h3 class="report-card__title">{{ reporte.subject }}</h3>
 					<p class="report-card__meta">
 						{{ CAMPUS_LABELS[reporte.sede as Campus] || reporte.sede }} •
 						{{ reporte.location }}
@@ -61,47 +58,17 @@
 			</header>
 
 			<div class="report-card__badges">
-				<template
-					v-if="reporte.faultType && FAULT_TYPE_CONFIG[reporte.faultType as FaultType]"
+				<span
+					v-if="categoryConfig"
+					class="tag report-card__badge"
+					:style="{
+						backgroundColor: categoryConfig.color,
+						color: categoryConfig.textColor,
+					}"
 				>
-					<span
-						class="tag report-card__badge"
-						:style="{
-							backgroundColor:
-								FAULT_TYPE_CONFIG[reporte.faultType as FaultType].color,
-							color: FAULT_TYPE_CONFIG[reporte.faultType as FaultType].textColor,
-						}"
-					>
-						<Icon
-							:icon="FAULT_TYPE_CONFIG[reporte.faultType as FaultType].icon"
-							class="shrink-0 text-xs"
-						/>
-						{{ FAULT_TYPE_LABELS[reporte.faultType as FaultType] }}
-					</span>
-				</template>
-
-				<template
-					v-else-if="
-						reporte.serviceType &&
-						SERVICE_TYPE_CONFIG[reporte.serviceType as ServiceType]
-					"
-				>
-					<span
-						class="tag report-card__badge"
-						:style="{
-							backgroundColor:
-								SERVICE_TYPE_CONFIG[reporte.serviceType as ServiceType].color,
-							color: SERVICE_TYPE_CONFIG[reporte.serviceType as ServiceType]
-								.textColor,
-						}"
-					>
-						<Icon
-							:icon="SERVICE_TYPE_CONFIG[reporte.serviceType as ServiceType].icon"
-							class="shrink-0 text-xs"
-						/>
-						{{ SERVICE_TYPE_LABELS[reporte.serviceType as ServiceType] }}
-					</span>
-				</template>
+					<Icon :icon="categoryConfig.icon" class="shrink-0 text-xs" />
+					{{ categoryConfig.label }}
+				</span>
 
 				<span v-else class="report-card__no-type">—</span>
 

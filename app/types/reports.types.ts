@@ -3,12 +3,11 @@ import type { ApiResponse } from './common.types';
 import type { ApiDepartmentSummary } from './departments.types';
 import type {
 	Campus,
-	FaultType,
 	ImpactLevel,
 	Priority,
+	ReportCategory,
 	ReportStatus,
 	ReportType,
-	ServiceType,
 } from './domain.types';
 import type { ApiUserSummary } from './users.types';
 
@@ -45,7 +44,8 @@ export type ApiWorkLogItem = {
 export type ApiReport = {
 	id: string;
 	type: ReportType;
-	subcategory: string;
+	category: ReportCategory;
+	subject: string;
 	sede: Campus;
 	location: string;
 	description: string;
@@ -53,8 +53,6 @@ export type ApiReport = {
 	status: ReportStatus;
 	priority: Priority;
 	impact: ImpactLevel;
-	faultType: FaultType | null;
-	serviceType: ServiceType | null;
 	createdAt: string;
 	updatedAt: string;
 	slaDeadline: string | null;

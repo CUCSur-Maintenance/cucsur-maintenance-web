@@ -2,11 +2,10 @@
 	import { Icon } from '@iconify/vue';
 	import { formatDateShort } from '~/lib/utils';
 	import type { ApiReport, ApiReportsResponse } from '~/types/api';
-	import { Campus, ReportStatus, ReportType, ServiceType } from '~/types/domain.types';
+	import { Campus, ReportStatus, ReportType, ServiceCategory } from '~/types/domain.types';
 	import {
 		CAMPUS_LABELS,
-		SERVICE_TYPE_CONFIG,
-		SERVICE_TYPE_LABELS,
+		SERVICE_CATEGORY_CONFIG,
 		STATUS_CONFIG,
 	} from '~/utils/labels';
 
@@ -23,7 +22,7 @@
 	const searchInput = ref((route.query.search as string) || '');
 	const search = ref(searchInput.value);
 	const statusFilter = ref((route.query.status as string) || 'all');
-	const serviceTypeFilter = ref((route.query.serviceType as string) || 'all');
+	const categoryFilter = ref((route.query.category as string) || 'all');
 	const sedeFilter = ref((route.query.sede as string) || 'all');
 	const startDateFilter = ref((route.query.startDate as string) || '');
 	const endDateFilter = ref((route.query.endDate as string) || '');
@@ -44,18 +43,18 @@
 		}, 500);
 	});
 
-	watch([statusFilter, serviceTypeFilter, sedeFilter, startDateFilter, endDateFilter], () => {
+	watch([statusFilter, categoryFilter, sedeFilter, startDateFilter, endDateFilter], () => {
 		page.value = 1;
 	});
 
 	watch(
-		[page, search, statusFilter, serviceTypeFilter, sedeFilter, startDateFilter, endDateFilter],
+		[page, search, statusFilter, categoryFilter, sedeFilter, startDateFilter, endDateFilter],
 		() => {
 			const query: Record<string, string | number | undefined> = {};
 			if (page.value > 1) query.page = page.value;
 			if (search.value) query.search = search.value;
 			if (statusFilter.value !== 'all') query.status = statusFilter.value;
-			if (serviceTypeFilter.value !== 'all') query.serviceType = serviceTypeFilter.value;
+			if (categoryFilter.value !== 'all') query.category = categoryFilter.value;
 			if (sedeFilter.value !== 'all') query.sede = sedeFilter.value;
 			if (startDateFilter.value) query.startDate = startDateFilter.value;
 			if (endDateFilter.value) query.endDate = endDateFilter.value;
@@ -65,7 +64,7 @@
 				(query.page?.toString() ?? '1') === (current.page?.toString() ?? '1') &&
 				(query.search ?? '') === (current.search ?? '') &&
 				(query.status ?? 'all') === (current.status ?? 'all') &&
-				(query.serviceType ?? 'all') === (current.serviceType ?? 'all') &&
+				(query.category ?? 'all') === (current.category ?? 'all') &&
 				(query.sede ?? 'all') === (current.sede ?? 'all') &&
 				(query.startDate ?? '') === (current.startDate ?? '') &&
 				(query.endDate ?? '') === (current.endDate ?? '');
@@ -91,8 +90,8 @@
 			const qStatus = (newQuery.status as string) || 'all';
 			if (statusFilter.value !== qStatus) statusFilter.value = qStatus;
 
-			const qServiceType = (newQuery.serviceType as string) || 'all';
-			if (serviceTypeFilter.value !== qServiceType) serviceTypeFilter.value = qServiceType;
+			const qCategory = (newQuery.category as string) || 'all';
+			if (categoryFilter.value !== qCategory) categoryFilter.value = qCategory;
 
 			const qSede = (newQuery.sede as string) || 'all';
 			if (sedeFilter.value !== qSede) sedeFilter.value = qSede;
@@ -123,8 +122,7 @@
 						statusFilter.value === 'all'
 							? 'CLOSED,CANCELLED,REJECTED'
 							: statusFilter.value,
-					serviceType:
-						serviceTypeFilter.value === 'all' ? undefined : serviceTypeFilter.value,
+					category: categoryFilter.value === 'all' ? undefined : categoryFilter.value,
 					sede: sedeFilter.value === 'all' ? undefined : sedeFilter.value,
 					startDate: startDateFilter.value || undefined,
 					endDate: endDateFilter.value || undefined,
@@ -135,7 +133,7 @@
 				page,
 				search,
 				statusFilter,
-				serviceTypeFilter,
+				categoryFilter,
 				sedeFilter,
 				startDateFilter,
 				endDateFilter,
@@ -145,13 +143,13 @@
 
 	const reports = computed(() => reportsResponse.value?.data ?? []);
 	const meta = computed(() => reportsResponse.value?.meta);
-	const serviceTypeConfig = SERVICE_TYPE_CONFIG;
+	const categoryConfig = SERVICE_CATEGORY_CONFIG;
 
 	const hasActiveFilters = computed(() => {
 		return (
 			searchInput.value.trim() !== '' ||
 			statusFilter.value !== 'all' ||
-			serviceTypeFilter.value !== 'all' ||
+			categoryFilter.value !== 'all' ||
 			sedeFilter.value !== 'all' ||
 			startDateFilter.value !== '' ||
 			endDateFilter.value !== ''
@@ -163,7 +161,7 @@
 		searchInput.value = '';
 		search.value = '';
 		statusFilter.value = 'all';
-		serviceTypeFilter.value = 'all';
+		categoryFilter.value = 'all';
 		sedeFilter.value = 'all';
 		startDateFilter.value = '';
 		endDateFilter.value = '';
@@ -257,23 +255,23 @@
 				<span>Mostrando</span>
 
 				<!-- Category description -->
-				<template v-if="serviceTypeFilter !== 'all'">
+				<template v-if="categoryFilter !== 'all'">
 					<span>solicitudes de la categoría</span>
 					<span
-						v-if="serviceTypeConfig[serviceTypeFilter as ServiceType]"
+						v-if="categoryConfig[categoryFilter as ServiceCategory]"
 						class="tag"
 						:style="{
 							backgroundColor:
-								serviceTypeConfig[serviceTypeFilter as ServiceType].color,
-							color: serviceTypeConfig[serviceTypeFilter as ServiceType].textColor,
+								categoryConfig[categoryFilter as ServiceCategory].color,
+							color: categoryConfig[categoryFilter as ServiceCategory].textColor,
 						}"
 					>
 						<Icon
-							:icon="serviceTypeConfig[serviceTypeFilter as ServiceType].icon"
+							:icon="categoryConfig[categoryFilter as ServiceCategory].icon"
 							class="shrink-0 text-sm"
 						/>
-						{{ SERVICE_TYPE_LABELS[serviceTypeFilter as ServiceType] }}
-						<button @click="serviceTypeFilter = 'all'" class="ml-1 flex items-center">
+						{{ categoryConfig[categoryFilter as ServiceCategory].label }}
+						<button @click="categoryFilter = 'all'" class="ml-1 flex items-center">
 							<Icon icon="ion:close-circle" />
 						</button>
 					</span>
@@ -281,7 +279,7 @@
 
 				<!-- Search Filter -->
 				<template v-if="searchInput.trim()">
-					<span v-if="serviceTypeFilter === 'all'"
+					<span v-if="categoryFilter === 'all'"
 						>solicitudes que coinciden con la búsqueda</span
 					>
 					<span v-else>que coinciden con la búsqueda</span>
@@ -292,7 +290,7 @@
 						</button>
 					</span>
 				</template>
-				<span v-else-if="serviceTypeFilter === 'all'"
+				<span v-else-if="categoryFilter === 'all'"
 					>todas las solicitudes de servicio</span
 				>
 
@@ -395,8 +393,8 @@
 							<th>
 								<TableColumnFilter
 									label="Categoría"
-									v-model="serviceTypeFilter"
-									:options="serviceTypeConfig"
+									v-model="categoryFilter"
+									:options="categoryConfig"
 								>
 									<template #option="{ option }">
 										<span
@@ -492,26 +490,27 @@
 						>
 							<td>
 								<span
-									v-if="
-										reporte.serviceType &&
-										serviceTypeConfig[reporte.serviceType]
-									"
+									v-if="categoryConfig[reporte.category as ServiceCategory]"
 									class="tag"
 									:style="{
 										backgroundColor:
-											serviceTypeConfig[reporte.serviceType].color,
-										color: serviceTypeConfig[reporte.serviceType].textColor,
+											categoryConfig[reporte.category as ServiceCategory]
+												.color,
+										color: categoryConfig[reporte.category as ServiceCategory]
+											.textColor,
 									}"
 								>
 									<Icon
-										:icon="serviceTypeConfig[reporte.serviceType].icon"
+										:icon="
+											categoryConfig[reporte.category as ServiceCategory].icon
+										"
 										class="shrink-0 text-sm"
 									/>
-									{{ SERVICE_TYPE_LABELS[reporte.serviceType] }}
+									{{ categoryConfig[reporte.category as ServiceCategory].label }}
 								</span>
 								<span v-else>—</span>
 							</td>
-							<td class="font-bold">{{ reporte.subcategory }}</td>
+							<td class="font-bold">{{ reporte.subject }}</td>
 							<td>{{ CAMPUS_LABELS[reporte.sede] || reporte.sede }}</td>
 							<td>{{ reporte.location }}</td>
 							<td>
@@ -635,7 +634,7 @@
 		:type="ReportType.SERVICE_REQUEST"
 		:search="search"
 		:status="statusFilter === 'all' ? 'CLOSED,CANCELLED,REJECTED' : statusFilter"
-		:service-type="serviceTypeFilter === 'all' ? '' : serviceTypeFilter"
+		:category="categoryFilter === 'all' ? '' : categoryFilter"
 		:sede="sedeFilter === 'all' ? '' : sedeFilter"
 		:start-date="startDateFilter"
 		:end-date="endDateFilter"

@@ -1,11 +1,12 @@
 import {
 	Campus,
-	FaultType,
+	FaultCategory,
 	ImpactLevel,
 	Priority,
+	type ReportCategory,
 	ReportStatus,
 	Role,
-	ServiceType,
+	ServiceCategory,
 	TechnicianSpecialty,
 } from '~/types/domain.types';
 
@@ -79,20 +80,92 @@ export const CAMPUS_LABELS: Record<Campus, string> = {
 	[Campus.CUCSUR_ZONAS_COSTERAS]: 'Zonas Costeras',
 };
 
-export const FAULT_TYPE_LABELS: Record<FaultType, string> = {
-	[FaultType.ELECTRICAL]: 'Eléctrica',
-	[FaultType.PLUMBING]: 'Fontanería',
-	[FaultType.AC]: 'Aire',
-	[FaultType.COMPUTER]: 'Cómputo',
-	[FaultType.FURNITURE]: 'Mobiliario',
+export type CategoryConfigItem = {
+	label: string;
+	icon: string;
+	color: string;
+	textColor: string;
 };
 
-export const SERVICE_TYPE_LABELS: Record<ServiceType, string> = {
-	[ServiceType.WATER]: 'Agua',
-	[ServiceType.CLEANING]: 'Limpieza',
-	[ServiceType.SUPPLIES]: 'Suministros',
-	[ServiceType.FURNITURE_LOAN]: 'Préstamo de Mobiliario',
+export const FAULT_CATEGORY_CONFIG: Record<FaultCategory, CategoryConfigItem> = {
+	[FaultCategory.ELECTRICAL]: {
+		label: 'Eléctrica',
+		icon: 'ion:flash-outline',
+		color: 'var(--color-brutalist-yellow)',
+		textColor: '#18181b',
+	},
+	[FaultCategory.PLUMBING]: {
+		label: 'Plomería',
+		icon: 'ion:water-outline',
+		color: 'var(--color-brutalist-cyan)',
+		textColor: '#18181b',
+	},
+	[FaultCategory.AC]: {
+		label: 'Climatización',
+		icon: 'ion:snow-outline',
+		color: 'var(--color-brutalist-purple)',
+		textColor: '#ffffff',
+	},
+	[FaultCategory.COMPUTER]: {
+		label: 'Cómputo',
+		icon: 'ion:desktop-outline',
+		color: 'var(--color-brutalist-green)',
+		textColor: '#18181b',
+	},
+	[FaultCategory.FURNITURE]: {
+		label: 'Mobiliario',
+		icon: 'ion:cube-outline',
+		color: 'var(--color-brutalist-orange)',
+		textColor: '#18181b',
+	},
+	[FaultCategory.OTHER]: {
+		label: 'Otro',
+		icon: 'ion:ellipsis-horizontal-circle-outline',
+		color: 'var(--color-brutalist-yellow)',
+		textColor: '#18181b',
+	},
 };
+
+export const SERVICE_CATEGORY_CONFIG: Record<ServiceCategory, CategoryConfigItem> = {
+	[ServiceCategory.WATER]: {
+		label: 'Agua',
+		icon: 'ion:water-outline',
+		color: 'var(--color-brutalist-cyan)',
+		textColor: '#18181b',
+	},
+	[ServiceCategory.CLEANING]: {
+		label: 'Limpieza',
+		icon: 'ion:color-wand-outline',
+		color: 'var(--color-brutalist-green)',
+		textColor: '#18181b',
+	},
+	[ServiceCategory.SUPPLIES]: {
+		label: 'Materiales',
+		icon: 'ion:cube-outline',
+		color: 'var(--color-brutalist-orange)',
+		textColor: '#18181b',
+	},
+	[ServiceCategory.FURNITURE_LOAN]: {
+		label: 'Mobiliario',
+		icon: 'ion:bed-outline',
+		color: 'var(--color-brutalist-purple)',
+		textColor: '#ffffff',
+	},
+};
+
+export const REPORT_CATEGORY_CONFIG: Record<ReportCategory, CategoryConfigItem> = {
+	...FAULT_CATEGORY_CONFIG,
+	...SERVICE_CATEGORY_CONFIG,
+};
+
+export function getCategoryConfig(category?: string | null): CategoryConfigItem | null {
+	if (!category) return null;
+	return REPORT_CATEGORY_CONFIG[category as ReportCategory] ?? null;
+}
+
+export function getCategoryLabel(category?: string | null): string {
+	return getCategoryConfig(category)?.label ?? category ?? '—';
+}
 
 export const SPECIALTY_LABELS: Record<TechnicianSpecialty, string> = {
 	[TechnicianSpecialty.ELECTRICAL]: 'Electricista',
@@ -136,72 +209,6 @@ export const STATUS_CONFIG: Record<ReportStatus, { label: string; class: string 
 	[ReportStatus.CANCELLED]: {
 		label: STATUS_LABELS[ReportStatus.CANCELLED],
 		class: 'report-status-badge--cancelled',
-	},
-};
-
-export const FAULT_TYPE_CONFIG: Record<
-	FaultType,
-	{ label: string; icon: string; color: string; textColor: string }
-> = {
-	[FaultType.ELECTRICAL]: {
-		label: 'Eléctrica',
-		icon: 'ion:flash-outline',
-		color: 'var(--color-brutalist-yellow)',
-		textColor: '#18181b',
-	},
-	[FaultType.PLUMBING]: {
-		label: 'Plomería',
-		icon: 'ion:water-outline',
-		color: 'var(--color-brutalist-cyan)',
-		textColor: '#18181b',
-	},
-	[FaultType.AC]: {
-		label: 'Climatización',
-		icon: 'ion:snow-outline',
-		color: 'var(--color-brutalist-purple)',
-		textColor: '#ffffff',
-	},
-	[FaultType.COMPUTER]: {
-		label: 'Cómputo',
-		icon: 'ion:desktop-outline',
-		color: 'var(--color-brutalist-green)',
-		textColor: '#18181b',
-	},
-	[FaultType.FURNITURE]: {
-		label: 'Mobiliario',
-		icon: 'ion:cube-outline',
-		color: 'var(--color-brutalist-orange)',
-		textColor: '#18181b',
-	},
-};
-
-export const SERVICE_TYPE_CONFIG: Record<
-	ServiceType,
-	{ label: string; icon: string; color: string; textColor: string }
-> = {
-	[ServiceType.WATER]: {
-		label: 'Agua',
-		icon: 'ion:water-outline',
-		color: 'var(--color-brutalist-cyan)',
-		textColor: '#18181b',
-	},
-	[ServiceType.CLEANING]: {
-		label: 'Limpieza',
-		icon: 'ion:trash-outline',
-		color: 'var(--color-brutalist-green)',
-		textColor: '#18181b',
-	},
-	[ServiceType.SUPPLIES]: {
-		label: 'Materiales',
-		icon: 'ion:cube-outline',
-		color: 'var(--color-brutalist-orange)',
-		textColor: '#18181b',
-	},
-	[ServiceType.FURNITURE_LOAN]: {
-		label: 'Mobiliario',
-		icon: 'ion:bed-outline',
-		color: 'var(--color-brutalist-purple)',
-		textColor: '#ffffff',
 	},
 };
 
