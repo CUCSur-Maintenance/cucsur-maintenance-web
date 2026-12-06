@@ -1,17 +1,20 @@
-export enum FaultType {
+export enum FaultCategory {
 	ELECTRICAL = 'ELECTRICAL',
 	PLUMBING = 'PLUMBING',
 	AC = 'AC',
 	COMPUTER = 'COMPUTER',
 	FURNITURE = 'FURNITURE',
+	OTHER = 'OTHER',
 }
 
-export enum ServiceType {
+export enum ServiceCategory {
 	WATER = 'WATER',
 	CLEANING = 'CLEANING',
 	SUPPLIES = 'SUPPLIES',
 	FURNITURE_LOAN = 'FURNITURE_LOAN',
 }
+
+export type ReportCategory = FaultCategory | ServiceCategory;
 
 export enum ReportType {
 	FAULT = 'FAULT',

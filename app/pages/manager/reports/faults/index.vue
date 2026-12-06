@@ -4,7 +4,7 @@
 	import type { ApiManagerReportStats, ApiReportsResponse } from '~/types/api';
 	import {
 		Campus,
-		FaultType,
+		FaultCategory,
 		ImpactLevel,
 		Priority,
 		ReportStatus,
@@ -12,8 +12,7 @@
 	} from '~/types/domain.types';
 	import {
 		CAMPUS_LABELS,
-		FAULT_TYPE_CONFIG,
-		FAULT_TYPE_LABELS,
+		FAULT_CATEGORY_CONFIG,
 		IMPACT_CONFIG,
 		IMPACT_LABELS,
 		PRIORITY_LABELS,
@@ -34,7 +33,7 @@
 	const searchInput = ref((route.query.search as string) || '');
 	const search = ref(searchInput.value);
 	const statusFilter = ref((route.query.status as string) || 'all');
-	const faultTypeFilter = ref((route.query.faultType as string) || 'all');
+	const categoryFilter = ref((route.query.category as string) || 'all');
 	const sedeFilter = ref((route.query.sede as string) || 'all');
 	const priorityFilter = ref((route.query.priority as string) || 'all');
 	const impactFilter = ref((route.query.impact as string) || 'all');
@@ -53,7 +52,7 @@
 	watch(
 		[
 			statusFilter,
-			faultTypeFilter,
+			categoryFilter,
 			sedeFilter,
 			priorityFilter,
 			impactFilter,
@@ -70,7 +69,7 @@
 			page,
 			search,
 			statusFilter,
-			faultTypeFilter,
+			categoryFilter,
 			sedeFilter,
 			priorityFilter,
 			impactFilter,
@@ -82,7 +81,7 @@
 			if (page.value > 1) query.page = page.value;
 			if (search.value) query.search = search.value;
 			if (statusFilter.value !== 'all') query.status = statusFilter.value;
-			if (faultTypeFilter.value !== 'all') query.faultType = faultTypeFilter.value;
+			if (categoryFilter.value !== 'all') query.category = categoryFilter.value;
 			if (sedeFilter.value !== 'all') query.sede = sedeFilter.value;
 			if (priorityFilter.value !== 'all') query.priority = priorityFilter.value;
 			if (impactFilter.value !== 'all') query.impact = impactFilter.value;
@@ -94,7 +93,7 @@
 				(query.page?.toString() ?? '1') === (current.page?.toString() ?? '1') &&
 				(query.search ?? '') === (current.search ?? '') &&
 				(query.status ?? 'all') === (current.status ?? 'all') &&
-				(query.faultType ?? 'all') === (current.faultType ?? 'all') &&
+				(query.category ?? 'all') === (current.category ?? 'all') &&
 				(query.sede ?? 'all') === (current.sede ?? 'all') &&
 				(query.priority ?? 'all') === (current.priority ?? 'all') &&
 				(query.impact ?? 'all') === (current.impact ?? 'all') &&
@@ -122,8 +121,8 @@
 			const qStatus = (newQuery.status as string) || 'all';
 			if (statusFilter.value !== qStatus) statusFilter.value = qStatus;
 
-			const qFaultType = (newQuery.faultType as string) || 'all';
-			if (faultTypeFilter.value !== qFaultType) faultTypeFilter.value = qFaultType;
+			const qCategory = (newQuery.category as string) || 'all';
+			if (categoryFilter.value !== qCategory) categoryFilter.value = qCategory;
 
 			const qSede = (newQuery.sede as string) || 'all';
 			if (sedeFilter.value !== qSede) sedeFilter.value = qSede;
@@ -159,7 +158,7 @@
 						statusFilter.value === 'all'
 							? 'PENDING_APPROVAL,APPROVED,ASSIGNED,IN_PROGRESS,RESOLVED'
 							: statusFilter.value,
-					faultType: faultTypeFilter.value === 'all' ? undefined : faultTypeFilter.value,
+					category: categoryFilter.value === 'all' ? undefined : categoryFilter.value,
 					sede: sedeFilter.value === 'all' ? undefined : sedeFilter.value,
 					priority: priorityFilter.value === 'all' ? undefined : priorityFilter.value,
 					impact: impactFilter.value === 'all' ? undefined : impactFilter.value,
@@ -172,7 +171,7 @@
 				page,
 				search,
 				statusFilter,
-				faultTypeFilter,
+				categoryFilter,
 				sedeFilter,
 				priorityFilter,
 				impactFilter,
@@ -186,13 +185,13 @@
 	const meta = computed(() => reportsResponse.value?.meta);
 
 	const statusConfig = STATUS_CONFIG;
-	const faultTypeConfig = FAULT_TYPE_CONFIG;
+	const categoryConfig = FAULT_CATEGORY_CONFIG;
 
 	const hasActiveFilters = computed(() => {
 		return (
 			searchInput.value.trim() !== '' ||
 			statusFilter.value !== 'all' ||
-			faultTypeFilter.value !== 'all' ||
+			categoryFilter.value !== 'all' ||
 			sedeFilter.value !== 'all' ||
 			priorityFilter.value !== 'all' ||
 			impactFilter.value !== 'all' ||
@@ -206,7 +205,7 @@
 		searchInput.value = '';
 		search.value = '';
 		statusFilter.value = 'all';
-		faultTypeFilter.value = 'all';
+		categoryFilter.value = 'all';
 		sedeFilter.value = 'all';
 		priorityFilter.value = 'all';
 		impactFilter.value = 'all';
@@ -510,22 +509,22 @@
 				<span>Mostrando</span>
 
 				<!-- Category description -->
-				<template v-if="faultTypeFilter !== 'all'">
+				<template v-if="categoryFilter !== 'all'">
 					<span>fallas de la categoría</span>
 					<span
-						v-if="faultTypeConfig[faultTypeFilter as FaultType]"
+						v-if="categoryConfig[categoryFilter as FaultCategory]"
 						class="tag"
 						:style="{
-							backgroundColor: faultTypeConfig[faultTypeFilter as FaultType].color,
-							color: faultTypeConfig[faultTypeFilter as FaultType].textColor,
+							backgroundColor: categoryConfig[categoryFilter as FaultCategory].color,
+							color: categoryConfig[categoryFilter as FaultCategory].textColor,
 						}"
 					>
 						<Icon
-							:icon="faultTypeConfig[faultTypeFilter as FaultType].icon"
+							:icon="categoryConfig[categoryFilter as FaultCategory].icon"
 							class="shrink-0 text-sm"
 						/>
-						{{ FAULT_TYPE_LABELS[faultTypeFilter as FaultType] }}
-						<button @click="faultTypeFilter = 'all'" class="flex items-center">
+						{{ categoryConfig[categoryFilter as FaultCategory].label }}
+						<button @click="categoryFilter = 'all'" class="flex items-center">
 							<Icon icon="ion:close-circle" />
 						</button>
 					</span>
@@ -533,7 +532,7 @@
 
 				<!-- Search Filter -->
 				<template v-if="searchInput.trim()">
-					<span v-if="faultTypeFilter === 'all'"
+					<span v-if="categoryFilter === 'all'"
 						>fallas que coinciden con la búsqueda</span
 					>
 					<span v-else>que coinciden con la búsqueda</span>
@@ -544,7 +543,7 @@
 						</button>
 					</span>
 				</template>
-				<span v-else-if="faultTypeFilter === 'all'">todas las fallas</span>
+				<span v-else-if="categoryFilter === 'all'">todas las fallas</span>
 
 				<!-- Sede description -->
 				<template v-if="sedeFilter !== 'all'">
@@ -674,8 +673,8 @@
 							<th>
 								<TableColumnFilter
 									label="Categoría"
-									v-model="faultTypeFilter"
-									:options="faultTypeConfig"
+									v-model="categoryFilter"
+									:options="categoryConfig"
 								>
 									<template #option="{ option }">
 										<Chip
@@ -803,15 +802,17 @@
 						>
 							<td>
 								<Chip
-									v-if="reporte.faultType && faultTypeConfig[reporte.faultType]"
-									:icon="faultTypeConfig[reporte.faultType].icon"
-									:label="FAULT_TYPE_LABELS[reporte.faultType]"
-									:bg-color="faultTypeConfig[reporte.faultType].color"
-									:text-color="faultTypeConfig[reporte.faultType].textColor"
+									v-if="categoryConfig[reporte.category as FaultCategory]"
+									:icon="categoryConfig[reporte.category as FaultCategory].icon"
+									:label="categoryConfig[reporte.category as FaultCategory].label"
+									:bg-color="categoryConfig[reporte.category as FaultCategory].color"
+									:text-color="
+										categoryConfig[reporte.category as FaultCategory].textColor
+									"
 								/>
 								<span v-else>—</span>
 							</td>
-							<td class="font-bold">{{ reporte.subcategory }}</td>
+							<td class="font-bold">{{ reporte.subject }}</td>
 							<td>{{ CAMPUS_LABELS[reporte.sede] || reporte.sede }}</td>
 							<td>{{ reporte.location }}</td>
 							<td>
@@ -929,7 +930,7 @@
 			:status="statusFilter === 'all' ? '' : statusFilter"
 			:priority="priorityFilter === 'all' ? '' : priorityFilter"
 			:impact="impactFilter === 'all' ? '' : impactFilter"
-			:fault-type="faultTypeFilter === 'all' ? '' : faultTypeFilter"
+			:category="categoryFilter === 'all' ? '' : categoryFilter"
 			:sede="sedeFilter === 'all' ? '' : sedeFilter"
 			:start-date="startDateFilter"
 			:end-date="endDateFilter"

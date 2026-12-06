@@ -5,23 +5,22 @@
 	import type { ApiReportsResponse } from '~/types/api';
 	import {
 		Campus,
-		FaultType,
+		FaultCategory,
 		ImpactLevel,
 		Priority,
 		ReportStatus,
 		ReportType,
-		ServiceType,
+		ServiceCategory,
 	} from '~/types/domain.types';
 	import type { ApiHeadReportStats } from '~/types/reports.types';
 	import {
 		CAMPUS_LABELS,
-		FAULT_TYPE_CONFIG,
-		FAULT_TYPE_LABELS,
+		FAULT_CATEGORY_CONFIG,
+		getCategoryConfig,
 		IMPACT_CONFIG,
 		IMPACT_LABELS,
 		PRIORITY_LABELS,
-		SERVICE_TYPE_CONFIG,
-		SERVICE_TYPE_LABELS,
+		SERVICE_CATEGORY_CONFIG,
 		STATUS_CONFIG,
 	} from '~/utils/labels';
 
@@ -48,8 +47,7 @@
 	const searchInput = ref((route.query.search as string) || '');
 	const search = ref(searchInput.value);
 	const statusFilter = ref((route.query.status as string) || 'all');
-	const faultTypeFilter = ref((route.query.faultType as string) || 'all');
-	const serviceTypeFilter = ref((route.query.serviceType as string) || 'all');
+	const categoryFilter = ref((route.query.category as string) || 'all');
 	const sedeFilter = ref((route.query.sede as string) || 'all');
 	const priorityFilter = ref((route.query.priority as string) || 'all');
 	const impactFilter = ref((route.query.impact as string) || 'all');
@@ -65,12 +63,15 @@
 		}, 500);
 	});
 
+	watch(activeTab, () => {
+		categoryFilter.value = 'all';
+	});
+
 	watch(
 		[
 			activeTab,
 			statusFilter,
-			faultTypeFilter,
-			serviceTypeFilter,
+			categoryFilter,
 			sedeFilter,
 			priorityFilter,
 			impactFilter,
@@ -88,8 +89,7 @@
 			page,
 			search,
 			statusFilter,
-			faultTypeFilter,
-			serviceTypeFilter,
+			categoryFilter,
 			sedeFilter,
 			priorityFilter,
 			impactFilter,
@@ -102,8 +102,7 @@
 			if (page.value > 1) query.page = page.value;
 			if (search.value) query.search = search.value;
 			if (statusFilter.value !== 'all') query.status = statusFilter.value;
-			if (faultTypeFilter.value !== 'all') query.faultType = faultTypeFilter.value;
-			if (serviceTypeFilter.value !== 'all') query.serviceType = serviceTypeFilter.value;
+			if (categoryFilter.value !== 'all') query.category = categoryFilter.value;
 			if (sedeFilter.value !== 'all') query.sede = sedeFilter.value;
 			if (priorityFilter.value !== 'all') query.priority = priorityFilter.value;
 			if (impactFilter.value !== 'all') query.impact = impactFilter.value;
@@ -116,8 +115,7 @@
 				(query.page?.toString() ?? '1') === (current.page?.toString() ?? '1') &&
 				(query.search ?? '') === (current.search ?? '') &&
 				(query.status ?? 'all') === (current.status ?? 'all') &&
-				(query.faultType ?? 'all') === (current.faultType ?? 'all') &&
-				(query.serviceType ?? 'all') === (current.serviceType ?? 'all') &&
+				(query.category ?? 'all') === (current.category ?? 'all') &&
 				(query.sede ?? 'all') === (current.sede ?? 'all') &&
 				(query.priority ?? 'all') === (current.priority ?? 'all') &&
 				(query.impact ?? 'all') === (current.impact ?? 'all') &&
@@ -151,11 +149,8 @@
 			const qStatus = (newQuery.status as string) || 'all';
 			if (statusFilter.value !== qStatus) statusFilter.value = qStatus;
 
-			const qFaultType = (newQuery.faultType as string) || 'all';
-			if (faultTypeFilter.value !== qFaultType) faultTypeFilter.value = qFaultType;
-
-			const qServiceType = (newQuery.serviceType as string) || 'all';
-			if (serviceTypeFilter.value !== qServiceType) serviceTypeFilter.value = qServiceType;
+			const qCategory = (newQuery.category as string) || 'all';
+			if (categoryFilter.value !== qCategory) categoryFilter.value = qCategory;
 
 			const qSede = (newQuery.sede as string) || 'all';
 			if (sedeFilter.value !== qSede) sedeFilter.value = qSede;
@@ -178,8 +173,7 @@
 		return (
 			searchInput.value.trim() !== '' ||
 			statusFilter.value !== 'all' ||
-			(activeTab.value === ReportType.FAULT && faultTypeFilter.value !== 'all') ||
-			(activeTab.value === ReportType.SERVICE_REQUEST && serviceTypeFilter.value !== 'all') ||
+			categoryFilter.value !== 'all' ||
 			sedeFilter.value !== 'all' ||
 			priorityFilter.value !== 'all' ||
 			impactFilter.value !== 'all' ||
@@ -193,8 +187,7 @@
 		searchInput.value = '';
 		search.value = '';
 		statusFilter.value = 'all';
-		faultTypeFilter.value = 'all';
-		serviceTypeFilter.value = 'all';
+		categoryFilter.value = 'all';
 		sedeFilter.value = 'all';
 		priorityFilter.value = 'all';
 		impactFilter.value = 'all';
@@ -216,15 +209,7 @@
 					search: search.value || undefined,
 					type: activeTab.value,
 					status: statusFilter.value === 'all' ? undefined : statusFilter.value,
-					faultType:
-						activeTab.value === ReportType.FAULT && faultTypeFilter.value !== 'all'
-							? faultTypeFilter.value
-							: undefined,
-					serviceType:
-						activeTab.value === ReportType.SERVICE_REQUEST &&
-						serviceTypeFilter.value !== 'all'
-							? serviceTypeFilter.value
-							: undefined,
+					category: categoryFilter.value === 'all' ? undefined : categoryFilter.value,
 					sede: sedeFilter.value === 'all' ? undefined : sedeFilter.value,
 					priority: priorityFilter.value === 'all' ? undefined : priorityFilter.value,
 					impact: impactFilter.value === 'all' ? undefined : impactFilter.value,
@@ -238,8 +223,7 @@
 				search,
 				activeTab,
 				statusFilter,
-				faultTypeFilter,
-				serviceTypeFilter,
+				categoryFilter,
 				sedeFilter,
 				priorityFilter,
 				impactFilter,
@@ -253,8 +237,9 @@
 	const meta = computed(() => reportsResponse.value?.meta);
 
 	const statusConfig = STATUS_CONFIG;
-	const faultTypeConfig = FAULT_TYPE_CONFIG;
-	const serviceTypeConfig = SERVICE_TYPE_CONFIG;
+	const faultCategoryConfig = FAULT_CATEGORY_CONFIG;
+	const serviceCategoryConfig = SERVICE_CATEGORY_CONFIG;
+	const activeCategoryFilterConfig = computed(() => getCategoryConfig(categoryFilter.value));
 
 	// Dynamic stats (from api)
 </script>
@@ -356,46 +341,22 @@
 				<span>Mostrando</span>
 
 				<!-- Category Filter -->
-				<template v-if="activeTab === ReportType.FAULT && faultTypeFilter !== 'all'">
-					<span>fallas de la categoría</span>
+				<template v-if="categoryFilter !== 'all' && activeCategoryFilterConfig">
+					<span>{{
+						activeTab === ReportType.FAULT
+							? 'fallas de la categoría'
+							: 'solicitudes de la categoría'
+					}}</span>
 					<span
-						v-if="faultTypeConfig[faultTypeFilter as FaultType]"
 						class="tag"
 						:style="{
-							backgroundColor: faultTypeConfig[faultTypeFilter as FaultType].color,
-							color: faultTypeConfig[faultTypeFilter as FaultType].textColor,
+							backgroundColor: activeCategoryFilterConfig.color,
+							color: activeCategoryFilterConfig.textColor,
 						}"
 					>
-						<Icon
-							:icon="faultTypeConfig[faultTypeFilter as FaultType].icon"
-							class="shrink-0 text-sm"
-						/>
-						{{ FAULT_TYPE_LABELS[faultTypeFilter as FaultType] }}
-						<button @click="faultTypeFilter = 'all'" class="ml-1 flex items-center">
-							<Icon icon="ion:close-circle" />
-						</button>
-					</span>
-				</template>
-
-				<template
-					v-if="activeTab === ReportType.SERVICE_REQUEST && serviceTypeFilter !== 'all'"
-				>
-					<span>solicitudes de la categoría</span>
-					<span
-						v-if="serviceTypeConfig[serviceTypeFilter as ServiceType]"
-						class="tag"
-						:style="{
-							backgroundColor:
-								serviceTypeConfig[serviceTypeFilter as ServiceType].color,
-							color: serviceTypeConfig[serviceTypeFilter as ServiceType].textColor,
-						}"
-					>
-						<Icon
-							:icon="serviceTypeConfig[serviceTypeFilter as ServiceType].icon"
-							class="shrink-0 text-sm"
-						/>
-						{{ SERVICE_TYPE_LABELS[serviceTypeFilter as ServiceType] }}
-						<button @click="serviceTypeFilter = 'all'" class="ml-1 flex items-center">
+						<Icon :icon="activeCategoryFilterConfig.icon" class="shrink-0 text-sm" />
+						{{ activeCategoryFilterConfig.label }}
+						<button @click="categoryFilter = 'all'" class="ml-1 flex items-center">
 							<Icon icon="ion:close-circle" />
 						</button>
 					</span>
@@ -567,22 +528,16 @@
 							<th>
 								<TableColumnFilter
 									label="Categoría"
-									v-model="faultTypeFilter"
-									:options="FAULT_TYPE_LABELS"
+									v-model="categoryFilter"
+									:options="faultCategoryConfig"
 								>
-									<template #option="{ option, optionKey }">
+									<template #option="{ option }">
 										<Chip
-											v-if="faultTypeConfig[optionKey as FaultType]"
-											:icon="faultTypeConfig[optionKey as FaultType].icon"
-											:label="option"
-											:bg-color="
-												faultTypeConfig[optionKey as FaultType].color
-											"
-											:text-color="
-												faultTypeConfig[optionKey as FaultType].textColor
-											"
+											:icon="option.icon"
+											:label="option.label"
+											:bg-color="option.color"
+											:text-color="option.textColor"
 										/>
-										<span v-else>{{ option }}</span>
 									</template>
 								</TableColumnFilter>
 							</th>
@@ -690,20 +645,24 @@
 						>
 							<td>
 								<Chip
-									v-if="
-										report.faultType &&
-										faultTypeConfig[report.faultType as FaultType]
+									v-if="faultCategoryConfig[report.category as FaultCategory]"
+									:icon="
+										faultCategoryConfig[report.category as FaultCategory].icon
 									"
-									:icon="faultTypeConfig[report.faultType as FaultType].icon"
-									:label="FAULT_TYPE_LABELS[report.faultType as FaultType]"
-									:bg-color="faultTypeConfig[report.faultType as FaultType].color"
+									:label="
+										faultCategoryConfig[report.category as FaultCategory].label
+									"
+									:bg-color="
+										faultCategoryConfig[report.category as FaultCategory].color
+									"
 									:text-color="
-										faultTypeConfig[report.faultType as FaultType].textColor
+										faultCategoryConfig[report.category as FaultCategory]
+											.textColor
 									"
 								/>
 								<span v-else>—</span>
 							</td>
-							<td class="font-bold">{{ report.subcategory }}</td>
+							<td class="font-bold">{{ report.subject }}</td>
 							<td>{{ CAMPUS_LABELS[report.sede as Campus] || report.sede }}</td>
 							<td>{{ report.location }}</td>
 							<td>
@@ -765,23 +724,16 @@
 							<th>
 								<TableColumnFilter
 									label="Categoría"
-									v-model="serviceTypeFilter"
-									:options="SERVICE_TYPE_LABELS"
+									v-model="categoryFilter"
+									:options="serviceCategoryConfig"
 								>
-									<template #option="{ option, optionKey }">
+									<template #option="{ option }">
 										<Chip
-											v-if="serviceTypeConfig[optionKey as ServiceType]"
-											:icon="serviceTypeConfig[optionKey as ServiceType].icon"
-											:label="option"
-											:bg-color="
-												serviceTypeConfig[optionKey as ServiceType].color
-											"
-											:text-color="
-												serviceTypeConfig[optionKey as ServiceType]
-													.textColor
-											"
+											:icon="option.icon"
+											:label="option.label"
+											:bg-color="option.color"
+											:text-color="option.textColor"
 										/>
-										<span v-else>{{ option }}</span>
 									</template>
 								</TableColumnFilter>
 							</th>
@@ -866,25 +818,27 @@
 						>
 							<td>
 								<Chip
-									v-if="
-										report.serviceType &&
-										serviceTypeConfig[report.serviceType as ServiceType]
-									"
+									v-if="serviceCategoryConfig[report.category as ServiceCategory]"
 									:icon="
-										serviceTypeConfig[report.serviceType as ServiceType].icon
+										serviceCategoryConfig[report.category as ServiceCategory]
+											.icon
 									"
-									:label="SERVICE_TYPE_LABELS[report.serviceType as ServiceType]"
+									:label="
+										serviceCategoryConfig[report.category as ServiceCategory]
+											.label
+									"
 									:bg-color="
-										serviceTypeConfig[report.serviceType as ServiceType].color
+										serviceCategoryConfig[report.category as ServiceCategory]
+											.color
 									"
 									:text-color="
-										serviceTypeConfig[report.serviceType as ServiceType]
+										serviceCategoryConfig[report.category as ServiceCategory]
 											.textColor
 									"
 								/>
 								<span v-else>—</span>
 							</td>
-							<td class="font-bold">{{ report.subcategory }}</td>
+							<td class="font-bold">{{ report.subject }}</td>
 							<td>{{ CAMPUS_LABELS[report.sede as Campus] || report.sede }}</td>
 							<td>{{ report.location }}</td>
 							<td>

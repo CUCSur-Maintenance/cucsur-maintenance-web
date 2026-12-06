@@ -1,11 +1,11 @@
 <script setup lang="ts">
-	import { CAMPUS_LABELS } from '#imports';
+	import { CAMPUS_LABELS, SERVICE_CATEGORY_CONFIG } from '#imports';
 	import { Icon } from '@iconify/vue';
 	import { toTypedSchema } from '@vee-validate/zod';
 	import { useForm } from 'vee-validate';
-	import { SERVICE_SUBCATEGORIES } from '~/constants/subcategories';
+	import { SERVICE_SUBJECTS } from '~/constants/subjects';
 	import { CreateServiceSchema } from '~/schemas/reports.zod';
-	import { ReportType, ServiceType } from '~/types/domain.types';
+	import { ReportType, ServiceCategory } from '~/types/domain.types';
 
 	const { $api } = useNuxtApp();
 
@@ -13,63 +13,39 @@
 		validationSchema: toTypedSchema(CreateServiceSchema),
 		initialValues: {
 			type: ReportType.SERVICE_REQUEST,
-			serviceType: undefined,
-			subcategory: '',
+			category: undefined,
+			subject: '',
 		},
 	});
 
-	const [serviceType] = defineField('serviceType');
-	const [subcategory] = defineField('subcategory');
+	const [category] = defineField('category');
+	const [subject] = defineField('subject');
 	const [sede] = defineField('sede');
 	const [location] = defineField('location');
 	const [description] = defineField('description');
 
-	const serviceTypeOptions = [
-		{
-			value: ServiceType.WATER,
-			label: 'Agua',
-			icon: 'ion:water-outline',
-			color: 'var(--color-brutalist-cyan)',
-			textColor: '#18181b',
-		},
-		{
-			value: ServiceType.CLEANING,
-			label: 'Limpieza',
-			icon: 'ion:trash-outline',
-			color: 'var(--color-brutalist-green)',
-			textColor: '#18181b',
-		},
-		{
-			value: ServiceType.SUPPLIES,
-			label: 'Materiales',
-			icon: 'ion:cube-outline',
-			color: 'var(--color-brutalist-orange)',
-			textColor: '#18181b',
-		},
-		{
-			value: ServiceType.FURNITURE_LOAN,
-			label: 'Mobiliario',
-			icon: 'ion:bed-outline',
-			color: 'var(--color-brutalist-purple)',
-			textColor: '#ffffff',
-		},
-	];
+	const serviceCategoryOptions = (Object.keys(SERVICE_CATEGORY_CONFIG) as ServiceCategory[]).map(
+		(key) => ({
+			value: key,
+			...SERVICE_CATEGORY_CONFIG[key],
+		}),
+	);
 
-	const subcategoryRadio = ref('');
+	const subjectRadio = ref('');
 
-	const availableSubcategories = computed(() => {
-		if (!values.serviceType) return [];
-		return SERVICE_SUBCATEGORIES[values.serviceType as ServiceType];
+	const availableSubjects = computed(() => {
+		if (!values.category) return [];
+		return SERVICE_SUBJECTS[values.category as ServiceCategory] ?? [];
 	});
 
-	watch(subcategoryRadio, (val) => {
-		subcategory.value = val;
+	watch(subjectRadio, (val) => {
+		subject.value = val;
 	});
 
-	function selectServiceType(type: ServiceType) {
-		serviceType.value = type;
-		resetField('subcategory');
-		subcategoryRadio.value = '';
+	function selectCategory(selected: ServiceCategory) {
+		category.value = selected;
+		resetField('subject');
+		subjectRadio.value = '';
 	}
 
 	const onSubmit = handleSubmit(async (values) => {
@@ -106,24 +82,24 @@
 			<legend class="text-body-bold">
 				Tipo de servicio<span class="text-danger">*</span>
 			</legend>
-			<span v-if="errors.serviceType" class="input-error mb-2 block">{{
-				errors.serviceType
+			<span v-if="errors.category" class="input-error mb-2 block">{{
+				errors.category
 			}}</span>
 			<div class="service-type-grid">
 				<button
-					v-for="option in serviceTypeOptions"
+					v-for="option in serviceCategoryOptions"
 					:key="option.value"
 					type="button"
 					:class="[
 						'service-type-card',
-						{ 'service-type-card--active': serviceType === option.value },
+						{ 'service-type-card--active': category === option.value },
 					]"
 					:style="
-						serviceType === option.value
+						category === option.value
 							? { backgroundColor: option.color, color: option.textColor }
 							: {}
 					"
-					@click="selectServiceType(option.value)"
+					@click="selectCategory(option.value)"
 				>
 					<Icon :icon="option.icon" width="28px" height="28px" />
 					<span>{{ option.label }}</span>
@@ -131,21 +107,21 @@
 			</div>
 
 			<Transition name="slide-down">
-				<div v-if="serviceType" class="subcategory-section">
-					<p class="input-label">Detalle específico<span>*</span></p>
+				<div v-if="category" class="subcategory-section">
+					<p class="input-label">Asunto<span>*</span></p>
 					<div class="radio-group">
 						<label
-							v-for="sub in availableSubcategories"
+							v-for="sub in availableSubjects"
 							:key="sub"
 							:class="[
 								'radio-option',
-								{ 'radio-option--active': subcategoryRadio === sub },
+								{ 'radio-option--active': subjectRadio === sub },
 							]"
 						>
 							<input
-								v-model="subcategoryRadio"
+								v-model="subjectRadio"
 								type="radio"
-								name="subcategory"
+								name="subject"
 								:value="sub"
 								class="sr-only"
 							/>
@@ -153,8 +129,8 @@
 							{{ sub }}
 						</label>
 					</div>
-					<span v-if="errors.subcategory" class="input-error">{{
-						errors.subcategory
+					<span v-if="errors.subject" class="input-error">{{
+						errors.subject
 					}}</span>
 				</div>
 			</Transition>

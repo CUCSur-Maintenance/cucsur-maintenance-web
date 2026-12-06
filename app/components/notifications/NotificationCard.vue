@@ -1,5 +1,5 @@
 <script setup lang="ts">
-	import { FAULT_TYPE_CONFIG, ROLE_ROUTE_MAP, SERVICE_TYPE_CONFIG } from '#imports';
+	import { getCategoryConfig, ROLE_ROUTE_MAP } from '#imports';
 	import { computed } from 'vue';
 	import { formatDateTime } from '~/lib/utils';
 	import { useAuthStore } from '~/stores/auth';
@@ -37,15 +37,7 @@
 		}
 	};
 
-	const reportTypeConfig = computed(() => {
-		if (props.report?.serviceType) {
-			return SERVICE_TYPE_CONFIG[props.report.serviceType];
-		}
-		if (props.report?.faultType) {
-			return FAULT_TYPE_CONFIG[props.report.faultType];
-		}
-		return null;
-	});
+	const reportCategoryConfig = computed(() => getCategoryConfig(props.report?.category));
 </script>
 
 <template>
@@ -64,12 +56,12 @@
 					class="mb-3 flex items-center gap-2 rounded-xl bg-blue-100 p-2 dark:bg-blue-950"
 				>
 					<Chip
-						v-if="reportTypeConfig"
-						:icon="reportTypeConfig.icon"
-						:bg-color="reportTypeConfig.color"
-						:text-color="reportTypeConfig.textColor"
+						v-if="reportCategoryConfig"
+						:icon="reportCategoryConfig.icon"
+						:bg-color="reportCategoryConfig.color"
+						:text-color="reportCategoryConfig.textColor"
 					/>
-					<p v-if="report" class="text-label">{{ report.subcategory }}</p>
+					<p v-if="report" class="text-label">{{ report.subject }}</p>
 				</div>
 
 				<span class="text-label text-on-surface-variant underline">Ver detalles</span>

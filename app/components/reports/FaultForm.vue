@@ -1,12 +1,12 @@
 <script setup lang="ts">
-	import { CAMPUS_LABELS } from '#imports';
+	import { CAMPUS_LABELS, FAULT_CATEGORY_CONFIG } from '#imports';
 	import { Icon } from '@iconify/vue';
 	import { toTypedSchema } from '@vee-validate/zod';
 	import { useForm } from 'vee-validate';
-	import { FAULT_SUBCATEGORIES } from '~/constants/subcategories';
+	import { FAULT_SUBJECTS } from '~/constants/subjects';
 	import { CreateFaultSchema } from '~/schemas/reports.zod';
 	import { useAuthStore } from '~/stores/auth';
-	import { FaultType, ImpactLevel, ReportType, Role } from '~/types/domain.types';
+	import { FaultCategory, ImpactLevel, ReportType, Role } from '~/types/domain.types';
 	import type { ApiCreateReportResponse } from '~/types/reports.types';
 
 	const isProcessing = ref(false);
@@ -19,56 +19,25 @@
 		initialValues: {
 			type: ReportType.FAULT,
 			impact: ImpactLevel.LOW,
-			faultType: undefined,
-			subcategory: '',
+			category: undefined,
+			subject: '',
 		},
 	});
 
-	const [faultType] = defineField('faultType');
-	const [subcategory] = defineField('subcategory');
+	const [category] = defineField('category');
+	const [subject] = defineField('subject');
 	const [sede] = defineField('sede');
 	const [location] = defineField('location');
 	const [description] = defineField('description');
 	const [impact] = defineField('impact');
 	const [evidenceUrls] = defineField('evidenceUrls');
 
-	const faultTypeOptions = [
-		{
-			value: FaultType.ELECTRICAL,
-			label: 'Eléctrica',
-			icon: 'ion:flash-outline',
-			color: 'var(--color-brutalist-yellow)',
-			textColor: '#18181b',
-		},
-		{
-			value: FaultType.PLUMBING,
-			label: 'Plomería',
-			icon: 'ion:water-outline',
-			color: 'var(--color-brutalist-cyan)',
-			textColor: '#18181b',
-		},
-		{
-			value: FaultType.AC,
-			label: 'Climatización',
-			icon: 'ion:snow-outline',
-			color: 'var(--color-brutalist-purple)',
-			textColor: '#ffffff',
-		},
-		{
-			value: FaultType.COMPUTER,
-			label: 'Cómputo',
-			icon: 'ion:desktop-outline',
-			color: 'var(--color-brutalist-green)',
-			textColor: '#18181b',
-		},
-		{
-			value: FaultType.FURNITURE,
-			label: 'Mobiliario',
-			icon: 'ion:cube-outline',
-			color: 'var(--color-brutalist-orange)',
-			textColor: '#18181b',
-		},
-	];
+	const faultCategoryOptions = (Object.keys(FAULT_CATEGORY_CONFIG) as FaultCategory[])
+		.filter((key) => key !== FaultCategory.OTHER)
+		.map((key) => ({
+			value: key,
+			...FAULT_CATEGORY_CONFIG[key],
+		}));
 
 	const impactOptions = [
 		{
@@ -96,34 +65,34 @@
 
 	const previewUrl = ref<string | null>(null);
 
-	const subcategoryRadio = ref('');
-	const customSubcategoryText = ref('');
+	const subjectRadio = ref('');
+	const customSubjectText = ref('');
 
-	const availableSubcategories = computed(() => {
-		if (!values.faultType) return [];
-		return FAULT_SUBCATEGORIES[values.faultType as FaultType];
+	const availableSubjects = computed(() => {
+		if (!values.category) return [];
+		return FAULT_SUBJECTS[values.category as FaultCategory] ?? [];
 	});
 
-	watch(subcategoryRadio, (val) => {
+	watch(subjectRadio, (val) => {
 		if (val === OTHER_SENTINEL) {
-			resetField('subcategory');
+			resetField('subject');
 		} else {
-			subcategory.value = val;
-			customSubcategoryText.value = '';
+			subject.value = val;
+			customSubjectText.value = '';
 		}
 	});
 
-	watch(customSubcategoryText, (val) => {
-		if (subcategoryRadio.value === OTHER_SENTINEL) {
-			subcategory.value = val;
+	watch(customSubjectText, (val) => {
+		if (subjectRadio.value === OTHER_SENTINEL) {
+			subject.value = val;
 		}
 	});
 
-	function selectFaultType(type: FaultType) {
-		faultType.value = type;
-		resetField('subcategory');
-		subcategoryRadio.value = '';
-		customSubcategoryText.value = '';
+	function selectCategory(selected: FaultCategory) {
+		category.value = selected;
+		resetField('subject');
+		subjectRadio.value = '';
+		customSubjectText.value = '';
 	}
 
 	const onSubmit = handleSubmit(async (values) => {
@@ -330,24 +299,24 @@
 	<form @submit="onSubmit">
 		<fieldset :disabled="isSubmitting || isProcessing">
 			<legend class="text-body-bold">Tipo de falla<span class="text-danger">*</span></legend>
-			<span v-if="errors.faultType" class="input-error mb-2 block">{{
-				errors.faultType
+			<span v-if="errors.category" class="input-error mb-2 block">{{
+				errors.category
 			}}</span>
 			<div class="fault-type-grid">
 				<button
-					v-for="option in faultTypeOptions"
+					v-for="option in faultCategoryOptions"
 					:key="option.value"
 					type="button"
 					:class="[
 						'fault-type-card',
-						{ 'fault-type-card--active': faultType === option.value },
+						{ 'fault-type-card--active': category === option.value },
 					]"
 					:style="
-						faultType === option.value
+						category === option.value
 							? { backgroundColor: option.color, color: option.textColor }
 							: {}
 					"
-					@click="selectFaultType(option.value)"
+					@click="selectCategory(option.value)"
 				>
 					<Icon :icon="option.icon" width="28px" height="28px" />
 					<span>{{ option.label }}</span>
@@ -355,21 +324,21 @@
 			</div>
 
 			<Transition name="slide-down">
-				<div v-if="faultType" class="subcategory-section">
-					<p class="input-label">Subcategoría<span>*</span></p>
+				<div v-if="category" class="subcategory-section">
+					<p class="input-label">Asunto<span>*</span></p>
 					<div class="radio-group">
 						<label
-							v-for="sub in availableSubcategories"
+							v-for="sub in availableSubjects"
 							:key="sub"
 							:class="[
 								'radio-option',
-								{ 'radio-option--active': subcategoryRadio === sub },
+								{ 'radio-option--active': subjectRadio === sub },
 							]"
 						>
 							<input
-								v-model="subcategoryRadio"
+								v-model="subjectRadio"
 								type="radio"
-								name="subcategory"
+								name="subject"
 								:value="sub"
 								class="sr-only"
 							/>
@@ -379,13 +348,13 @@
 						<label
 							:class="[
 								'radio-option',
-								{ 'radio-option--active': subcategoryRadio === OTHER_SENTINEL },
+								{ 'radio-option--active': subjectRadio === OTHER_SENTINEL },
 							]"
 						>
 							<input
-								v-model="subcategoryRadio"
+								v-model="subjectRadio"
 								type="radio"
-								name="subcategory"
+								name="subject"
 								:value="OTHER_SENTINEL"
 								class="sr-only"
 							/>
@@ -395,10 +364,10 @@
 					</div>
 					<Transition name="slide-down">
 						<div
-							v-if="subcategoryRadio === OTHER_SENTINEL"
+							v-if="subjectRadio === OTHER_SENTINEL"
 							class="input-group mt-3 mb-0"
 						>
-							<div :class="['input-box', { 'input-box--error': errors.subcategory }]">
+							<div :class="['input-box', { 'input-box--error': errors.subject }]">
 								<span class="input-icon">
 									<Icon
 										icon="ion:create-outline"
@@ -408,17 +377,17 @@
 									/>
 								</span>
 								<input
-									v-model="customSubcategoryText"
+									v-model="customSubjectText"
 									type="text"
 									class="input-field"
-									placeholder="Describe brevemente el tipo de falla..."
+									placeholder="Describe brevemente el asunto de la falla..."
 									autofocus
 								/>
 							</div>
 						</div>
 					</Transition>
-					<span v-if="errors.subcategory" class="input-error">{{
-						errors.subcategory
+					<span v-if="errors.subject" class="input-error">{{
+						errors.subject
 					}}</span>
 				</div>
 			</Transition>

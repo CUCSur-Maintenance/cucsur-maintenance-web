@@ -14,11 +14,8 @@
 	} from '~/types/domain.types';
 	import {
 		CAMPUS_LABELS,
-		FAULT_TYPE_CONFIG,
-		FAULT_TYPE_LABELS,
+		getCategoryConfig,
 		IMPACT_LABELS,
-		SERVICE_TYPE_CONFIG,
-		SERVICE_TYPE_LABELS,
 		STATUS_LABELS,
 	} from '~/utils/labels';
 
@@ -531,8 +528,7 @@
 		}
 	}
 
-	const faultTypeConfig = FAULT_TYPE_CONFIG;
-	const serviceTypeConfig = SERVICE_TYPE_CONFIG;
+	const reportCategoryConfig = computed(() => getCategoryConfig(report.value?.category));
 </script>
 
 <template>
@@ -665,7 +661,7 @@
 						<h2
 							class="text-center font-super text-2xl font-bold tracking-tight md:text-left md:text-3xl"
 						>
-							{{ report.subcategory }}
+							{{ report.subject }}
 						</h2>
 						<div class="flex justify-center md:justify-start">
 							<Chip
@@ -756,51 +752,25 @@
 								<span class="font-bold text-on-surface-variant">Categoría</span>
 
 								<span
-									v-if="
-										report.type === ReportType.FAULT &&
-										report.faultType &&
-										faultTypeConfig[report.faultType]
-									"
+									v-if="reportCategoryConfig"
 									class="tag"
 									:style="{
-										backgroundColor: faultTypeConfig[report.faultType].color,
-										color: faultTypeConfig[report.faultType].textColor,
+										backgroundColor: reportCategoryConfig.color,
+										color: reportCategoryConfig.textColor,
 									}"
 								>
 									<Icon
-										:icon="faultTypeConfig[report.faultType].icon"
+										:icon="reportCategoryConfig.icon"
 										class="shrink-0 text-sm"
 									/>
-									{{ FAULT_TYPE_LABELS[report.faultType] }}
-								</span>
-
-								<span
-									v-if="
-										report.type === ReportType.SERVICE_REQUEST &&
-										report.serviceType &&
-										serviceTypeConfig[report.serviceType]
-									"
-									class="tag"
-									:style="{
-										backgroundColor:
-											serviceTypeConfig[report.serviceType].color,
-										color: serviceTypeConfig[report.serviceType].textColor,
-									}"
-								>
-									<Icon
-										:icon="serviceTypeConfig[report.serviceType].icon"
-										class="shrink-0 text-sm"
-									/>
-									{{ SERVICE_TYPE_LABELS[report.serviceType] }}
+									{{ reportCategoryConfig.label }}
 								</span>
 							</div>
 							<div
 								class="flex justify-between border-b border-zinc-100 py-1 dark:border-zinc-800"
 							>
-								<span class="font-bold text-on-surface-variant"
-									>¿Qué salió mal?</span
-								>
-								<span class="font-medium">{{ report.subcategory }}</span>
+								<span class="font-bold text-on-surface-variant">Asunto</span>
+								<span class="font-medium">{{ report.subject }}</span>
 							</div>
 							<div
 								class="flex justify-between border-b border-zinc-100 py-1 dark:border-zinc-800"
