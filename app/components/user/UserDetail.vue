@@ -299,15 +299,6 @@
 		}
 	});
 
-	const showDeptHeadUnassignDisclaimer = computed(() => {
-		const targetDepId = departmentId.value === 'null' ? null : departmentId.value;
-		return (
-			user.value?.role === Role.DEPARTMENT_HEAD &&
-			user.value?.department?.id &&
-			targetDepId !== user.value.department.id
-		);
-	});
-
 	const joinedDate = computed(() => {
 		if (!user.value?.createdAt) return 'Fecha desconocida';
 		const date = new Date(user.value.createdAt);
@@ -935,11 +926,28 @@
 				<h2 class="text-xl font-bold">Asignación de Área</h2>
 			</div>
 
-			<div v-if="!isEditingDepartment" class="flex flex-col gap-1 text-sm">
-				<span class="font-bold text-on-surface-variant">Área Actual</span>
-				<span class="text-base font-medium">{{
-					user?.department?.name || 'Sin área asignada'
-				}}</span>
+			<div v-if="!isEditingDepartment" class="space-y-4 text-sm">
+				<div class="flex flex-col gap-1">
+					<span class="font-bold text-on-surface-variant">Área de Pertenencia</span>
+					<span class="text-base font-medium">{{
+						user?.department?.name || 'Sin área asignada'
+					}}</span>
+				</div>
+
+				<div v-if="user?.headedDepartments?.length" class="flex flex-col gap-2">
+					<span class="font-bold text-on-surface-variant">Áreas que Coordina</span>
+					<div class="flex flex-wrap gap-2">
+						<NuxtLink
+							v-for="dept in user.headedDepartments"
+							:key="dept.id"
+							:to="`/manager/departments/${dept.id}`"
+							class="pill inline-flex items-center gap-1.5 hover:text-primary"
+						>
+							<Icon icon="ion:shield-checkmark-outline" :width="14" />
+							<span>{{ dept.name }}</span>
+						</NuxtLink>
+					</div>
+				</div>
 			</div>
 
 			<form v-else class="space-y-4" @submit.prevent="saveDepartment">
@@ -975,20 +983,6 @@
 					description="Selecciona un área para asignar al usuario."
 					@select="onSelectDepartmentFromModal"
 				/>
-
-				<div
-					v-if="showDeptHeadUnassignDisclaimer"
-					class="mt-4 flex gap-3 rounded-xl border-2 border-amber-500 bg-amber-500/10 p-4 text-amber-600 dark:text-amber-400"
-				>
-					<Icon icon="ion:warning-outline" class="shrink-0 text-3xl" />
-					<div>
-						<h4 class="font-bold">Aviso sobre Jefatura de Área</h4>
-						<p class="text-sm font-medium">
-							Este usuario es actualmente <strong>Jefe de Área</strong>. Al reasignar
-							o desvincular su área, la jefatura del área previo quedará vacante.
-						</p>
-					</div>
-				</div>
 
 				<p
 					v-if="departmentErrorMsg"

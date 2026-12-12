@@ -10,6 +10,7 @@ export const CreateFaultSchema = z.object({
 	description: z.string().min(1, 'Agrega una descripción del problema'),
 	evidenceUrls: z.array(z.string()).optional(),
 	impact: z.enum(ImpactLevel, { message: 'Selecciona el nivel de impacto' }),
+	departmentId: z.string().optional(),
 });
 
 export const CreateServiceSchema = z.object({
@@ -21,4 +22,5 @@ export const CreateServiceSchema = z.object({
 	sede: z.enum(Campus, { message: 'Selecciona una sede' }),
 	location: z.string().min(1, 'Especifica el área o aula del servicio'),
 	description: z.string().optional(),
+	departmentId: z.string().optional(),
 });

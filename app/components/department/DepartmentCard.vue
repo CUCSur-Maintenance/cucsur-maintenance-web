@@ -5,7 +5,10 @@
 
 	const props = defineProps<{
 		department: ApiDepartment;
+		to?: string;
 	}>();
+
+	const targetUrl = computed(() => props.to || `/manager/departments/${props.department.id}`);
 </script>
 
 <template>
@@ -13,8 +16,8 @@
 		class="box box--clickable dept-card"
 		role="button"
 		tabindex="0"
-		@click="navigateTo(`/manager/departments/${department.id}`)"
-		@keydown.enter="navigateTo(`/manager/departments/${department.id}`)"
+		@click="navigateTo(targetUrl)"
+		@keydown.enter="navigateTo(targetUrl)"
 	>
 		<div class="dept-card__body">
 			<header class="dept-card__header">
@@ -78,11 +81,18 @@
 					<span class="dept-card__stat-value">{{ department._count?.reports || 0 }}</span>
 					Reportes
 				</div>
+				<span
+					v-if="(department._count?.pendingReports ?? 0) > 0"
+					class="tag bg-brutalist-yellow text-zinc-900"
+				>
+					<Icon icon="ion:hourglass-outline" class="shrink-0 text-xs" />
+					{{ department._count?.pendingReports }} pendientes
+				</span>
 			</div>
 
 			<button
 				class="btn btn--square dept-card__action"
-				@click.stop="navigateTo(`/manager/departments/${department.id}`)"
+				@click.stop="navigateTo(targetUrl)"
 				title="Ver área"
 			>
 				<Icon icon="ion:eye" />

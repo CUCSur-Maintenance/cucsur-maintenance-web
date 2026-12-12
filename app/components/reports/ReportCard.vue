@@ -19,6 +19,7 @@
 
 	const props = defineProps<{
 		reporte: any;
+		showDepartment?: boolean;
 	}>();
 
 	const categoryConfig = computed(() => getCategoryConfig(props.reporte?.category));
@@ -45,6 +46,9 @@
 				<div class="report-card__heading">
 					<h3 class="report-card__title">{{ reporte.subject }}</h3>
 					<p class="report-card__meta">
+						<template v-if="showDepartment && reporte.department?.name">
+							{{ reporte.department.name }} •
+						</template>
 						{{ CAMPUS_LABELS[reporte.sede as Campus] || reporte.sede }} •
 						{{ reporte.location }}
 					</p>

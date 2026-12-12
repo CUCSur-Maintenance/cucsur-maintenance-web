@@ -13,10 +13,13 @@
 	const { $api } = useNuxtApp();
 	const route = useRoute();
 	const router = useRouter();
+	const { headedDepartments, isMultiDepartmentHead, departmentFilterOptions } =
+		useHeadedDepartments();
 
 	const page = ref(Number(route.query.page) || 1);
 	const searchInput = ref((route.query.search as string) || '');
 	const search = ref(searchInput.value);
+	const departmentFilter = ref((route.query.departmentId as string) || 'all');
 	const role = ref((route.query.role as string) || 'all');
 	const statusFilter = ref((route.query.status as string) || 'all');
 
@@ -32,7 +35,10 @@
 
 	const hasActiveFilters = computed(() => {
 		return (
-			searchInput.value.trim() !== '' || role.value !== 'all' || statusFilter.value !== 'all'
+			searchInput.value.trim() !== '' ||
+			departmentFilter.value !== 'all' ||
+			role.value !== 'all' ||
+			statusFilter.value !== 'all'
 		);
 	});
 
@@ -40,6 +46,7 @@
 		page.value = 1;
 		searchInput.value = '';
 		search.value = '';
+		departmentFilter.value = 'all';
 		role.value = 'all';
 		statusFilter.value = 'all';
 	}
@@ -53,16 +60,17 @@
 		}, 500);
 	});
 
-	watch([role, statusFilter], () => {
+	watch([departmentFilter, role, statusFilter], () => {
 		page.value = 1;
 	});
 
 	watch(
-		[page, search, role, statusFilter],
+		[page, search, departmentFilter, role, statusFilter],
 		() => {
 			const query: Record<string, string | number | undefined> = {};
 			if (page.value > 1) query.page = page.value;
 			if (search.value) query.search = search.value;
+			if (departmentFilter.value !== 'all') query.departmentId = departmentFilter.value;
 			if (role.value !== 'all') query.role = role.value;
 			if (statusFilter.value !== 'all') query.status = statusFilter.value;
 
@@ -70,6 +78,7 @@
 			const isSame =
 				(query.page?.toString() ?? '1') === (current.page?.toString() ?? '1') &&
 				(query.search ?? '') === (current.search ?? '') &&
+				(query.departmentId ?? 'all') === (current.departmentId ?? 'all') &&
 				(query.role ?? 'all') === (current.role ?? 'all') &&
 				(query.status ?? 'all') === (current.status ?? 'all');
 
@@ -91,6 +100,9 @@
 				searchInput.value = qSearch;
 			}
 
+			const qDept = (newQuery.departmentId as string) || 'all';
+			if (departmentFilter.value !== qDept) departmentFilter.value = qDept;
+
 			const qRole = (newQuery.role as string) || 'all';
 			if (role.value !== qRole) role.value = qRole;
 
@@ -111,19 +123,31 @@
 				query: {
 					page: page.value,
 					search: search.value || undefined,
+					departmentId:
+						departmentFilter.value === 'all' ? undefined : departmentFilter.value,
 					role: role.value === 'all' ? undefined : role.value,
 					isActive:
 						statusFilter.value === 'all' ? undefined : statusFilter.value === 'active',
 				},
 			}),
-		{ watch: [page, search, role, statusFilter] },
+		{ watch: [page, search, departmentFilter, role, statusFilter] },
 	);
 
 	const {
 		data: stats,
 		refresh: refreshStats,
 		pending: statsPending,
-	} = await useAsyncData<ApiUsersStats>('head-users-stats', () => $api('/users/stats'));
+	} = await useAsyncData<ApiUsersStats>(
+		'head-users-stats',
+		() =>
+			$api('/users/stats', {
+				query: {
+					departmentId:
+						departmentFilter.value === 'all' ? undefined : departmentFilter.value,
+				},
+			}),
+		{ watch: [departmentFilter] },
+	);
 
 	const users = computed(() => usersResponse.value?.data ?? []);
 	const meta = computed(() => usersResponse.value?.meta);
@@ -171,9 +195,45 @@
 		<header class="px-2">
 			<h1 class="text-h1--super">Usuarios</h1>
 			<p class="text-label text-center font-bold text-on-surface-variant">
-				Administra los usuarios de tu departamento.
+				{{
+					isMultiDepartmentHead
+						? 'Administra los usuarios de tus áreas asignadas.'
+						: 'Administra los usuarios de tu departamento.'
+				}}
 			</p>
 		</header>
+
+		<div
+			v-if="isMultiDepartmentHead"
+			class="flex flex-wrap items-center justify-center gap-2 px-2"
+		>
+			<button
+				type="button"
+				class="pill"
+				:class="
+					departmentFilter === 'all'
+						? 'bg-primary text-white'
+						: 'text-on-surface-variant hover:text-on-surface'
+				"
+				@click="departmentFilter = 'all'"
+			>
+				Todas ({{ headedDepartments.length }})
+			</button>
+			<button
+				v-for="dept in headedDepartments"
+				:key="dept.id"
+				type="button"
+				class="pill"
+				:class="
+					departmentFilter === dept.id
+						? 'bg-primary text-white'
+						: 'text-on-surface-variant hover:text-on-surface'
+				"
+				@click="departmentFilter = dept.id"
+			>
+				{{ dept.name }}
+			</button>
+		</div>
 
 		<section class="stats__grid">
 			<StatCard
@@ -225,6 +285,17 @@
 			>
 				<span class="font-bold text-on-surface-variant">Filtros:</span>
 				<span>Mostrando</span>
+
+				<!-- Department Filter -->
+				<template v-if="departmentFilter !== 'all'">
+					<span>del área</span>
+					<span class="tag">
+						{{ departmentFilterOptions[departmentFilter] || departmentFilter }}
+						<button @click="departmentFilter = 'all'" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
 
 				<!-- Role Filter -->
 				<template v-if="role !== 'all'">
@@ -323,6 +394,13 @@
 							<th></th>
 							<th>Nombre</th>
 							<th>Correo</th>
+							<th v-if="isMultiDepartmentHead">
+								<TableColumnFilter
+									label="Área"
+									v-model="departmentFilter"
+									:options="departmentFilterOptions"
+								/>
+							</th>
 							<th>
 								<TableColumnFilter
 									label="Rol"
@@ -366,7 +444,10 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': pending }">
 						<tr v-if="pending && users.length === 0">
-							<td colspan="6" class="py-12 text-center text-on-surface-variant">
+							<td
+								:colspan="isMultiDepartmentHead ? 7 : 6"
+								class="py-12 text-center text-on-surface-variant"
+							>
 								<div class="flex items-center justify-center gap-2">
 									<Icon icon="line-md:loading-loop" class="text-2xl" />
 									<span class="font-display font-medium"
@@ -376,7 +457,7 @@
 							</td>
 						</tr>
 						<tr v-else-if="error">
-							<td colspan="6">
+							<td :colspan="isMultiDepartmentHead ? 7 : 6">
 								<ErrorState
 									message="Ocurrió un problema al cargar los usuarios."
 									@retry="refresh"
@@ -384,7 +465,7 @@
 							</td>
 						</tr>
 						<tr v-else-if="users.length === 0 && !pending">
-							<td colspan="6">
+							<td :colspan="isMultiDepartmentHead ? 7 : 6">
 								<EmptyState
 									:title="
 										hasActiveFilters
@@ -394,7 +475,7 @@
 									:description="
 										hasActiveFilters
 											? 'Prueba modificando o eliminando los filtros seleccionados.'
-											: 'Aún no hay usuarios en este departamento.'
+											: 'Aún no hay usuarios en tus áreas.'
 									"
 									:action-label="hasActiveFilters ? 'Limpiar filtros' : undefined"
 									@action="clearAllFilters"
@@ -411,6 +492,9 @@
 							</td>
 							<td class="font-bold">{{ user.name }}</td>
 							<td>{{ user.email }}</td>
+							<td v-if="isMultiDepartmentHead">
+								{{ user.department?.name || '—' }}
+							</td>
 							<td>
 								<Chip
 									v-if="ROLE_CONFIG[user.role as Role]"
@@ -462,7 +546,7 @@
 					</tbody>
 					<tfoot>
 						<tr>
-							<td colspan="5">Total</td>
+							<td :colspan="isMultiDepartmentHead ? 6 : 5">Total</td>
 							<td>{{ totalUsers }}</td>
 						</tr>
 					</tfoot>

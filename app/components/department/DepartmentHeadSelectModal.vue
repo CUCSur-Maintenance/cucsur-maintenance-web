@@ -2,7 +2,11 @@
 	import { ROLE_CONFIG } from '#imports';
 	import { Icon } from '@iconify/vue';
 	import { computed, ref, watch } from 'vue';
-	import { ASSIGN_HEAD_PROMOTES, ASSIGN_HEAD_REPLACES } from '~/constants/departments';
+	import {
+		ASSIGN_HEAD_ADDS_AREA,
+		ASSIGN_HEAD_PROMOTES,
+		ASSIGN_HEAD_REPLACES,
+	} from '~/constants/departments';
 	import type { ApiResponse } from '~/types/api';
 	import { Role } from '~/types/domain.types';
 
@@ -14,6 +18,7 @@
 		isActive: boolean;
 		avatar?: any;
 		department: { id: string; name: string } | null;
+		headedDepartments?: { id: string; name: string }[];
 	};
 
 	type ApiUsersResponse = ApiResponse<HeadCandidate>;
@@ -88,7 +93,14 @@
 	const disclaimer = computed(() => {
 		if (!tempSelectedHead.value) return '';
 		if (props.currentHeadId && tempSelectedHead.value.id === props.currentHeadId) return '';
-		return props.currentHeadId ? ASSIGN_HEAD_REPLACES : ASSIGN_HEAD_PROMOTES;
+		if (props.currentHeadId) return ASSIGN_HEAD_REPLACES;
+		if (
+			tempSelectedHead.value.role === Role.DEPARTMENT_HEAD &&
+			(tempSelectedHead.value.headedDepartments?.length ?? 0) > 0
+		) {
+			return ASSIGN_HEAD_ADDS_AREA;
+		}
+		return ASSIGN_HEAD_PROMOTES;
 	});
 
 	function confirmSelectHead() {
@@ -163,7 +175,14 @@
 							</p>
 							<p class="text-xs text-on-surface-variant">{{ head.email }}</p>
 							<p
-								v-if="head.department"
+								v-if="head.headedDepartments?.length"
+								class="mt-1 text-[10px] font-semibold text-primary"
+							>
+								Coordina:
+								{{ head.headedDepartments.map((d) => d.name).join(', ') }}
+							</p>
+							<p
+								v-else-if="head.department"
 								class="mt-1 text-[10px] font-semibold text-primary"
 							>
 								Actualmente en: {{ head.department.name }}

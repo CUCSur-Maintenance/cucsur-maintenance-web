@@ -45,6 +45,10 @@
 			type: String,
 			required: true,
 		},
+		hideHeadTitle: {
+			type: Boolean,
+			default: false,
+		},
 	});
 
 	const authStore = useAuthStore();
@@ -54,6 +58,8 @@
 	function handleBack() {
 		if (typeof window !== 'undefined' && window.history.state?.back) {
 			router.back();
+		} else if (role.value === Role.DEPARTMENT_HEAD) {
+			navigateTo('/head/my-department');
 		} else {
 			navigateTo('/manager/departments');
 		}
@@ -347,7 +353,7 @@
 
 		const initialHeadId = initialData.value.head?.id ?? null;
 		const currentHeadId = selectedHead.value?.id ?? null;
-		if (currentHeadId !== initialHeadId) payload.headUserId = currentHeadId ?? undefined;
+		if (currentHeadId !== initialHeadId) payload.headUserId = currentHeadId;
 
 		if (Object.keys(payload).length === 0) {
 			isEditing.value = false;
@@ -458,7 +464,7 @@
 
 <template>
 	<div class="space-y-8 pb-12">
-		<header v-if="role === Role.DEPARTMENT_HEAD" class="px-2">
+		<header v-if="role === Role.DEPARTMENT_HEAD && !hideHeadTitle" class="px-2">
 			<h1 class="text-h1--super">Mi Área</h1>
 			<p class="text-label text-center font-bold text-on-surface-variant">
 				Administra tu departamento.

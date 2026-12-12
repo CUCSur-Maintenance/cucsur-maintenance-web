@@ -31,12 +31,8 @@
 	const { $api } = useNuxtApp();
 	const route = useRoute();
 	const router = useRouter();
-
-	// ponytail: fetch head stats directly from the api
-	const { data: stats, pending: statsPending } = await useAsyncData<ApiHeadReportStats>(
-		'head-faults-stats',
-		() => $api('/reports/faults/stats'),
-	);
+	const { headedDepartments, isMultiDepartmentHead, departmentFilterOptions } =
+		useHeadedDepartments();
 
 	const activeTab = ref<ReportType>(
 		route.query.type === ReportType.SERVICE_REQUEST
@@ -46,6 +42,7 @@
 	const page = ref(Number(route.query.page) || 1);
 	const searchInput = ref((route.query.search as string) || '');
 	const search = ref(searchInput.value);
+	const departmentFilter = ref((route.query.departmentId as string) || 'all');
 	const statusFilter = ref((route.query.status as string) || 'all');
 	const categoryFilter = ref((route.query.category as string) || 'all');
 	const sedeFilter = ref((route.query.sede as string) || 'all');
@@ -53,6 +50,24 @@
 	const impactFilter = ref((route.query.impact as string) || 'all');
 	const startDateFilter = ref((route.query.startDate as string) || '');
 	const endDateFilter = ref((route.query.endDate as string) || '');
+
+	// ponytail: fetch head stats directly from the api, scoped by active tab and department filter
+	const { data: stats, pending: statsPending } = await useAsyncData<ApiHeadReportStats>(
+		'head-faults-stats',
+		() =>
+			$api(
+				activeTab.value === ReportType.SERVICE_REQUEST
+					? '/reports/services/stats'
+					: '/reports/faults/stats',
+				{
+					query: {
+						departmentId:
+							departmentFilter.value === 'all' ? undefined : departmentFilter.value,
+					},
+				},
+			),
+		{ watch: [activeTab, departmentFilter] },
+	);
 
 	let searchTimeout: any;
 	watch(searchInput, (newVal) => {
@@ -70,6 +85,7 @@
 	watch(
 		[
 			activeTab,
+			departmentFilter,
 			statusFilter,
 			categoryFilter,
 			sedeFilter,
@@ -88,6 +104,7 @@
 			activeTab,
 			page,
 			search,
+			departmentFilter,
 			statusFilter,
 			categoryFilter,
 			sedeFilter,
@@ -101,6 +118,7 @@
 			if (activeTab.value !== ReportType.FAULT) query.type = activeTab.value;
 			if (page.value > 1) query.page = page.value;
 			if (search.value) query.search = search.value;
+			if (departmentFilter.value !== 'all') query.departmentId = departmentFilter.value;
 			if (statusFilter.value !== 'all') query.status = statusFilter.value;
 			if (categoryFilter.value !== 'all') query.category = categoryFilter.value;
 			if (sedeFilter.value !== 'all') query.sede = sedeFilter.value;
@@ -114,6 +132,7 @@
 				(query.type ?? ReportType.FAULT) === (current.type ?? ReportType.FAULT) &&
 				(query.page?.toString() ?? '1') === (current.page?.toString() ?? '1') &&
 				(query.search ?? '') === (current.search ?? '') &&
+				(query.departmentId ?? 'all') === (current.departmentId ?? 'all') &&
 				(query.status ?? 'all') === (current.status ?? 'all') &&
 				(query.category ?? 'all') === (current.category ?? 'all') &&
 				(query.sede ?? 'all') === (current.sede ?? 'all') &&
@@ -146,6 +165,9 @@
 				searchInput.value = qSearch;
 			}
 
+			const qDept = (newQuery.departmentId as string) || 'all';
+			if (departmentFilter.value !== qDept) departmentFilter.value = qDept;
+
 			const qStatus = (newQuery.status as string) || 'all';
 			if (statusFilter.value !== qStatus) statusFilter.value = qStatus;
 
@@ -172,6 +194,7 @@
 	const hasActiveFilters = computed(() => {
 		return (
 			searchInput.value.trim() !== '' ||
+			departmentFilter.value !== 'all' ||
 			statusFilter.value !== 'all' ||
 			categoryFilter.value !== 'all' ||
 			sedeFilter.value !== 'all' ||
@@ -186,6 +209,7 @@
 		page.value = 1;
 		searchInput.value = '';
 		search.value = '';
+		departmentFilter.value = 'all';
 		statusFilter.value = 'all';
 		categoryFilter.value = 'all';
 		sedeFilter.value = 'all';
@@ -208,6 +232,8 @@
 					page: page.value,
 					search: search.value || undefined,
 					type: activeTab.value,
+					departmentId:
+						departmentFilter.value === 'all' ? undefined : departmentFilter.value,
 					status: statusFilter.value === 'all' ? undefined : statusFilter.value,
 					category: categoryFilter.value === 'all' ? undefined : categoryFilter.value,
 					sede: sedeFilter.value === 'all' ? undefined : sedeFilter.value,
@@ -222,6 +248,7 @@
 				page,
 				search,
 				activeTab,
+				departmentFilter,
 				statusFilter,
 				categoryFilter,
 				sedeFilter,
@@ -251,6 +278,45 @@
 			<h1 class="page__title">Hola, {{ authStore.user?.name.split(' ')[0] || 'Usuario' }}</h1>
 			<p class="page__subtitle text-label-bold">Aquí está tu resumen.</p>
 		</header>
+
+		<!-- department scope selector (only when coordinating 2+ areas) -->
+		<div
+			v-if="isMultiDepartmentHead"
+			class="flex flex-wrap items-center justify-center gap-2 px-2"
+		>
+			<button
+				type="button"
+				class="pill"
+				:class="
+					departmentFilter === 'all'
+						? 'bg-primary text-white'
+						: 'text-on-surface-variant hover:text-on-surface'
+				"
+				@click="departmentFilter = 'all'"
+			>
+				Todas ({{ headedDepartments.length }})
+			</button>
+			<button
+				v-for="dept in headedDepartments"
+				:key="dept.id"
+				type="button"
+				class="pill inline-flex items-center gap-1.5"
+				:class="
+					departmentFilter === dept.id
+						? 'bg-primary text-white'
+						: 'text-on-surface-variant hover:text-on-surface'
+				"
+				@click="departmentFilter = dept.id"
+			>
+				<span>{{ dept.name }}</span>
+				<span
+					v-if="(dept._count?.pendingReports ?? 0) > 0"
+					class="rounded-full bg-brutalist-yellow px-1.5 py-0.5 text-[10px] leading-none font-bold text-zinc-900"
+				>
+					{{ dept._count?.pendingReports }}
+				</span>
+			</button>
+		</div>
 
 		<!-- stats -->
 		<section class="stats__grid">
@@ -339,6 +405,17 @@
 			>
 				<span class="font-bold text-on-surface-variant">Filtros:</span>
 				<span>Mostrando</span>
+
+				<!-- Department Filter -->
+				<template v-if="departmentFilter !== 'all'">
+					<span>del área</span>
+					<span class="tag">
+						{{ departmentFilterOptions[departmentFilter] || departmentFilter }}
+						<button @click="departmentFilter = 'all'" class="ml-1 flex items-center">
+							<Icon icon="ion:close-circle" />
+						</button>
+					</span>
+				</template>
 
 				<!-- Category Filter -->
 				<template v-if="categoryFilter !== 'all' && activeCategoryFilterConfig">
@@ -481,7 +558,12 @@
 					:action-label="hasActiveFilters ? 'Limpiar filtros' : undefined"
 					@action="clearAllFilters"
 				/>
-				<ReportCard v-for="reporte in reports" :key="reporte.id" :reporte="reporte" />
+				<ReportCard
+					v-for="reporte in reports"
+					:key="reporte.id"
+					:reporte="reporte"
+					:show-department="isMultiDepartmentHead"
+				/>
 			</div>
 
 			<!-- Mobile Service Requests Cards View -->
@@ -512,12 +594,17 @@
 					:description="
 						hasActiveFilters
 							? 'Prueba modificando o eliminando los filtros seleccionados.'
-							: 'No hay solicitudes de servicio pendientes en tu departamento.'
+							: 'No hay solicitudes de servicio pendientes en tus áreas.'
 					"
 					:action-label="hasActiveFilters ? 'Limpiar filtros' : undefined"
 					@action="clearAllFilters"
 				/>
-				<ReportCard v-for="reporte in reports" :key="reporte.id" :reporte="reporte" />
+				<ReportCard
+					v-for="reporte in reports"
+					:key="reporte.id"
+					:reporte="reporte"
+					:show-department="isMultiDepartmentHead"
+				/>
 			</div>
 
 			<div class="reports__table-wrapper table-wrapper hidden sm:block">
@@ -542,6 +629,13 @@
 								</TableColumnFilter>
 							</th>
 							<th>¿Qué salió mal?</th>
+							<th v-if="isMultiDepartmentHead">
+								<TableColumnFilter
+									label="Área"
+									v-model="departmentFilter"
+									:options="departmentFilterOptions"
+								/>
+							</th>
 							<th>
 								<TableColumnFilter
 									label="Sede"
@@ -604,7 +698,10 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': pending }">
 						<tr v-if="pending && reports.length === 0">
-							<td colspan="9" class="py-12 text-center text-on-surface-variant">
+							<td
+								:colspan="isMultiDepartmentHead ? 10 : 9"
+								class="py-12 text-center text-on-surface-variant"
+							>
 								<div class="flex items-center justify-center gap-2">
 									<Icon icon="line-md:loading-loop" class="text-2xl" />
 									<span class="font-display font-medium">Cargando fallas...</span>
@@ -612,7 +709,7 @@
 							</td>
 						</tr>
 						<tr v-else-if="error">
-							<td colspan="9">
+							<td :colspan="isMultiDepartmentHead ? 10 : 9">
 								<ErrorState
 									message="Ocurrió un problema de conexión con el servidor."
 									@retry="refresh"
@@ -620,7 +717,7 @@
 							</td>
 						</tr>
 						<tr v-else-if="reports.length === 0 && !pending">
-							<td colspan="9">
+							<td :colspan="isMultiDepartmentHead ? 10 : 9">
 								<EmptyState
 									:title="
 										hasActiveFilters
@@ -630,7 +727,7 @@
 									:description="
 										hasActiveFilters
 											? 'Prueba modificando o eliminando los filtros seleccionados.'
-											: 'No hay reportes de fallas pendientes en tu departamento.'
+											: 'No hay reportes de fallas pendientes en tus áreas.'
 									"
 									:action-label="hasActiveFilters ? 'Limpiar filtros' : undefined"
 									@action="clearAllFilters"
@@ -663,6 +760,9 @@
 								<span v-else>—</span>
 							</td>
 							<td class="font-bold">{{ report.subject }}</td>
+							<td v-if="isMultiDepartmentHead">
+								{{ report.department?.name || '—' }}
+							</td>
 							<td>{{ CAMPUS_LABELS[report.sede as Campus] || report.sede }}</td>
 							<td>{{ report.location }}</td>
 							<td>
@@ -711,7 +811,7 @@
 					</tbody>
 					<tfoot>
 						<tr>
-							<td colspan="8">Total</td>
+							<td :colspan="isMultiDepartmentHead ? 9 : 8">Total</td>
 							<td>{{ meta?.total }}</td>
 						</tr>
 					</tfoot>
@@ -738,6 +838,13 @@
 								</TableColumnFilter>
 							</th>
 							<th>Se solicita</th>
+							<th v-if="isMultiDepartmentHead">
+								<TableColumnFilter
+									label="Área"
+									v-model="departmentFilter"
+									:options="departmentFilterOptions"
+								/>
+							</th>
 							<th>
 								<TableColumnFilter
 									label="Sede"
@@ -775,7 +882,10 @@
 					</thead>
 					<tbody :class="{ 'pointer-events-none opacity-50': pending }">
 						<tr v-if="pending && reports.length === 0">
-							<td colspan="8" class="py-12 text-center text-on-surface-variant">
+							<td
+								:colspan="isMultiDepartmentHead ? 9 : 8"
+								class="py-12 text-center text-on-surface-variant"
+							>
 								<div class="flex items-center justify-center gap-2">
 									<Icon icon="line-md:loading-loop" class="text-2xl" />
 									<span class="font-display font-medium"
@@ -785,7 +895,7 @@
 							</td>
 						</tr>
 						<tr v-else-if="error">
-							<td colspan="8">
+							<td :colspan="isMultiDepartmentHead ? 9 : 8">
 								<ErrorState
 									message="Ocurrió un problema de conexión con el servidor."
 									@retry="refresh"
@@ -793,7 +903,7 @@
 							</td>
 						</tr>
 						<tr v-else-if="reports.length === 0 && !pending">
-							<td colspan="8">
+							<td :colspan="isMultiDepartmentHead ? 9 : 8">
 								<EmptyState
 									:title="
 										hasActiveFilters
@@ -803,7 +913,7 @@
 									:description="
 										hasActiveFilters
 											? 'Prueba modificando o eliminando los filtros seleccionados.'
-											: 'No hay solicitudes de servicio pendientes en tu departamento.'
+											: 'No hay solicitudes de servicio pendientes en tus áreas.'
 									"
 									:action-label="hasActiveFilters ? 'Limpiar filtros' : undefined"
 									@action="clearAllFilters"
@@ -839,6 +949,9 @@
 								<span v-else>—</span>
 							</td>
 							<td class="font-bold">{{ report.subject }}</td>
+							<td v-if="isMultiDepartmentHead">
+								{{ report.department?.name || '—' }}
+							</td>
 							<td>{{ CAMPUS_LABELS[report.sede as Campus] || report.sede }}</td>
 							<td>{{ report.location }}</td>
 							<td>
@@ -875,7 +988,7 @@
 					</tbody>
 					<tfoot>
 						<tr>
-							<td colspan="7">Total</td>
+							<td :colspan="isMultiDepartmentHead ? 8 : 7">Total</td>
 							<td>{{ meta?.total }}</td>
 						</tr>
 					</tfoot>

@@ -13,6 +13,7 @@
 	const processedFiles = ref<File[]>([]);
 	const { $api } = useNuxtApp();
 	const authStore = useAuthStore();
+	const { headedDepartments, isMultiDepartmentHead } = useHeadedDepartments();
 
 	const { values, errors, meta, defineField, handleSubmit, isSubmitting, resetField } = useForm({
 		validationSchema: toTypedSchema(CreateFaultSchema),
@@ -21,6 +22,7 @@
 			impact: ImpactLevel.LOW,
 			category: undefined,
 			subject: '',
+			departmentId: undefined,
 		},
 	});
 
@@ -31,6 +33,22 @@
 	const [description] = defineField('description');
 	const [impact] = defineField('impact');
 	const [evidenceUrls] = defineField('evidenceUrls');
+	const [departmentId] = defineField('departmentId');
+
+	watch(
+		headedDepartments,
+		(depts) => {
+			if (authStore.userRole !== Role.DEPARTMENT_HEAD || depts.length === 0) return;
+			if (departmentId.value && depts.some((d) => d.id === departmentId.value)) return;
+			const memberDeptId = authStore.user?.department?.id;
+			const fallbackId =
+				memberDeptId && depts.some((d) => d.id === memberDeptId)
+					? memberDeptId
+					: depts[0]?.id;
+			if (fallbackId) departmentId.value = fallbackId;
+		},
+		{ immediate: true },
+	);
 
 	const faultCategoryOptions = (Object.keys(FAULT_CATEGORY_CONFIG) as FaultCategory[])
 		.filter((key) => key !== FaultCategory.OTHER)
@@ -404,6 +422,22 @@
 			<span v-if="errors.description" class="input-error mt-1 block">{{
 				errors.description
 			}}</span>
+		</fieldset>
+		<fieldset v-if="isMultiDepartmentHead" :disabled="isSubmitting || isProcessing">
+			<legend class="text-body-bold">Área</legend>
+			<label for="fault-department" class="input-label block">
+				Departamento o laboratorio<span>*</span>
+			</label>
+			<select
+				v-model="departmentId"
+				name="departmentId"
+				id="fault-department"
+				class="select mb-2 w-full"
+			>
+				<option v-for="dept in headedDepartments" :key="dept.id" :value="dept.id">
+					{{ dept.name }}
+				</option>
+			</select>
 		</fieldset>
 		<fieldset :disabled="isSubmitting || isProcessing">
 			<legend class="text-body-bold">Ubicación</legend>

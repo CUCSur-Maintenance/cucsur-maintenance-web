@@ -238,7 +238,14 @@
 						<p class="font-sans font-bold text-on-surface">{{ selectedHead.name }}</p>
 						<p class="text-xs text-on-surface-variant">{{ selectedHead.email }}</p>
 						<p
-							v-if="selectedHead.department"
+							v-if="selectedHead.headedDepartments?.length"
+							class="mt-1 text-xs font-semibold text-primary"
+						>
+							Coordina:
+							{{ selectedHead.headedDepartments.map((d) => d.name).join(', ') }}
+						</p>
+						<p
+							v-else-if="selectedHead.department"
 							class="mt-1 text-xs font-semibold text-primary"
 						>
 							Actualmente en: {{ selectedHead.department.name }}

@@ -2,14 +2,29 @@
 	import { Icon } from '@iconify/vue';
 
 	const route = useRoute();
+	const { isMultiDepartmentHead } = useHeadedDepartments();
 
-	const links = [
-		{ label: 'Panel de aprobación', href: '/head' },
-		{ label: 'Usuarios', href: '/head/users' },
-		{ label: 'Mi área', href: '/head/my-department' },
-		{ label: 'Nueva falla', href: '/head/reports/new-fault', icon: 'ion:add' },
-		{ label: 'Nueva solicitud', href: '/head/reports/new-service', icon: 'ion:add' },
-	];
+	const links = computed(() => [
+		{ label: 'Panel de aprobación', href: '/head', matchPaths: ['/head'] },
+		{ label: 'Usuarios', href: '/head/users', matchPaths: ['/head/users'] },
+		{
+			label: isMultiDepartmentHead.value ? 'Mis áreas' : 'Mi área',
+			href: '/head/my-department',
+			matchPaths: ['/head/my-department', '/head/departments'],
+		},
+		{
+			label: 'Nueva falla',
+			href: '/head/reports/new-fault',
+			icon: 'ion:add',
+			matchPaths: ['/head/reports/new-fault'],
+		},
+		{
+			label: 'Nueva solicitud',
+			href: '/head/reports/new-service',
+			icon: 'ion:add',
+			matchPaths: ['/head/reports/new-service'],
+		},
+	]);
 
 	const activeNavbarHrefOverride = useState<string | null>(
 		'active-navbar-href-override',
@@ -23,12 +38,16 @@
 		}
 		if (href === '/head') {
 			if (route.path === '/head') return true;
-			const otherLinksMatch = links
+			const otherLinksMatch = links.value
 				.filter((l) => l.href !== '/head')
-				.some((l) => route.path === l.href || route.path.startsWith(l.href + '/'));
+				.some((l) =>
+					l.matchPaths.some((p) => route.path === p || route.path.startsWith(p + '/')),
+				);
 			return route.path.startsWith('/head/') && !otherLinksMatch;
 		}
-		return route.path === href || route.path.startsWith(href + '/');
+		const target = links.value.find((l) => l.href === href);
+		const prefixes = target?.matchPaths ?? [href];
+		return prefixes.some((p) => route.path === p || route.path.startsWith(p + '/'));
 	};
 </script>
 

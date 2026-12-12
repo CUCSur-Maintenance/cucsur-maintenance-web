@@ -22,6 +22,12 @@
 		return `/${basePath}/users/${props.user.id}`;
 	});
 
+	const departmentUrl = computed(() => {
+		if (!props.user.department?.id) return null;
+		const basePath = userRole === Role.DEPARTMENT_HEAD ? 'head' : 'manager';
+		return `/${basePath}/departments/${props.user.department.id}`;
+	});
+
 	const canManageUser = computed(() => {
 		if (userRole === Role.DEPARTMENT_HEAD) {
 			return props.user.role !== Role.DEPARTMENT_HEAD;
@@ -92,8 +98,8 @@
 			<div class="user-card__department">
 				<span class="user-card__department-label">Área: </span>
 				<NuxtLink
-					v-if="user.department?.id"
-					:to="`/manager/departments/${user.department?.id}`"
+					v-if="departmentUrl"
+					:to="departmentUrl"
 					@click.stop
 					class="user-card__department-link"
 				>

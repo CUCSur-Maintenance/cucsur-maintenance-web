@@ -27,6 +27,7 @@ export type ApiDepartment = {
 	_count: {
 		members: number;
 		reports: number;
+		pendingReports?: number;
 	};
 };
 
@@ -42,7 +43,7 @@ export type ApiUpdateDepartmentRequest = {
 	name?: string;
 	isPublic?: boolean;
 	enrollmentCode?: string;
-	headUserId?: string;
+	headUserId?: string | null;
 	requiresApproval?: boolean;
 };
 

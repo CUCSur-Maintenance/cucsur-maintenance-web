@@ -5,9 +5,12 @@
 	import { useForm } from 'vee-validate';
 	import { SERVICE_SUBJECTS } from '~/constants/subjects';
 	import { CreateServiceSchema } from '~/schemas/reports.zod';
-	import { ReportType, ServiceCategory } from '~/types/domain.types';
+	import { useAuthStore } from '~/stores/auth';
+	import { ReportType, Role, ServiceCategory } from '~/types/domain.types';
 
 	const { $api } = useNuxtApp();
+	const authStore = useAuthStore();
+	const { headedDepartments, isMultiDepartmentHead } = useHeadedDepartments();
 
 	const { values, errors, meta, defineField, handleSubmit, isSubmitting, resetField } = useForm({
 		validationSchema: toTypedSchema(CreateServiceSchema),
@@ -15,6 +18,7 @@
 			type: ReportType.SERVICE_REQUEST,
 			category: undefined,
 			subject: '',
+			departmentId: undefined,
 		},
 	});
 
@@ -23,6 +27,22 @@
 	const [sede] = defineField('sede');
 	const [location] = defineField('location');
 	const [description] = defineField('description');
+	const [departmentId] = defineField('departmentId');
+
+	watch(
+		headedDepartments,
+		(depts) => {
+			if (authStore.userRole !== Role.DEPARTMENT_HEAD || depts.length === 0) return;
+			if (departmentId.value && depts.some((d) => d.id === departmentId.value)) return;
+			const memberDeptId = authStore.user?.department?.id;
+			const fallbackId =
+				memberDeptId && depts.some((d) => d.id === memberDeptId)
+					? memberDeptId
+					: depts[0]?.id;
+			if (fallbackId) departmentId.value = fallbackId;
+		},
+		{ immediate: true },
+	);
 
 	const serviceCategoryOptions = (Object.keys(SERVICE_CATEGORY_CONFIG) as ServiceCategory[]).map(
 		(key) => ({
@@ -54,7 +74,14 @@
 				method: 'POST',
 				body: values,
 			});
-			await navigateTo('/member');
+			const roleMap: Record<Role, string> = {
+				[Role.MEMBER]: '/member',
+				[Role.DEPARTMENT_HEAD]: '/head',
+				[Role.TECHNICIAN]: '/technician',
+				[Role.MANAGER]: '/manager',
+			};
+			const role = authStore.user?.role;
+			await navigateTo(role && roleMap[role] ? roleMap[role] : '/member');
 		} catch (e) {
 			console.error('Error al enviar', e);
 			alert(
@@ -144,6 +171,22 @@
 				class="textarea min-h-35"
 				placeholder="Describe lo que necesitas con mayor detalle."
 			></textarea>
+		</fieldset>
+		<fieldset v-if="isMultiDepartmentHead" :disabled="isSubmitting">
+			<legend class="text-body-bold">Área</legend>
+			<label for="service-department" class="input-label block">
+				Departamento o laboratorio<span>*</span>
+			</label>
+			<select
+				v-model="departmentId"
+				name="departmentId"
+				id="service-department"
+				class="select mb-2 w-full"
+			>
+				<option v-for="dept in headedDepartments" :key="dept.id" :value="dept.id">
+					{{ dept.name }}
+				</option>
+			</select>
 		</fieldset>
 		<fieldset :disabled="isSubmitting">
 			<legend class="text-body-bold">Ubicación</legend>
